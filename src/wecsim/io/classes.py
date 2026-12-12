@@ -62,15 +62,19 @@ except Exception:
     IMPLEMENTED["cableClass"] = False
 
 try:
-    from ..objects.ptosim import ptoSimClass  # type: ignore  # noqa: E402
+    from ..ptosim.ptosim_class import ptoSimClass  # noqa: E402
     IMPLEMENTED["ptoSimClass"] = True
 except Exception:
     ptoSimClass = _placeholder("ptoSimClass")
     IMPLEMENTED["ptoSimClass"] = False
 
-windTurbineClass = _placeholder("windTurbineClass")
-windClass = _placeholder("windClass")
-IMPLEMENTED["windTurbineClass"] = IMPLEMENTED["windClass"] = False
+try:
+    from ..most import windClass, windTurbineClass  # type: ignore  # noqa: E402
+    IMPLEMENTED["windTurbineClass"] = IMPLEMENTED["windClass"] = True
+except Exception:  # pragma: no cover
+    windTurbineClass = _placeholder("windTurbineClass")
+    windClass = _placeholder("windClass")
+    IMPLEMENTED["windTurbineClass"] = IMPLEMENTED["windClass"] = False
 
 WECSIM_CLASSES = {
     "simulationClass": simulationClass, "bodyClass": bodyClass, "waveClass": waveClass,

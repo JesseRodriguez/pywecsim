@@ -37,6 +37,8 @@ def initialize(simu, waves, body, constraint=None, pto=None, mooring=None):
             nd += 1
     simu.numHydroBodies, simu.numDragBodies = nh, nd
     for b in bodies[:nh]:
+        # MATLAB `find(...)` returns a 1x1 array (e.g. Variable_Hydro/Passive_Yaw): make it an int
+        b.variableHydro["hydroForceIndexInitial"] = int(np.ravel(b.variableHydro["hydroForceIndexInitial"])[0])
         b.setDOF(nh, simu.b2b)
         if b.useH5:
             for iH, f in enumerate(b.h5File, start=1):
@@ -130,8 +132,11 @@ def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=N
     out["model"] = model
     if response:
         from .io.response import responseClass
-        resp = responseClass(out["bodies"], out["ptos"], out["constraints"], None, out.get("cables"),
-                             out["mooring"], out["wave"])
+        # PTO-Sim blocks (wecsim.ptosim) log ptoSim<i>_out; output.ptoSim is sorted by number
+        ptosim = sorted((o for p in plugins if hasattr(p, "ptosim_outputs") for o in p.ptosim_outputs()),
+                        key=lambda o: o["number"])
+        resp = responseClass(out["bodies"], out["ptos"], out["constraints"], ptosim or None,
+                             out.get("cables"), out["mooring"], out["wave"])
         resp.model = model
         for k, mm in enumerate(out["mooring"]):
             if "moorDyn" in mm:

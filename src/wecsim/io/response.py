@@ -168,6 +168,14 @@ class responseClass:
                     s[k] = np.asarray(v) if v is not None else np.zeros(0)
             hfi = _get(b, "hydroForceIndex")
             s.hydroForceIndex = np.asarray(hfi) if hfi is not None else np.zeros(0)
+            # pass through extra per-body signals logged by plugins (``body<i>_<name>`` keys,
+            # e.g. GBM modal states ``positionGBM``), which have no WEC-Sim counterpart
+            if isinstance(b, dict):
+                for k, v in b.items():
+                    if k not in s and k not in ("yaw", "variableHydroOption", "signals", "hspressure",
+                                                "wpressurel", "wpressurenl") \
+                            and isinstance(v, np.ndarray) and v.ndim >= 1 and len(v) == len(s.time):
+                        s[k] = v
             self.bodies.append(s)
 
         def simple(objs, signals, target):

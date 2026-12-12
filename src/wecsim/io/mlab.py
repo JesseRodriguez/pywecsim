@@ -47,7 +47,7 @@ __all__ = [
     "isfolder", "exp", "ss", "c2d", "mcopy", "msize_end", "setdiff", "intersect",
     "union", "ismember", "plot", "xlabel", "ylabel", "zlabel", "title", "legend", "xlim", "ylim",
     "zlim", "grid", "subplot", "axis", "semilogx", "semilogy", "loglog", "colorbar", "sgtitle",
-    "savefig", "saveas", "run", "ssdata", "mfull", "eig", "svd",
+    "savefig", "saveas", "run", "ssdata", "mfull", "eig", "svd", "tf",
 ]
 
 
@@ -357,6 +357,9 @@ def mat(rows):
     rows = [r for r in rows if not (isinstance(r, list) and len(r) == 0)]
     if not rows:
         return np.zeros(0)
+    if _b.any(_b.any(getattr(e, "_is_lti", False) for e in r) for r in rows):
+        from ..lti import tf_matrix          # [lpf 0; 0 lpf] -> transfer matrix
+        return tf_matrix(rows)
     if _b.all(_b.all(_is_str(e) for e in r) for r in rows):
         joined = ["".join(r) for r in rows]
         return joined[0] if len(joined) == 1 else joined
@@ -1149,6 +1152,12 @@ def ss(A, B, C, D, Ts=0):
     B = np.asarray(B, float)
     B = B.reshape(-1, 1) if B.ndim < 2 else B  # 1-D vectors are MATLAB column vectors here
     return MStruct(A=np.atleast_2d(A), B=B, C=np.atleast_2d(C), D=np.atleast_2d(D), Ts=Ts)
+
+
+def tf(num, den=None, Ts=0.0):
+    """Control-toolbox ``tf`` (see :mod:`wecsim.lti`)."""
+    from ..lti import tf as _tf
+    return _tf(num, den, Ts)
 
 
 def c2d(sys, dt, method="zoh"):

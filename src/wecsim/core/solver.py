@@ -360,6 +360,13 @@ class WecSimModel:
                 ids.append(len(rbs))
                 rbs.append(RigidBody(f"{cb.name}_{side}DragBody", float(cb.mass), cb.inertia_matrix(), cg, R0))
             self.cable_bodies.append(tuple(ids))
+        # plugin-provided rigid bodies + joints (e.g. the MOST wind turbine), appended last.
+        # ``plugin.add_bodies(model, rbs)`` appends RigidBody objects to ``rbs`` and returns
+        # [(Joint, owner)]; ``owner`` needs ``name``, ``jointType()`` and ``hardStops``.
+        plugin_joints = []
+        for p in self.plugins:
+            if hasattr(p, "add_bodies"):
+                plugin_joints += list(p.add_bodies(self, rbs))
 
         conns = {}
         for kind, objs in (("constraint", self.constraints), ("pto", self.ptos)):
@@ -415,6 +422,9 @@ class WecSimModel:
             all_joints.append(Joint(cb.name, ib, iff, loc, cb.orientation["rotationMatrix"],
                                     joint_primitives("translational")))
             all_owner.append(("cable", cb))
+        for jt_p, owner_p in plugin_joints:
+            all_joints.append(jt_p)
+            all_owner.append(("plugin", owner_p))
         # spanning tree from the world along base->follower; extra inboard joints close loops
         placed, tree, cut = {-1}, [], []
         pending = list(range(len(all_joints)))
@@ -495,6 +505,9 @@ class WecSimModel:
         for p in self.plugins:
             if getattr(p, "state_slice", None) is not None:
                 x[p.state_slice] = np.asarray(p.initial_states(self), float)
+        for p in self.plugins:
+            if hasattr(p, "adjust_initial_state"):      # e.g. initial joint speeds of plugin joints
+                p.adjust_initial_state(self, x)
         return x
 
     def _joint_index(self, ref):
@@ -627,7 +640,7 @@ class WecSimModel:
                                if getattr(p, "state_slice", None) is not None}
         comp = {c: np.zeros((nb, 6)) for c in CATS}
         jextra = {}
-        F_ext = np.zeros((nb, 6))            # forces not part of the hydro total (mooring, cables...)
+        F_ext = np.zeros((self.nmb, 6))      # forces not part of the hydro total (mooring, cables...)
         xdot = np.zeros_like(x)
         for i in self.hydro_idx:
             m = self.bm[i]
@@ -717,13 +730,14 @@ class WecSimModel:
             idx = np.concatenate([np.arange(6 * i, 6 * i + 6) for i in self.hydro_idx])
             Mextra[np.ix_(idx, idx)] = self.Afull
         Fb = np.zeros((self.nmb, 6))
-        Fb[:nb] = Ftot + F_ext
+        Fb[:nb] = Ftot + F_ext[:nb]
         for kc, cb in enumerate(self.cables):
             QD = np.asarray(cb.quadDrag["drag"], float); LD = np.asarray(cb.linearDamping, float)
             for j in self.cable_bodies[kc]:
                 v6 = np.concatenate([kin.v[j], kin.w[j]])
                 # drag body: F_total = -F_MV - F_LD (no excitation/radiation; neutrally buoyant)
                 Fb[j] = -(QD @ (v6 * np.abs(v6))) - LD @ v6
+        Fb[nb:] += F_ext[nb:]                # 'ext' plugin forces on non-WEC-Sim bodies
         cut_info = self.cut_joint_forces(t, kin, Fb, jextra)
         Fb = Fb.ravel()
         udot, acc, Mb, gyro = self.mbs.accelerations(kin, Fb, Q, Mextra)
@@ -747,6 +761,7 @@ class WecSimModel:
                 out[f"body{i+1}_velocityLocal"] = self.yaw_local(i, disp, vel[i])
                 out[f"body{i+1}_accelerationLocal"] = self.yaw_local(i, disp, acc6[i])
         for p in self.plugins:
+            ctx.extra.update(acc=acc, reac=reac)    # for plugin outputs (sensors, joint loads)
             out.update(p.outputs(self, ctx))
         return xdot, out
 

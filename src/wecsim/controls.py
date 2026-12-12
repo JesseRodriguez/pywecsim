@@ -128,6 +128,7 @@ class _TimedSwitchController(_PTOController):
     def major_law(self, t, x, v):
         f, t_on, t_normal = self._eval(v, self.t_on, self.t_normal, self.v_prev)
         self.t_on, self.t_normal, self.v_prev = t_on, t_normal, v   # Memory update
+        self.log.setdefault("switched", []).append(t_on > 0)        # latched / declutched state
         return f
 
 

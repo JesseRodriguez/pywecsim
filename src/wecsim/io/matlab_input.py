@@ -2367,6 +2367,12 @@ def load_wecsim_case(case_dir, input_file: str = "wecSimInputFile.m", slx=None, 
         if isinstance(smf, str) and smf not in ("", "NOT DEFINED"):
             slx_path = Path(smf)
     if slx_path is not None:
+        if not slx_path.is_file() and slx_path.suffix.lower() not in (".slx", ".mdl"):
+            # Simulink resolves a model name without extension (simu.simMechanicsFile = 'Model')
+            for ext in (".slx", ".mdl"):
+                if slx_path.with_name(slx_path.name + ext).is_file():
+                    slx_path = slx_path.with_name(slx_path.name + ext)
+                    break
         if slx_path.is_file():
             model = read_slx(slx_path)
             warn.extend(f"slx: {w}" for w in model.warnings)

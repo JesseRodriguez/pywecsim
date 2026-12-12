@@ -51,6 +51,31 @@ def _vtp(path, points, polys, point_data=None, cell_data=None):
     Path(path).write_text("\n".join(lines))
 
 
+def _vtp_lines(path, points, cell_data=None):
+    """PolyData polyline through ``points`` (one VTK line cell per segment)."""
+    points = np.asarray(points, float)
+    n = len(points)
+    lines = ['<?xml version="1.0"?>',
+             '<VTKFile type="PolyData" version="0.1" byte_order="LittleEndian">',
+             "<PolyData>",
+             f'<Piece NumberOfPoints="{n}" NumberOfLines="{max(n - 1, 0)}">',
+             "<Points>", '<DataArray type="Float64" NumberOfComponents="3" format="ascii">',
+             " ".join(f"{x:.6g}" for x in points.ravel()), "</DataArray>", "</Points>",
+             "<Lines>", '<DataArray type="Int64" Name="connectivity" format="ascii">',
+             " ".join(f"{j} {j + 1}" for j in range(n - 1)), "</DataArray>",
+             '<DataArray type="Int64" Name="offsets" format="ascii">',
+             " ".join(str(2 * (j + 1)) for j in range(n - 1)), "</DataArray>", "</Lines>"]
+    if cell_data:
+        lines.append("<CellData>")
+        for name, arr in cell_data.items():
+            lines.append(f'<DataArray type="Float64" Name="{name}" format="ascii">')
+            lines.append(" ".join(f"{x:.6g}" for x in np.asarray(arr, float).ravel()))
+            lines.append("</DataArray>")
+        lines.append("</CellData>")
+    lines += ["</Piece>", "</PolyData>", "</VTKFile>"]
+    Path(path).write_text("\n".join(lines))
+
+
 def _pose_matrix(pos6):
     a, b, c = pos6[3:6]
     return euler_xyz_to_rotmat(a, b, c), np.asarray(pos6[:3], float)
@@ -83,11 +108,22 @@ def write_paraview(output, simu, body, waves=None, path=None, start=None, end=No
         d = path / "bodies" / f"body{i+1}_{b.name or i+1}"
         d.mkdir(parents=True, exist_ok=True)
         pos = np.asarray(get(bodies[i], "position"), float)
+        # simu.pressure = 1: per-cell pressures as cell data (writeParaviewBody.m)
+        press = {}
+        for key, name in (("cellPressures_hydrostatic", "hydrostatic_pressure"),
+                          ("cellPressures_waveLinear", "linear_wave_pressure"),
+                          ("cellPressures_waveNonLinear", "nonlinear_wave_pressure")):
+            try:
+                arr = np.asarray(get(bodies[i], key), float)
+            except (KeyError, AttributeError):
+                continue
+            if arr.ndim == 2 and arr.shape == (len(t), len(F)):
+                press[name] = arr
         for k, n in enumerate(idx):
             R, r = _pose_matrix(pos[n])
             P = V @ R.T + r
             fn = d / f"body{i+1}_{k}.vtp"
-            _vtp(fn, P, F)
+            _vtp(fn, P, F, cell_data={nm: a[n] for nm, a in press.items()} or None)
             entries.append((t[n], f"body{i+1}", fn))
     if waves is not None and hasattr(waves, "waveElevationGrid"):
         L = domainSize or getattr(simu, "domainSize", 200.0)
@@ -110,6 +146,31 @@ def write_paraview(output, simu, body, waves=None, path=None, start=None, end=No
             fn = d / f"waves_{k}.vtp"
             _vtp(fn, P, quads, point_data={"elevation": Z.ravel()})
             entries.append((t[n], "waves", fn))
+    # MoorDyn lines (writeParaviewMooring.m): node positions Node<j>p[xyz] of output.moorDyn
+    moordyn = getattr(output, "moorDyn", None) if not isinstance(output, dict) else output.get("moorDyn")
+    for im, md in enumerate(moordyn or [], start=1):
+        keys = md.keys() if hasattr(md, "keys") else []
+        for ln in sorted((k for k in keys if k.startswith("Line") and k[4:].isdigit()), key=lambda k: int(k[4:])):
+            L = md[ln]
+            if not L or "Time" not in L or "Node0px" not in L:
+                continue
+            tl = np.asarray(L["Time"], float).ravel()
+            nn = 0
+            while f"Node{nn}px" in L:
+                nn += 1
+            # segment tensions: MoorDyn v2 numbers them Seg1..Seg<n>, v1 Seg0..Seg<n-1>
+            seg = next((s for s in (list(range(1, nn)), list(range(nn - 1)))
+                        if s and all(f"Seg{k}Te" in L for k in s)), [])
+            d = path / "mooring" / f"mooring{im}_{ln}"
+            d.mkdir(parents=True, exist_ok=True)
+            for k, n in enumerate(idx):
+                P = np.array([[np.interp(t[n], tl, np.asarray(L[f"Node{j}p{c}"], float).ravel())
+                               for c in "xyz"] for j in range(nn)])
+                cd = ({"tension": [np.interp(t[n], tl, np.asarray(L[f"Seg{s}Te"], float).ravel())
+                                   for s in seg]} if seg else None)
+                fn = d / f"{ln}_{k}.vtp"
+                _vtp_lines(fn, P, cell_data=cd)
+                entries.append((t[n], f"mooring{im}_{ln}", fn))
     pvd = path / f"{case_name}.pvd"
     parts = sorted({e[1] for e in entries})
     lines = ['<?xml version="1.0"?>', '<VTKFile type="Collection" version="0.1">', "<Collection>"]

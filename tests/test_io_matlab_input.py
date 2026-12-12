@@ -132,8 +132,8 @@ pto(1) = ptoClass('PTO1'); pto(1).damping = 1200000;
 
 
 def test_unsupported_never_silent():
-    tr = translate("x = tf(1, [1 2]);\ny = 2;\n")
-    assert len(tr.issues) == 1 and "tf" in tr.issues[0].reason
+    tr = translate("x = zpk([], [-2], 1);\ny = 2;\n")
+    assert len(tr.issues) == 1 and "zpk" in tr.issues[0].reason
     assert "TODO" in tr.code and "unsupported(" in tr.code
     with pytest.raises(UnsupportedMatlab):
         exec(compile(tr.code, "<t>", "exec"), {})
@@ -202,9 +202,9 @@ def test_translate_all_reference_inputs(ref):
 
 
 # known failures: template placeholders, missing data files in the reference checkout,
-# Control-System toolbox (tf), variables defined by a driver script
+# variables defined by a driver script
 EXPECTED_EXEC_FAILURES = {"tutorials/RM3", "tutorials/OSWEC", "MOST",
-                          "OWC/OrificeModel", "Radiation_Force_Options"}
+                          "Radiation_Force_Options"}
 
 
 def test_load_all_reference_cases(ref):

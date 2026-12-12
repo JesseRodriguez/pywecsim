@@ -3,3 +3,12 @@ __pycache__/
 .pytest_cache/
 output/
 *.egg-info/
+# generated simulation artefacts
+*.vtp
+*.pvd
+examples/**/vtk/
+examples/**/output/
+examples/bem/validation/results/
+examples/bem/hydroData/
+*.out
+*.log

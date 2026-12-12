@@ -96,6 +96,8 @@ def build_output(model, logs, decimate=1):
 
     ptos, constraints, cables = [], [], []
     for j, (kind, o) in enumerate(model.joint_owner):
+        if kind == "plugin":            # plugin joints (e.g. MOST turbine) report their own outputs
+            continue
         P = np.zeros((len(logs), 6)); V = np.zeros_like(P); A = np.zeros_like(P)
         Ftot = np.zeros_like(P); Fint = np.zeros_like(P); Fact = np.zeros_like(P)
         for n, out in enumerate(logs):
@@ -162,7 +164,8 @@ def build_output(model, logs, decimate=1):
                              forceMooring=np.array([o["moor"][k][2] for o in logs])))
         extra = mm.outputs() if hasattr(mm, "outputs") else {}
         if extra:
-            moorings[-1].update(extra)
+            # mm.outputs() holds last-step values of the logged signals: keep the time series
+            moorings[-1].update({kk: v for kk, v in extra.items() if kk not in moorings[-1]})
     wv = model.waves_list[0]
     wave = dict(type=wv.type, time=t)
     try:

@@ -665,6 +665,11 @@ class GBMPlugin(ForcePlugin):
     def __init__(self, bi):
         self.bi = bi
         self.n_states = 0
+        #: optional user force on the modes that, as in a modified Flex Body block (e.g.
+        #: OWC/OrificeModel), enters only the *signal* modal acceleration (``Response_Flex.acc``,
+        #: fed back through the added-mass transport delay and logged) but not the GBM state
+        #: equation. Set by another plugin at every evaluation before this plugin's ``forces``.
+        self.extra_acc_force = None
 
     @staticmethod
     def n_modes(body):
@@ -751,11 +756,16 @@ class GBMPlugin(ForcePlugin):
             xs = ctx.plugin_states(self)
             self.cic.major_update(ctx.t, np.concatenate([ctx.vel[self.bi], xs[self.n:]]))
 
+    def _signal_acc(self, qdd):
+        if self.extra_acc_force is None:
+            return qdd
+        return qdd + self.Minv @ np.atleast_1d(np.asarray(self.extra_acc_force, float))
+
     def forces(self, model, ctx):
         qdd, cpl, _ = self._gbm_forces(model, ctx)
         self._qdd = qdd
         if ctx.major:
-            self._acc_buf.append((ctx.t, qdd.copy()))
+            self._acc_buf.append((ctx.t, self._signal_acc(qdd).copy()))
             if len(self._acc_buf) > 3:
                 self._acc_buf.pop(0)
         return [(self.bi, k, f) for k, f in cpl.items()]
@@ -768,7 +778,7 @@ class GBMPlugin(ForcePlugin):
         qdd, _, comp = self._gbm_forces(model, ctx)
         p = f"body{self.bi + 1}_"
         out = {p + "positionGBM": xs[:self.n].copy(), p + "velocityGBM": xs[self.n:].copy(),
-               p + "accelerationGBM": qdd}
+               p + "accelerationGBM": self._signal_acc(qdd)}
         for k, f in comp.items():
             out[p + "forceGBM_" + k] = f
         return out
