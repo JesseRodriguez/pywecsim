@@ -7,7 +7,7 @@
 Simulate wave energy converters on any machine — Apple Silicon, Linux, Windows — with results that
 match WEC-Sim's own regression outputs to better than 0.1 %.
 
-[Quickstart](#quickstart) · [Tutorials](examples/tutorials) · [Documentation](docs) ·
+[Quickstart](#quickstart) · [Tutorials](examples/tutorials) · [Documentation](https://jesserodriguez.github.io/pywecsim/) ·
 [Validation](#validation) · [Applications](examples/applications) · [Migrating from WEC-Sim](docs/migrating/index.md)
 
 <img src="docs/assets/hero_rm3_irregular.png" width="860" alt="RM3 float heave: pywecsim vs WEC-Sim">
@@ -166,7 +166,7 @@ pinned reference data first with `scripts/fetch_reference_data.sh`).
   plugins.
 - **[Applications](examples/applications)** — every WEC-Sim Application, ported, each with a README
   explaining the physics and how its Simulink diagram maps to Python.
-- **[Documentation](docs)** — user guide, BEM guide, MATLAB → Python migration cheat-sheet, theory &
+- **[Documentation](https://jesserodriguez.github.io/pywecsim/)** — user guide, BEM guide, MATLAB → Python migration cheat-sheet, theory &
   architecture, API reference. Build locally with `pip install -e ".[docs]" && mkdocs serve`.
 
 ## Citing
