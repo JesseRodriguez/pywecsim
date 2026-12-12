@@ -1,0 +1,209 @@
+# Constraints & PTOs
+
+Constraints (`constraintClass`) and power take-offs (`ptoClass`) are the joints that connect bodies
+to each other and to the world. In WEC-Sim, *which* joint it is and *what* it connects are set by
+dragging a Simulink library block into the model and wiring its ports. In pywecsim these are
+attributes of the object: `type`, `base` and `follower`.
+
+## Where the Simulink wiring goes
+
+=== "MATLAB (WEC-Sim)"
+    ```matlab
+    % input file
+    constraint(1) = constraintClass('Constraint1');
+    constraint(1).location = [0 0 0];
+    pto(1) = ptoClass('PTO1');
+    pto(1).stiffness = 0;
+    pto(1).damping = 1200000;
+    pto(1).location = [0 0 0];
+    % + RM3.slx: 'Floating (3DOF)' block, B -> Global Reference Frame, F -> body(2)
+    %            'Translational PTO' block, B -> body(2), F -> body(1)
+    ```
+=== "Python (pywecsim)"
+    ```python
+    from wecsim import constraintClass, ptoClass
+
+    constraint = [constraintClass("Constraint1", "Floating (3DOF)", base="world", follower=2)]
+    constraint[0].location = [0, 0, 0]
+
+    pto = [ptoClass("PTO1", "Translational PTO", base=2, follower=1)]
+    pto[0].stiffness = 0
+    pto[0].damping = 1.2e6
+    pto[0].location = [0, 0, 0]
+    ```
+
+Signature: `constraintClass(name, type=None, base="world", follower=None)` and the same for
+`ptoClass`. When you run an unmodified case (`run_case`, `pywecsim run`), `type`, `base` and
+`follower` are read from the `.slx` file automatically ([Migrating](../migrating/index.md)).
+
+`base` and `follower` accept:
+
+| Value | Meaning |
+|---|---|
+| `"world"` (also `"global"`, `"ground"`, `None` for `base`) | the Global Reference Frame |
+| `1`, `2`, … | **1-based** WEC-Sim body number |
+| a `bodyClass` object | that body |
+| `"body(2)"` | body number 2 |
+| `"pto(1)"`, `"constraint(2)"` or a constraint/PTO object | another joint's frame (joint chains, see below) |
+| a `cableClass` object / `"cable(1)"` | a cable port ([Cables](cables.md)) |
+
+The **base** is the Simulink B port, the **follower** the F port. Joint coordinates are the motion of
+the follower relative to the base; reported joint forces are exerted *by the base on the follower*,
+resolved in the base frame. The follower must be a body (or joint frame), never the world.
+
+!!! warning "Translational PTO port caveat"
+    In WEC-Sim's *Translational PTO* block the F port is drawn on the **left** and B on the right,
+    the opposite of every other two-port block. In RM3 the PTO base is the spar (body 2) and the
+    follower is the float (body 1). The `.slx` reader handles this; when writing Python by hand,
+    just think "base = reference body".
+
+## Block types
+
+| `type` (case-insensitive) | Kind | Free DOFs (in the orientation frame) | Logged `position` entries |
+|---|---|---|---|
+| `'Fixed'`, `'Rigid'` | constraint | none (weld) | – |
+| `'Floating (3DOF)'` | constraint | surge, heave, pitch | 1, 3, 5 |
+| `'Floating (6DOF)'` | constraint | all six (3 prismatic + spherical) | 1–6 |
+| `'Translational'`, `'Heave'` | constraint | translation along `orientation.z` | 3 |
+| `'Rotational'`, `'Pitch'` | constraint | rotation about `orientation.y` | 5 |
+| `'Spherical'` | constraint | three rotations | 4–6 |
+| `'Translational PTO'` | PTO | translation along `orientation.z` | 3 |
+| `'Translational PTO Actuation Force'` | PTO | same, + actuation force input | 3 |
+| `'Translational PTO Actuation Motion'` | PTO | see warning below | 3 |
+| `'Rotational PTO'` | PTO | rotation about `orientation.y` | 5 |
+| `'Rotational PTO Actuation Torque'` | PTO | same, + actuation torque input | 5 |
+| `'Rotational PTO Actuation Motion'` | PTO | see warning below | 5 |
+| `'Spherical PTO'` | PTO | three rotations, isotropic spring/damper | 4–6 |
+
+The short aliases `'floating3dof'`, `'floating6dof'`, `'translational'`, `'rotational'`,
+`'spherical'` are accepted as well. Each type maps to a chain of joint primitives in
+`wecsim.core.multibody.JOINT_LIBRARY` (prismatic `P`, revolute `R`, spherical `S`); the library also
+contains `cylindrical`, `universal`, `planar` and `gimbal` primitives used internally, which are not
+selectable as constraint/PTO types.
+
+!!! warning "Actuation Motion blocks: no prescribed motion"
+    `'Translational PTO Actuation Motion'` and `'Rotational PTO Actuation Motion'` are accepted (and
+    recognised in `.slx` files), but the solver treats them as ordinary passive PTO joints
+    (spring/damper from `stiffness`/`damping`, optional `controller`). **The prescribed position /
+    velocity / acceleration input of WEC-Sim's motion-actuation blocks is not implemented.**
+
+!!! warning "Universal PTO not supported"
+    The `.slx` reader recognises WEC-Sim's *Universal PTO* block, but `ptoClass` has no matching
+    type, so such a model stops with "Unknown pto block type".
+
+## Common properties (constraints and PTOs)
+
+| Property | Default | Units / type | Description |
+|---|---|---|---|
+| `name` | constructor | str | Name in outputs |
+| `type` | constructor (`None`) | str | Simulink block name (table above); required |
+| `base` | `"world"` | see above | B port |
+| `follower` | `None` | see above | F port |
+| `location` | `[999, 999, 999]` | m | Joint location (global frame); must be set (999 = unset → error) |
+| `orientation` | `{"z": [0,0,1], "y": [0,1,0]}` | unit vectors | Joint frame; `x = y × z`; `y` and `z` must be orthogonal; `rotationMatrix = [x y z]` |
+| `initial` | `{"displacement": [0,0,0]}` | m | Added to `location` (use `setInitDisp` for a rotation about a point) |
+| `hardStops` | see below | dict | Joint limits |
+| `extension` | `{"PositionTargetSpecify": 0, "PositionTargetValue": 0.0, "PositionTargetPriority": "High"}` | dict | Initial joint position |
+
+`setInitDisp(relCoord, axisAngleList, addLinDisp)` computes `initial["displacement"] = R·relCoord −
+relCoord + addLinDisp` (rows of `axisAngleList` are `[ax, ay, az, angle]`, applied in order).
+
+## PTO properties
+
+| Property | Default | Units | Description |
+|---|---|---|---|
+| `stiffness` | `0.0` | N/m or N·m/rad | Spring `k` (must be ≥ 0) |
+| `damping` | `0.0` | N/(m/s) or N·m/(rad/s) | Damper `c` (must be ≥ 0) |
+| `equilibriumPosition` | `0.0` | m (translational) / **deg** (rotational) | Spring centre |
+| `pretension` | `0.0` | N | If `equilibriumPosition == 0`: `equilibriumPosition = −pretension/stiffness` |
+| `controller` | `None` | callable | pywecsim-only: `f(t, q, qd) -> force` added as actuation |
+
+Internal mechanics of a translational PTO: `F = −k (q − q_eq) − c q̇`, acting on the follower along
+`+orientation.z`. A spherical PTO applies `−k·axis·angle − c·ω`. The power
+`powerInternalMechanics = forceInternalMechanics · velocity` is **negative when power is absorbed**,
+so mean absorbed power is `-output.ptos[0].powerInternalMechanics[:, 2].mean()`.
+
+!!! warning "Rotational PTO equilibrium sign (WEC-Sim quirk, reproduced)"
+    For rotational PTOs `equilibriumPosition` is in **degrees** and acts with the opposite sign: the
+    spring centre is at pitch θ = −`equilibriumPosition`. `pretension` → `equilibriumPosition`
+    mixes N·m/rad with degrees. Both behaviours are inherited from the WEC-Sim library and kept on
+    purpose ([FAQ](../faq.md)).
+
+## Hard stops
+
+Defaults (`wecsim._compat.default_hardstops`), for both translational/rotational constraints and PTOs:
+
+| Field | Default | Units (translational / rotational) |
+|---|---|---|
+| `upperLimitSpecify` / `lowerLimitSpecify` | `'off'` | `'on'` / `'off'` |
+| `upperLimitBound` / `lowerLimitBound` | `1.0` / `-1.0` | m / **deg** |
+| `upperLimitStiffness` / `lowerLimitStiffness` | `1e6` | N/m / **N·m/deg** |
+| `upperLimitDamping` / `lowerLimitDamping` | `1e3` | N/(m/s) / **N·m/(deg/s)** |
+| `upperLimitTransitionRegionWidth` / `lowerLimitTransitionRegionWidth` | `1e-4` | m / deg |
+
+Past a bound the limit acts as a spring-damper `−k(q − q_bound) − b q̇` whose coefficients ramp from
+0 to full over the transition width.
+
+```python
+pto[0].hardStops["upperLimitSpecify"] = "on"
+pto[0].hardStops["upperLimitBound"] = 0.6
+pto[0].hardStops["upperLimitStiffness"] = 1e8
+pto[0].hardStops["lowerLimitSpecify"] = "on"
+pto[0].hardStops["lowerLimitBound"] = -0.6
+pto[0].hardStops["lowerLimitStiffness"] = 1e8
+```
+
+!!! warning "Approximation"
+    Simscape's exact limit-smoothing law is not documented. pywecsim ramps the coefficients with a
+    smooth-step function over the transition width; with the tiny default width the difference is
+    negligible. A misspelled field (e.g. `...TransitionRegion`) is silently ignored, as in WEC-Sim.
+    See [End_Stops](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/End_Stops).
+
+## Initial extension
+
+```python
+pto[0].extension["PositionTargetSpecify"] = 1
+pto[0].extension["PositionTargetValue"] = 0.5   # m (translational) or deg (rotational)
+```
+
+The joint coordinate starts at `PositionTargetValue` instead of 0, which moves the follower body
+accordingly (see [RM3_PTO_Extension](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/RM3_PTO_Extension)).
+
+## Controllers and actuation
+
+Three ways to drive a PTO actuator (the result is logged in `forceActuation` and added to the
+spring/damper force):
+
+1. **`pto.controller`** — a stateless function of the joint coordinate:
+   ```python
+   pto[0].controller = lambda t, q, qd: -4.9e4 * qd[0] - 5.7e5 * q[0]
+   ```
+   `q`, `qd` are arrays of the joint's generalized coordinates/speeds (length 1 for
+   translational/rotational PTOs); return a scalar or array.
+2. **Controller plugins** from `wecsim.controls` (passive, reactive, latching, declutching, with
+   Simulink Memory-block timing) — see [Controls](controls.md).
+3. **Any plugin** can yield `(pto, "joint", f)` from its `forces` method; this is how PTO-Sim
+   diagrams and the MPC/WECCCOMP controllers drive "Actuation Force/Torque" PTOs — see
+   [Plugins](plugins.md) and [PTO-Sim](ptosim.md).
+
+## Joint chains and closed kinematic loops
+
+* **Joint-to-joint chains.** If a `base` or `follower` is another constraint/PTO (`"pto(1)"`,
+  `"constraint(2)"` or the object), pywecsim inserts a nearly massless intermediate frame
+  (1e-3 kg, 1e-3 kg·m²) at the joint location that both joints share — the equivalent of wiring two
+  Simulink joint blocks directly together (e.g. a PTO in series with a constraint).
+* **Closed loops.** The joints are assembled as a spanning tree from the world; any joint whose
+  follower is already placed becomes a *cut* (loop-closing) joint. Cut joints are enforced as
+  constraints with Baumgarte stabilisation (both gains `1/(2·dt)`); a cut joint may have at most one
+  revolute axis. PTO forces, hard stops and actuation on cut joints are applied as wrench pairs.
+  The four-bar linkage of [WECCCOMP](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/WECCCOMP/WECCCOMP)
+  is an example. PTO-Sim diagrams require the PTO to be a tree (not cut) joint.
+* Every body must be connected to the world through some chain of joints, otherwise pywecsim raises
+  "bodies not connected to the world".
+
+## Outputs
+
+`output.ptos[i]` holds `position`, `velocity`, `acceleration`, `forceTotal`, `forceActuation`,
+`forceConstraint`, `forceInternalMechanics`, `powerInternalMechanics` (N×6 each);
+`output.constraints[i]` holds `position`, `velocity`, `acceleration`, `forceConstraint`. Details in
+[Outputs](outputs.md) and [Theory](../theory/simulink-mapping.md).

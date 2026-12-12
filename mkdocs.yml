@@ -1,0 +1,205 @@
+site_name: pywecsim
+site_description: >-
+  Pure-Python, platform-agnostic re-implementation of WEC-Sim (wave energy converter simulator)
+  with an open-source BEM (Capytaine) replacement for the WAMIT step.
+site_url: https://jesserodriguez.github.io/pywecsim/
+repo_url: https://github.com/JesseRodriguez/pywecsim
+repo_name: JesseRodriguez/pywecsim
+edit_uri: edit/main/docs/
+copyright: >-
+  pywecsim is an independent, unofficial re-implementation. WEC-Sim is developed by NREL and
+  Sandia National Laboratories; see NOTICE for attribution.
+
+theme:
+  name: material
+  language: en
+  icon:
+    repo: fontawesome/brands/github
+    logo: material/waves
+  favicon: assets/favicon.svg
+  palette:
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: deep orange
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: deep orange
+      toggle:
+        icon: material/weather-night
+        name: Switch to system preference
+  font:
+    text: Inter
+    code: JetBrains Mono
+  features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - navigation.instant
+    - navigation.tracking
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+    - content.tooltips
+
+extra_css:
+  - assets/extra.css
+
+extra_javascript:
+  - assets/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+
+hooks:
+  - docs/hooks/pywecsim_docs.py
+
+plugins:
+  - search
+  - mkdocs-jupyter:
+      execute: false
+      include: ["*.ipynb"]
+      ignore_h1_titles: false
+      include_source: true
+      # notebook_dirs (tutorials -> examples/tutorials) is set by docs/hooks/pywecsim_docs.py
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            docstring_options:
+              warn_unknown_params: false
+              warn_missing_types: false
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            members_order: source
+            filters: ["!^_"]
+            heading_level: 2
+            merge_init_into_class: true
+            show_signature_annotations: false
+            separate_signature: true
+            line_length: 90
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+      toc_depth: 3
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem
+  - pymdownx.caret
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+exclude_docs: |
+  /hooks/
+  /requirements.txt
+
+validation:
+  omitted_files: warn
+  absolute_links: info
+  unrecognized_links: warn
+  anchors: warn
+
+nav:
+  - Home: index.md
+  - Getting started:
+      - getting-started/installation.md
+      - getting-started/quickstart.md
+      - getting-started/cli.md
+  - Tutorials:
+      - tutorials/index.md
+  - User guide:
+      - user-guide/index.md
+      - Simulation settings: user-guide/simulation.md
+      - Waves: user-guide/waves.md
+      - Bodies: user-guide/bodies.md
+      - Constraints & PTOs: user-guide/constraints-ptos.md
+      - Moorings: user-guide/moorings.md
+      - Cables: user-guide/cables.md
+      - PTO-Sim: user-guide/ptosim.md
+      - Controls: user-guide/controls.md
+      - MOST floating wind: user-guide/most.md
+      - Outputs & visualisation: user-guide/outputs.md
+      - MCR & parallel runs: user-guide/mcr.md
+      - Plugins & extending: user-guide/plugins.md
+  - BEM:
+      - bem/index.md
+      - Meshing: bem/meshing.md
+      - BEMIO: bem/bemio.md
+      - Accuracy & limitations: bem/accuracy.md
+  - Migrating:
+      - migrating/index.md
+      - Running unmodified cases: migrating/running-cases.md
+      - Coverage & reproduced quirks: migrating/coverage.md
+  - Applications:
+      - applications/index.md
+  - Validation: validation.md
+  - Theory:
+      - theory/index.md
+      - Simulink library mapping: theory/simulink-mapping.md
+      - Architecture: theory/architecture.md
+  - API:
+      - reference/index.md
+      - Top-level & objects: reference/objects.md
+      - Waves: reference/waves.md
+      - Solver core: reference/core.md
+      - BEMIO: reference/bemio.md
+      - BEM: reference/bem.md
+      - I/O: reference/io.md
+      - Moorings: reference/mooring.md
+      - Controls & PTO-Sim: reference/ptosim.md
+      - MOST: reference/most.md
+      - Utilities: reference/utilities.md
+  - Help:
+      - FAQ & limitations: faq.md
+      - Contributing: contributing.md

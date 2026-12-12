@@ -12,3 +12,7 @@ examples/bem/validation/results/
 examples/bem/hydroData/
 *.out
 *.log
+
+# documentation build
+site/
+.cache/
