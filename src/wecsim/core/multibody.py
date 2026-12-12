@@ -141,15 +141,27 @@ class Kinematics:
     joint_R: np.ndarray       # (Nj,3,3) current child joint frames
 
 
+def _complement(axes):
+    """Orthonormal basis (rows) of the complement of span(axes) in R^3."""
+    if len(axes) == 0:
+        return np.eye(3)
+    u, sv, vt = np.linalg.svd(np.atleast_2d(axes))
+    r = int(np.sum(sv > 1e-9))
+    return vt[r:]
+
+
 class MultibodySystem:
     """Tree multibody system with minimal coordinates.
 
     State layout: ``q`` (positions, quaternions for spherical primitives) and ``u`` (speeds).
     """
 
-    def __init__(self, bodies: list[RigidBody], joints: list[Joint]):
+    def __init__(self, bodies: list[RigidBody], joints: list[Joint], cut_joints: list[Joint] | None = None,
+                 baumgarte: tuple[float, float] = (5.0, 5.0)):
         self.bodies = bodies
         self.joints = joints
+        self.cut_joints = list(cut_joints or [])
+        self.baumgarte = baumgarte
         self.N = len(bodies)
         inboard = {}
         for j, jt in enumerate(joints):
@@ -215,6 +227,31 @@ class MultibodySystem:
                 self._att_r[j] = np.asarray(p.R0).T @ (jt.location - np.asarray(p.cg0, float))
                 self._att_R[j] = np.asarray(p.R0).T @ jt.R_joint
         self._mass6 = np.zeros((self.N, 3))
+        # cut (loop-closure) joints: attachment of the joint frame on body A (parent) and B (child)
+        self._cut = []
+        for c in self.cut_joints:
+            att = []
+            for bi in (c.parent, c.child):
+                if bi < 0:
+                    att.append((c.location.copy(), c.R_joint.copy()))
+                else:
+                    b = bodies[bi]
+                    R0 = np.asarray(b.R0)
+                    att.append((R0.T @ (c.location - np.asarray(b.cg0, float)), R0.T @ c.R_joint))
+            # constrained directions in the joint frame
+            lin = np.array(c.lin_axes).reshape(-1, 3)
+            Clin = _complement(lin)
+            if c.rot_kind is None:
+                Crot = np.eye(3)
+            elif c.rot_kind == "S":
+                Crot = np.zeros((0, 3))
+            else:
+                if len(c.rot_axes) != 1:
+                    raise NotImplementedError("cut joints support at most one revolute axis")
+                Crot = _complement(np.array(c.rot_axes).reshape(-1, 3))
+            self._cut.append(dict(att=att, Clin=Clin, Crot=Crot, m=len(Clin) + len(Crot)))
+        self.n_cut_rows = sum(c["m"] for c in self._cut)
+        self.last_cut_wrench = [np.zeros(6) for _ in self.cut_joints]
 
     # ----------------------------------------------------------------------------------------
     def initial_state(self):
@@ -382,12 +419,115 @@ class MultibodySystem:
         rhs = J.T @ (F_body - Mb @ kin.bias - gyro)
         if Q_gen is not None:
             rhs = rhs + Q_gen
+        self.last_cut_force = None
         if self.nu == 0:
             udot = np.zeros(0)
+        elif self.cut_joints:
+            G, gam = self.cut_constraints(kin, None)
+            m = G.shape[0]
+            K = np.block([[Mg, G.T], [G, np.zeros((m, m))]])
+            sol = np.linalg.lstsq(K, np.concatenate([rhs, gam]), rcond=None)[0] if \
+                np.linalg.cond(K) > 1e14 else np.linalg.solve(K, np.concatenate([rhs, gam]))
+            udot = sol[:self.nu]
+            # Lagrange multipliers -> physical constraint wrenches on the bodies
+            self.last_cut_force = self._cut_wrenches(kin, -sol[self.nu:])
         else:
             udot = np.linalg.solve(Mg, rhs)
         acc = J @ udot + kin.bias
         return udot, acc, Mb, gyro
+
+    # ------------------------------------------------------------------ loop-closure joints
+    def _frame(self, kin, bi, att):
+        r_off, R_off = att
+        if bi < 0:
+            return r_off.copy(), R_off.copy(), np.zeros(3), np.zeros(3), np.zeros(3), np.zeros(3), None
+        p = kin.r[bi] + kin.R[bi] @ np.asarray(self.bodies[bi].R0).T @ (np.asarray(self.bodies[bi].R0) @ r_off)
+        Rf = kin.R[bi] @ R_off
+        return p, Rf, kin.v[bi], kin.w[bi], kin.bias[6 * bi:6 * bi + 3], kin.bias[6 * bi + 3:6 * bi + 6], bi
+
+    def cut_relative(self, kin, k):
+        """Relative motion of cut joint k: dict(pA, pB, RA, RB, v_rel, w_rel, d) in world axes."""
+        c = self._cut[k]
+        jt = self.cut_joints[k]
+        pA, RA, vA, wA, *_ = self._frame(kin, jt.parent, c["att"][0])
+        pB, RB, vB, wB, *_ = self._frame(kin, jt.child, c["att"][1])
+        rA = kin.r[jt.parent] if jt.parent >= 0 else pA
+        rB = kin.r[jt.child]
+        vB_p = vB + _cross(wB, pB - rB)
+        vA_p = vA + _cross(wA, pB - rA)          # velocity of A's material point coincident with pB
+        return dict(pA=pA, pB=pB, RA=RA, RB=RB, v_rel=vB_p - vA_p, w_rel=wB - wA, d=pB - pA)
+
+    def cut_constraints(self, kin, u):
+        """G (m x nu), acceleration right-hand side gamma (m) with Baumgarte stabilisation."""
+        m = self.n_cut_rows
+        G = np.zeros((m, self.nu))
+        gam = np.zeros(m)
+        a_b, b_b = self.baumgarte
+        row = 0
+        J = kin.J
+        for k, jt in enumerate(self.cut_joints):
+            c = self._cut[k]
+            pA, RA, vA, wA, aA, alA, ia = self._frame(kin, jt.parent, c["att"][0])
+            pB, RB, vB, wB, aB, alB, ib = self._frame(kin, jt.child, c["att"][1])
+            rB = kin.r[ib]
+            rA = kin.r[ia] if ia is not None else pA
+            Cl = (RA @ c["Clin"].T).T          # world rows
+            Cr = (RA @ c["Crot"].T).T
+            # velocity Jacobians of the point pB on B and of A's coincident material point
+            JB = J[6 * ib:6 * ib + 3] - skew(pB - rB) @ J[6 * ib + 3:6 * ib + 6]
+            JBw = J[6 * ib + 3:6 * ib + 6]
+            if ia is not None:
+                JA = J[6 * ia:6 * ia + 3] - skew(pB - rA) @ J[6 * ia + 3:6 * ia + 6]
+                JAw = J[6 * ia + 3:6 * ia + 6]
+            else:
+                JA = np.zeros((3, self.nu)); JAw = np.zeros((3, self.nu))
+            vB_p = vB + _cross(wB, pB - rB)
+            vA_p = vA + _cross(wA, pB - rA)
+            v_rel = vB_p - vA_p
+            w_rel = wB - wA
+            # bias (udot = 0) of d/dt[C (vB(p) - vA(p))]
+            aB_p = aB + _cross(alB, pB - rB) + _cross(wB, _cross(wB, pB - rB))
+            aA_p = aA + _cross(alA, pB - rA) + _cross(wA, vB_p - vA)
+            dv = aB_p - aA_p
+            nl, nr = len(Cl), len(Cr)
+            # position errors
+            e_lin = Cl @ (pB - pA)
+            Rrel = RA.T @ RB
+            ang = 0.5 * np.array([Rrel[2, 1] - Rrel[1, 2], Rrel[0, 2] - Rrel[2, 0], Rrel[1, 0] - Rrel[0, 1]])
+            e_rot = Cr @ (RA @ ang)
+            for C, Jm, vel, bias, e in ((Cl, JB - JA, v_rel, dv, e_lin), (Cr, JBw - JAw, w_rel, alB - alA, e_rot)):
+                n = len(C)
+                if n == 0:
+                    continue
+                G[row:row + n] = C @ Jm
+                Cdot_v = np.array([_cross(wA, ci) @ vel for ci in C])
+                gam[row:row + n] = -(C @ bias + Cdot_v) - 2 * a_b * (C @ vel) - b_b ** 2 * e
+                row += n
+        return G, gam
+
+    def _cut_wrenches(self, kin, lam):
+        """Constraint wrenches (on B at pB, world) from multipliers; returns per-body 6N force."""
+        F = np.zeros(6 * self.N)
+        row = 0
+        for k, jt in enumerate(self.cut_joints):
+            c = self._cut[k]
+            pA, RA, *_ = self._frame(kin, jt.parent, c["att"][0])
+            pB = self._frame(kin, jt.child, c["att"][1])[0]
+            Cl = (RA @ c["Clin"].T).T
+            Cr = (RA @ c["Crot"].T).T
+            nl, nr = len(Cl), len(Cr)
+            f = Cl.T @ lam[row:row + nl] if nl else np.zeros(3)
+            mmt = Cr.T @ lam[row + nl:row + nl + nr] if nr else np.zeros(3)
+            row += nl + nr
+            self.last_cut_wrench[k] = np.concatenate([f, mmt])
+            ib = jt.child
+            F[6 * ib:6 * ib + 3] += f
+            F[6 * ib + 3:6 * ib + 6] += mmt + _cross(pB - kin.r[ib], f)
+            if jt.parent >= 0:
+                ia = jt.parent
+                F[6 * ia:6 * ia + 3] -= f
+                F[6 * ia + 3:6 * ia + 6] -= mmt + _cross(pB - kin.r[ia], f)
+        return F
 
     def joint_reactions(self, kin: Kinematics, acc, F_body, Mb, gyro):
         """Total force/moment transmitted through each joint onto its child subtree.
@@ -396,6 +536,8 @@ class MultibodySystem:
         Includes the force along free directions (i.e. equal to the PTO/actuation load there).
         """
         N = self.N
+        if getattr(self, "last_cut_force", None) is not None:
+            F_body = F_body + self.last_cut_force
         resid = (Mb @ acc + gyro - F_body).reshape(N, 6)  # what the joint must supply per body
         out = np.zeros((len(self.joints), 6))
         for j, jt in enumerate(self.joints):

@@ -95,7 +95,7 @@ def initialize(simu, waves, body, constraint=None, pto=None, mooring=None):
 
 
 def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=None,
-           response=True, verbose=None):
+           response=True, verbose=None, cable=None):
     """Run a WEC-Sim simulation and return ``output`` (responseClass, or dict if response=False)."""
     from .core.postprocess import build_output
     from .core.solver import WecSimModel
@@ -110,8 +110,15 @@ def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=N
     plugins = list(plugins or [])
     from .core import plugins as _pl
     plugins += _pl.auto_plugins(simu, waves_list, bodies)
+    cables = _aslist(cable)
+    simu.numCables = len(cables)
+    for k, c in enumerate(cables, start=1):
+        if hasattr(c, "checkInputs"):
+            c.checkInputs()
+        if hasattr(c, "setNumber"):
+            c.setNumber(k)
     model = WecSimModel(simu, waves_list, bodies, _aslist(constraint), _aslist(pto), _aslist(mooring),
-                        plugins=plugins)
+                        plugins=plugins, cables=cables)
     if verbose:
         print(f"pywecsim pre-processing: {_time.time() - t0:.2f} s")
     t1 = _time.time()
@@ -123,7 +130,7 @@ def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=N
     out["model"] = model
     if response:
         from .io.response import responseClass
-        resp = responseClass(out["bodies"], out["ptos"], out["constraints"], None, None,
+        resp = responseClass(out["bodies"], out["ptos"], out["constraints"], None, out.get("cables"),
                              out["mooring"], out["wave"])
         resp.model = model
         for k, mm in enumerate(out["mooring"]):

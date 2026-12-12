@@ -124,7 +124,8 @@ def _run_one(args):
     simu = model["simu"]
     simu.verbose = 0
     out = wecSim(simu, model["waves"], model["body"], model.get("constraint"), model.get("pto"),
-                 model.get("mooring"), response=False)
+                 model.get("mooring"), response=False,
+                 cable=model.get("cable"))
     out.pop("model", None)
     res = {"imcr": imcr, "case": dict(zip(header, row))}
     if summary_fn is not None:

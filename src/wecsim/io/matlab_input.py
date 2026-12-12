@@ -2249,6 +2249,9 @@ def apply_slx_topology(model, objects: dict, warn: list | None = None):
         seen.add((kind, k))
         try:
             obj.type = c.type
+            if kind == "cable":
+                # cableClass keeps base/follower as structs of the attached constraints
+                continue
             if kind != "mooring" or c.base is not None:
                 obj.base = conv(c.base) if c.base is not None else getattr(obj, "base", None)
             obj.follower = conv(c.follower)

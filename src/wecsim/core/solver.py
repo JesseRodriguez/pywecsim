@@ -360,7 +360,20 @@ class WecSimModel:
                 ids.append(len(rbs))
                 rbs.append(RigidBody(f"{cb.name}_{side}DragBody", float(cb.mass), cb.inertia_matrix(), cg, R0))
             self.cable_bodies.append(tuple(ids))
-        self.nmb = len(rbs)
+
+        conns = {}
+        for kind, objs in (("constraint", self.constraints), ("pto", self.ptos)):
+            for k, o in enumerate(objs, start=1):
+                conns[f"{kind}({k})"] = o
+        self._virtual = {}
+
+        def _conn_obj(ref):
+            if isinstance(ref, str) and ref in conns:
+                return conns[ref]
+            for o in conns.values():
+                if ref is o:
+                    return o
+            return None
 
         def resolve(ref, conn, role):
             for kc, cb in enumerate(self.cables):
@@ -371,10 +384,18 @@ class WecSimModel:
                         return self.cable_bodies[kc][1]
                     # connection's F port -> cable B port (base drag body) and vice versa
                     return self.cable_bodies[kc][0] if role == "follower" else self.cable_bodies[kc][1]
+            other = _conn_obj(ref)
+            if other is not None:
+                # joint-to-joint connection: a (nearly) massless intermediate frame shared by both
+                key = frozenset((id(conn), id(other)))
+                if key not in self._virtual:
+                    loc = np.asarray(conn.location, float) + np.asarray(conn.initial["displacement"], float)
+                    self._virtual[key] = len(rbs)
+                    rbs.append(RigidBody(f"frame_{conn.name}_{other.name}", 1e-3, 1e-3 * np.eye(3), loc))
+                return self._virtual[key]
             return _resolve_body(ref, bodies)
 
-        joints = []
-        self.joint_owner = []
+        all_joints, all_owner = [], []
         for kind, objs in (("constraint", self.constraints), ("pto", self.ptos)):
             for o in objs:
                 o.setOrientation()
@@ -385,17 +406,43 @@ class WecSimModel:
                 if child < 0:
                     raise ValueError(f"{kind} {o.name}: follower must be a body")
                 loc = np.asarray(o.location, float) + np.asarray(o.initial["displacement"], float)
-                jt = Joint(o.name, parent, child, loc, o.orientation["rotationMatrix"],
-                           joint_primitives(o.jointType()))
-                joints.append(jt)
-                self.joint_owner.append((kind, o))
+                all_joints.append(Joint(o.name, parent, child, loc, o.orientation["rotationMatrix"],
+                                        joint_primitives(o.jointType())))
+                all_owner.append((kind, o))
         for kc, cb in enumerate(self.cables):
             ib, iff = self.cable_bodies[kc]
             loc = np.asarray(cb.location, float) + np.asarray(cb.initial["displacement"], float)
-            joints.append(Joint(cb.name, ib, iff, loc, cb.orientation["rotationMatrix"],
-                                joint_primitives("translational")))
-            self.joint_owner.append(("cable", cb))
-        self.mbs = MultibodySystem(rbs, joints)
+            all_joints.append(Joint(cb.name, ib, iff, loc, cb.orientation["rotationMatrix"],
+                                    joint_primitives("translational")))
+            all_owner.append(("cable", cb))
+        # spanning tree from the world along base->follower; extra inboard joints close loops
+        placed, tree, cut = {-1}, [], []
+        pending = list(range(len(all_joints)))
+        progress = True
+        while pending and progress:
+            progress = False
+            for j in list(pending):
+                jt = all_joints[j]
+                if jt.parent in placed:
+                    pending.remove(j)
+                    progress = True
+                    if jt.child in placed:
+                        cut.append(j)
+                    else:
+                        placed.add(jt.child)
+                        tree.append(j)
+        if pending:
+            raise ValueError("constraints/PTOs do not connect every body to the world: "
+                             + ", ".join(all_joints[j].name for j in pending))
+        loose = [rb.name for i, rb in enumerate(rbs) if i not in placed]
+        if loose:
+            raise ValueError(f"bodies not connected to the world by any constraint/PTO: {loose}")
+        self.nmb = len(rbs)
+        joints = [all_joints[j] for j in tree]
+        self.joint_owner = [all_owner[j] for j in tree]
+        self.cut_owner = [all_owner[j] for j in cut]
+        self.mbs = MultibodySystem(rbs, joints, cut_joints=[all_joints[j] for j in cut],
+                                   baumgarte=(1.0 / (2 * simu.dt), 1.0 / (2 * simu.dt)))
         self.joint_kind = [o.jointType() for _, o in self.joint_owner]
 
         # -------------------------------------------------------------------------- state
@@ -456,6 +503,9 @@ class WecSimModel:
         for j, (_, o) in enumerate(self.joint_owner):
             if o is ref:
                 return j
+        for k, (_, o) in enumerate(getattr(self, "cut_owner", [])):
+            if o is ref:
+                return ("cut", k)
         raise ValueError(f"plugin joint force: unknown joint {ref!r}")
 
     def _split(self, x):
@@ -674,6 +724,7 @@ class WecSimModel:
                 v6 = np.concatenate([kin.v[j], kin.w[j]])
                 # drag body: F_total = -F_MV - F_LD (no excitation/radiation; neutrally buoyant)
                 Fb[j] = -(QD @ (v6 * np.abs(v6))) - LD @ v6
+        cut_info = self.cut_joint_forces(t, kin, Fb, jextra)
         Fb = Fb.ravel()
         udot, acc, Mb, gyro = self.mbs.accelerations(kin, Fb, Q, Mextra)
         xdot[:self.mbs.nq] = self.mbs.qdot(q, u)
@@ -686,7 +737,8 @@ class WecSimModel:
             Ftot = comp["exc"] - comp["rad"] - comp["am"] - comp["rest"] - comp["mv"] - comp["ld"]
         reac = self.mbs.joint_reactions(kin, acc, Fb, Mb, gyro)
         out = dict(t=t, disp=disp, vel=vel, acc=acc6, comp=comp, Ftot=Ftot, q=q.copy(), u=u.copy(),
-                   udot=udot, reac=reac, jinfo=jinfo, moor=moor_log, kin=kin)
+                   udot=udot, reac=reac, jinfo=jinfo, moor=moor_log, kin=kin, cut=cut_info,
+                   cut_wrench=[w.copy() for w in self.mbs.last_cut_wrench])
         for i in self.hydro_idx:
             if self.bm[i].vh:
                 out[f"body{i+1}_hydroForceIndex"] = self.bm[i].iH
@@ -697,6 +749,63 @@ class WecSimModel:
         for p in self.plugins:
             out.update(p.outputs(self, ctx))
         return xdot, out
+
+    def cut_joint_forces(self, t, kin, Fb, jextra=None):
+        """PTO/hard-stop/actuation forces of loop-closing (cut) joints, applied as wrench pairs.
+
+        Only 1-DOF translational/rotational joints carry a force law. Returns per cut joint
+        (q, qd, f_internal, f_actuation) with q, qd the relative joint coordinate and rate.
+        """
+        info = []
+        for k, (kind, o) in enumerate(self.cut_owner):
+            jt = self.mbs.cut_joints[k]
+            jk = o.jointType()
+            rel = self.mbs.cut_relative(kin, k)
+            if jk in ("translational", "prismatic"):
+                ax = rel["RA"] @ jt.lin_axes[0]
+                qv, qd = float(rel["d"] @ ax), float(rel["v_rel"] @ ax)
+            elif jk in ("rotational", "revolute"):
+                ax = rel["RA"] @ jt.rot_axes[0]
+                Rrel = rel["RA"].T @ rel["RB"]
+                a_loc = jt.rot_axes[0]
+                qv = float(np.arctan2(a_loc @ np.array([Rrel[2, 1] - Rrel[1, 2], Rrel[0, 2] - Rrel[2, 0],
+                                                         Rrel[1, 0] - Rrel[0, 1]]) / 2, (np.trace(Rrel) - 1) / 2))
+                qd = float(rel["w_rel"] @ ax)
+            else:
+                info.append((0.0, 0.0, 0.0, 0.0))
+                continue
+            f_int = 0.0
+            if kind == "pto":
+                if jk in ("translational", "prismatic"):
+                    f_int = -o.stiffness * (qv - o.equilibriumPosition) - o.damping * qd
+                    f_int += _hardstop_force(o.hardStops, qv, qd)
+                else:
+                    f_int = -o.stiffness * (qv + np.deg2rad(o.equilibriumPosition)) - o.damping * qd
+                    f_int += -_hardstop_force(o.hardStops, -qv, -qd, scale=180.0 / np.pi)
+            else:
+                if jk in ("translational", "prismatic"):
+                    f_int = _hardstop_force(o.hardStops, qv, qd)
+                else:
+                    f_int = -_hardstop_force(o.hardStops, -qv, -qd, scale=180.0 / np.pi)
+            f_act = 0.0
+            if kind == "pto" and getattr(o, "controller", None) is not None:
+                f_act = float(np.atleast_1d(o.controller(t, np.array([qv]), np.array([qd])))[0])
+            if jextra and ("cut", k) in jextra:
+                f_act += float(np.atleast_1d(jextra[("cut", k)])[0])
+            f = f_int + f_act
+            pB = rel["pB"]
+            if jk in ("translational", "prismatic"):
+                wF, wM = f * ax, np.zeros(3)
+            else:
+                wF, wM = np.zeros(3), f * ax
+            ib, ia = jt.child, jt.parent
+            Fb[ib, :3] += wF
+            Fb[ib, 3:] += wM + _cross(pB - kin.r[ib], wF)
+            if ia >= 0:
+                Fb[ia, :3] -= wF
+                Fb[ia, 3:] -= wM + _cross(pB - kin.r[ia], wF)
+            info.append((qv, qd, f_int, f_act))
+        return info
 
     # --------------------------------------------------------------------------------------
     def deriv(self, t, x):

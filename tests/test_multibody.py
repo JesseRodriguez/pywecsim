@@ -75,3 +75,31 @@ def test_prismatic_on_planar_matches_closed_form():
     sol = _simulate(sys, q0, u0, 1.0)
     E0 = energy(sys, sol.y[:, 0]); E1 = energy(sys, sol.y[:, -1])
     assert abs(E1 - E0) < 1e-7
+
+
+def test_four_bar_loop_closure():
+    """Planar four-bar: crank (world-R) - coupler (R) - rocker, rocker pinned to world by a cut joint."""
+    from wecsim.core.multibody import Joint
+    L1, L2, L3, d = 1.0, 2.0, 1.5, 2.0
+    # all links start horizontal/vertical in the x-z plane, revolutes about y
+    crank = RigidBody("crank", 1.0, np.diag([0.1, 0.1, 0.1]), np.array([0, 0, L1 / 2]))
+    coupler = RigidBody("coupler", 1.0, np.diag([0.3, 0.3, 0.3]), np.array([L2 / 2, 0, L1]))
+    rocker = RigidBody("rocker", 1.0, np.diag([0.2, 0.2, 0.2]), np.array([d, 0, L1 - L3 / 2]))
+    j1 = Joint("j1", -1, 0, np.zeros(3), np.eye(3), joint_primitives("rotational"))
+    j2 = Joint("j2", 0, 1, np.array([0, 0, L1]), np.eye(3), joint_primitives("rotational"))
+    j3 = Joint("j3", 1, 2, np.array([L2, 0, L1]), np.eye(3), joint_primitives("rotational"))
+    cut = Joint("j4", -1, 2, np.array([d, 0, L1 - L3]), np.eye(3), joint_primitives("rotational"))
+    sys = MultibodySystem([crank, coupler, rocker], [j1, j2, j3], cut_joints=[cut], baumgarte=(10.0, 10.0))
+    q0, u0 = sys.initial_state()
+    # consistent initial velocity: crank rate 1 -> solve constraint for the others
+    kin = sys.kinematics(q0, u0)
+    G, _ = sys.cut_constraints(kin, u0)
+    Gf = G[:, 1:]
+    u0[0] = 1.0
+    u0[1:] = np.linalg.lstsq(Gf, -G[:, 0] * 1.0, rcond=None)[0]
+    sol = _simulate(sys, q0, u0, 3.0)
+    E0 = energy(sys, sol.y[:, 0]); E1 = energy(sys, sol.y[:, -1])
+    assert abs(E1 - E0) < 1e-3 * abs(E0) + 1e-3
+    q = sol.y[:sys.nq, -1]; u = sol.y[sys.nq:, -1]
+    rel = sys.cut_relative(sys.kinematics(q, u), 0)
+    assert np.linalg.norm(rel["d"]) < 1e-4       # pin stays closed

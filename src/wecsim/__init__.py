@@ -29,7 +29,7 @@ def run_case(case_dir, input_file="wecSimInputFile.m", **kw):
     """Run an unmodified WEC-Sim case directory (translates the .m input file and reads the .slx topology)."""
     from .io.matlab_input import load_wecsim_case
     m = load_wecsim_case(case_dir, input_file)
-    return wecSim(m["simu"], m["waves"], m["body"], m.get("constraint"), m.get("pto"), m.get("mooring"), **kw)
+    return wecSim(m["simu"], m["waves"], m["body"], m.get("constraint"), m.get("pto"), m.get("mooring"), cable=m.get("cable"), **kw)
 
 
 __all__ = ["simulationClass", "bodyClass", "constraintClass", "ptoClass", "mooringClass", "waveClass",

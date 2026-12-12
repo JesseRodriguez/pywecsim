@@ -125,6 +125,35 @@ def build_output(model, logs, decimate=1):
         else:
             constraints.append(dict(name=o.name, time=t, position=P, velocity=V, acceleration=A,
                                     forceConstraint=Ftot))
+    # loop-closing (cut) joints: kinematics from the relative frame motion, forces from multipliers
+    for k, (kind, o) in enumerate(getattr(model, "cut_owner", [])):
+        jt = model.mbs.cut_joints[k]
+        jk = o.jointType()
+        idx = 2 if jk in ("translational", "prismatic") else 4
+        P = np.zeros((len(logs), 6)); V = np.zeros_like(P)
+        Ftot = np.zeros_like(P); Fint = np.zeros_like(P); Fact = np.zeros_like(P)
+        for n, out in enumerate(logs):
+            qv, qd, fi, fa = out["cut"][k]
+            P[n, idx], V[n, idx] = qv, qd
+            Fint[n, idx], Fact[n, idx] = fi, fa
+            rel = model.mbs.cut_relative(out["kin"], k)
+            w = out["cut_wrench"][k]
+            Ftot[n, :3] = rel["RA"].T @ w[:3]
+            Ftot[n, 3:] = rel["RA"].T @ w[3:]
+            Ftot[n, idx] += fi + fa
+        A = np.gradient(V, t, axis=0) if len(t) > 1 else np.zeros_like(V)
+        Fcon = Ftot - Fint - Fact
+        if kind == "pto":
+            ptos.append(dict(name=o.name, time=t, position=P, velocity=V, acceleration=A,
+                             forceTotal=Ftot, forceActuation=Fact, forceConstraint=Fcon,
+                             forceInternalMechanics=Fint, powerInternalMechanics=Fint * V))
+        else:
+            constraints.append(dict(name=o.name, time=t, position=P, velocity=V, acceleration=A,
+                                    forceConstraint=Ftot))
+    order = {o.name: i for i, o in enumerate(model.ptos)}
+    ptos.sort(key=lambda d: order.get(d["name"], 1 << 30))
+    order = {o.name: i for i, o in enumerate(model.constraints)}
+    constraints.sort(key=lambda d: order.get(d["name"], 1 << 30))
     moorings = []
     for k, (bi, off, mm) in enumerate(model.mooring_models):
         moorings.append(dict(name=model.moorings[k].name, time=t,
