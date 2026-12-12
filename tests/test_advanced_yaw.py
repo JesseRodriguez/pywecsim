@@ -11,6 +11,8 @@ from types import SimpleNamespace as NS
 import numpy as np
 import pytest
 
+from wecsim.io.mcos import opaque_metadata
+
 from wecsim.core import plugins as PL
 from wecsim.core.postprocess import build_output
 from wecsim.core.solver import WecSimModel
@@ -31,7 +33,7 @@ def _mcos_cells(path):
     r.mat_stream.seek(128)
     r.initialize_read()
     h, _ = r.read_var_header()
-    return r.read_var_array(h, process=True)[0, 0].MCOS[0]["_ObjectMetadata"].ravel()
+    return opaque_metadata(r.read_var_array(h, process=True)[0, 0].MCOS).ravel()
 
 
 def _conv(v):

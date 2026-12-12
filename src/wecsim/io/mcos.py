@@ -23,7 +23,18 @@ from pathlib import Path
 
 import numpy as np
 
-__all__ = ["load_mcos_objects", "load_response_mat"]
+__all__ = ["load_mcos_objects", "load_response_mat", "opaque_metadata"]
+
+
+def opaque_metadata(mcos):
+    """Object-metadata cell array of a scipy ``MatlabOpaque`` (the FileWrapper__ ``MCOS`` value).
+
+    Its field names changed between SciPy releases (1.17: ``s0, s1, s2, arr``; 1.18:
+    ``_TypeSystem, _Class, _ObjectMetadata``); the metadata is always the last field.
+    """
+    e = mcos[0]
+    names = getattr(e, "dtype", None) and e.dtype.names
+    return e[names[-1]] if names else e[-1]
 
 
 def _subsystem_filewrapper(path):
@@ -38,7 +49,7 @@ def _subsystem_filewrapper(path):
     r.mat_stream.seek(128)
     h, _ = r.read_var_header()
     v = r.read_var_array(h)
-    return d, v[0, 0]["MCOS"][0][2]
+    return d, opaque_metadata(v[0, 0]["MCOS"])
 
 
 def _to_py(v):

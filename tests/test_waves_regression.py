@@ -14,6 +14,8 @@ import io
 import numpy as np
 import pytest
 
+from wecsim.io.mcos import opaque_metadata
+
 from wecsim.waves import matlab_colon, waveClass
 
 IRRYAW = "WEC-Sim_Applications/Passive_Yaw/PassiveYawRegression/IrrYaw_org.mat"
@@ -35,7 +37,7 @@ def _mcos_cells(path):
     r.initialize_read()
     h, _ = r.read_var_header()
     v = r.read_var_array(h, process=True)
-    return v[0, 0].MCOS[0]["_ObjectMetadata"].ravel()
+    return opaque_metadata(v[0, 0].MCOS).ravel()
 
 
 @pytest.fixture(scope="module")

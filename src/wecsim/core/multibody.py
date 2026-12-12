@@ -82,8 +82,8 @@ class Joint:
     R_joint: np.ndarray   # joint frame axes as columns (world, reference config)
     prims: list
     # filled by MultibodySystem
-    q_slice: slice = slice(0, 0)
-    u_slice: slice = slice(0, 0)
+    q_slice: slice = field(default_factory=lambda: slice(0, 0))
+    u_slice: slice = field(default_factory=lambda: slice(0, 0))
     n_lin: int = 0
     rot_kind: str | None = None  # None | 'R' | 'S'
     rot_axes: list = field(default_factory=list)
