@@ -11,7 +11,8 @@ from pathlib import Path
 import pytest
 
 APPS = Path(__file__).resolve().parents[1] / "examples" / "applications"
-REF_APPS = Path(__file__).resolve().parents[2] / "ref" / "WEC-Sim_Applications"
+from .conftest import REF
+REF_APPS = REF / "WEC-Sim_Applications"
 RUNS = sorted(APPS.glob("**/run.py"))
 
 

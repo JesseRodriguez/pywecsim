@@ -24,8 +24,9 @@ import matplotlib
 matplotlib.use(os.environ.get("MPLBACKEND", "Agg"))
 import matplotlib.pyplot as plt  # noqa: E402
 
-APPS = Path(os.environ.get("WECSIM_APPLICATIONS",
-                           Path(__file__).resolve().parents[3] / "ref" / "WEC-Sim_Applications"))
+APPS = Path(os.environ.get(
+    "WECSIM_APPLICATIONS",
+    Path(os.environ.get("PYWECSIM_REF", Path(__file__).resolve().parents[3] / "ref")) / "WEC-Sim_Applications"))
 
 
 def app_dir(rel: str) -> Path:

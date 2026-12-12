@@ -1,7 +1,9 @@
+import os
 from pathlib import Path
+
 import pytest
 
-REF = Path(__file__).resolve().parents[2] / "ref"
+REF = Path(os.environ.get("PYWECSIM_REF", Path(__file__).resolve().parents[2] / "ref"))
 
 
 @pytest.fixture(scope="session")

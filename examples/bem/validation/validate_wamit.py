@@ -37,7 +37,8 @@ import capytaine as cpt  # noqa: E402
 from wecsim.bem import BodySpec, mesh as M, run_bem, save_wecsim_nc  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
-REF = Path(__file__).resolve().parents[4] / "ref" / "WEC-Sim" / "examples"
+import os
+REF = Path(os.environ.get("PYWECSIM_REF", Path(__file__).resolve().parents[4] / "ref")) / "WEC-Sim" / "examples"
 OUT = HERE / "results"
 DOFS = ["Surge", "Sway", "Heave", "Roll", "Pitch", "Yaw"]
 RHO, G = 1000.0, 9.81
