@@ -8,7 +8,7 @@ Simulate wave energy converters on any machine — Apple Silicon, Linux, Windows
 match WEC-Sim's own regression outputs to better than 0.1 %.
 
 [Quickstart](#quickstart) · [Tutorials](examples/tutorials) · [Documentation](docs) ·
-[Validation](#validation) · [Applications](examples/applications) · [Migrating from WEC-Sim](docs/migrating.md)
+[Validation](#validation) · [Applications](examples/applications) · [Migrating from WEC-Sim](docs/migrating/index.md)
 
 <img src="docs/assets/hero_rm3_irregular.png" width="860" alt="RM3 float heave: pywecsim vs WEC-Sim">
 
@@ -55,6 +55,27 @@ the licences:
   parallel across all cores.
 - **Hackable.** Plain Python: add a custom force, controller or drivetrain as a small plugin class
   with its own continuous states.
+
+## Gallery
+
+<table>
+<tr>
+<td width="50%"><img src="docs/assets/gallery/rm3_moordyn.gif" alt="RM3 with MoorDyn mooring in irregular waves"><br><sub><b>RM3 + MoorDyn</b> in irregular waves — <a href="examples/tutorials/06_moorings_and_visualization.ipynb">tutorial 06</a></sub></td>
+<td width="50%"><img src="docs/assets/gallery/most_floating_wind.png" alt="MOST floating wind turbine vs WEC-Sim"><br><sub><b>MOST floating offshore wind</b> (IEA 15 MW on VolturnUS-S) overlaid on WEC-Sim's stored run — <a href="examples/applications/MOST">application</a></sub></td>
+</tr>
+<tr>
+<td><img src="docs/assets/gallery/rm3_power_matrix.png" alt="RM3 power matrix"><br><sub><b>Power matrix</b> from 70 sea states run in parallel — <a href="examples/tutorials/04_power_matrix.ipynb">tutorial 04</a></sub></td>
+<td><img src="docs/assets/gallery/sphere_control_comparison.png" alt="Control strategies"><br><sub><b>Passive, reactive, latching & declutching control</b>; reactive reaches the theoretical optimum — <a href="examples/tutorials/05_control_strategies.ipynb">tutorial 05</a></sub></td>
+</tr>
+<tr>
+<td><img src="docs/assets/gallery/bem_sphere_capytaine_vs_wamit.png" alt="Capytaine vs WAMIT"><br><sub><b>BEM without WAMIT</b>: Capytaine vs WAMIT hydrodynamic coefficients — <a href="examples/tutorials/03_bem_without_wamit.ipynb">tutorial 03</a></sub></td>
+<td><img src="docs/assets/gallery/rm3_force_breakdown.png" alt="RM3 force breakdown"><br><sub><b>Force breakdown</b> of the RM3 float (excitation, radiation, restoring, PTO) — <a href="examples/tutorials/01_quickstart_rm3.ipynb">tutorial 01</a></sub></td>
+</tr>
+<tr>
+<td><img src="docs/assets/gallery/oswec_flap.png" alt="OSWEC flap"><br><sub><b>OSWEC</b> bottom-hinged flap in directional seas — <a href="examples/applications">applications</a></sub></td>
+<td><img src="docs/assets/gallery/rm3_custom_end_stop.png" alt="Custom plugin"><br><sub><b>Extend it in Python</b>: a custom nonlinear end-stop plugin — <a href="examples/tutorials/07_extending_pywecsim.ipynb">tutorial 07</a></sub></td>
+</tr>
+</table>
 
 ## Quickstart
 

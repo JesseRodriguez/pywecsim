@@ -65,8 +65,11 @@ initial generator torque to 1.4e-7.
 
 ## Notes / gaps
 
-* `YawControlFlag = 1` (prescribed nacelle yaw motion) is not supported (raises); with the flag 0
-  the yaw joint is locked exactly as in Simulink (deltaYaw = 0).
+* `YawControlFlag = 1` is supported: Yaw Control PID (parallel, filtered D, N = 100, ±maxYawRate,
+  clamping) → 1/(τs+1) → integrator → Simulink-PS 2nd-order filter (τ = 0.1 s) drives the yaw joint
+  as prescribed motion (plugin `prescribed` hook); the joint torque is in `plugin.output['yawTorque']`
+  (not logged by MOST_Lib). Not validated against a WEC-Sim run (none stored). With flag 0 the yaw
+  joint is locked exactly as in Simulink (deltaYaw = 0).
 * Only `IEA15MW` turbine-property data are ported (`WTproperties_IEA15MW`); NREL 5 MW / 10 MW
   property scripts are not.
 * `fmincon` → SciPy (see above); `MooringLUTMaker` is ported but slow in pure Python (off by default

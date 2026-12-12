@@ -30,7 +30,7 @@ all = ["pywecsim[bem,mooring,fast]", "pandas", "openpyxl"]
 fast = ["numba"]
 test = ["pytest", "pytest-xdist"]
 docs = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-jupyter"]
-notebooks = ["jupyter", "ipykernel"]
+notebooks = ["jupyter", "ipykernel", "nbconvert", "nbformat"]
 
 [project.urls]
 Repository = "https://github.com/JesseRodriguez/pywecsim"
