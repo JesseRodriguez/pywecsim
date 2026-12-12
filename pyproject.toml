@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pywecsim"
+version = "0.1.0"
+description = "Pure-Python, platform-agnostic re-implementation of WEC-Sim with an open BEM (Capytaine) front end"
+requires-python = ">=3.11"
+license = {text = "Apache-2.0"}
+dependencies = ["numpy>=1.26", "scipy>=1.11", "h5py", "matplotlib"]
+
+[project.optional-dependencies]
+bem = ["capytaine>=2.2", "xarray", "netcdf4", "meshio"]
+fast = ["numba"]
+test = ["pytest"]
+
+[project.scripts]
+pywecsim = "wecsim.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wecsim"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
