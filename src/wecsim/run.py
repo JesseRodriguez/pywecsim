@@ -122,9 +122,12 @@ def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=N
     out = build_output(model, logs, decimate=dec)
     out["model"] = model
     if response:
-        try:
-            from .io.response import responseClass
-            return responseClass.from_solver(out) if hasattr(responseClass, "from_solver") else responseClass(out)
-        except ImportError:
-            pass
+        from .io.response import responseClass
+        resp = responseClass(out["bodies"], out["ptos"], out["constraints"], None, None,
+                             out["mooring"], out["wave"])
+        resp.model = model
+        for k, mm in enumerate(out["mooring"]):
+            if "moorDyn" in mm:
+                resp.moorDyn.append(mm["moorDyn"])
+        return resp
     return out
