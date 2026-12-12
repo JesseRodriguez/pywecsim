@@ -14,6 +14,7 @@ A translated ``wecSimInputFile.m`` starts with ``from wecsim.io.mlab import *`` 
 """
 from __future__ import annotations
 
+import builtins as _b
 import math
 import os
 import warnings
@@ -22,7 +23,7 @@ from types import SimpleNamespace
 import numpy as np
 
 __all__ = [
-    "MList", "MStruct", "MatlabTranslationError", "UnsupportedMatlab", "mat", "cell", "colon",
+    "MList", "MStruct", "MatlabTranslationError", "msetcell", "UnsupportedMatlab", "mat", "cell", "colon",
     "getfield", "setfield", "msetindex", "mindex", "mtimes", "mrdivide", "mldivide", "mpower",
     "transpose", "ctranspose", "mnot", "unsupported", "np", "pi", "Inf", "inf", "NaN", "nan", "eps",
     "true", "false", "i", "j",
@@ -39,6 +40,14 @@ __all__ = [
     "unique", "trapz", "cumtrapz", "isrow", "iscolumn", "floor", "nthroot", "factorial", "power",
     "times", "plus", "minus", "rdivide", "erf", "gamma", "pwd", "warning", "error", "tic", "toc",
     "clc", "close", "clear", "figure", "hold", "format", "rmfield", "deal", "cellfun", "isa",
+    "squeeze", "fileparts", "isequal", "arrayfun", "blkdiag", "chol", "readBEMIOH5", "num2cell",
+    "numel", "kron", "expm", "pinv", "trace", "rank", "floor", "isnan", "isinf", "nnz", "cumprod",
+    "std", "var", "median", "polyfit", "polyval", "roots", "conv", "abs", "strrep", "strsplit",
+    "strjoin", "contains", "startsWith", "endsWith", "regexprep", "int2str", "mat2str", "isfile",
+    "isfolder", "exp", "ss", "c2d", "mcopy", "msize_end", "setdiff", "intersect",
+    "union", "ismember", "plot", "xlabel", "ylabel", "zlabel", "title", "legend", "xlim", "ylim",
+    "zlim", "grid", "subplot", "axis", "semilogx", "semilogy", "loglog", "colorbar", "sgtitle",
+    "savefig", "saveas", "run", "ssdata", "mfull", "eig", "svd",
 ]
 
 
@@ -89,6 +98,11 @@ class MList(list):
             list.append(self, self._factory() if self._factory else None)
 
     def __getitem__(self, k):
+        if isinstance(k, (list, np.ndarray)):  # struct-array subset: s(idx)
+            ks = np.atleast_1d(k)
+            if ks.dtype == bool:
+                ks = np.flatnonzero(ks) + 1
+            return MList([self[int(i)] for i in ks], factory=self._factory)
         i = self._idx(k)
         if i >= len(self):
             if self._factory is None:
@@ -187,56 +201,141 @@ def _as_index(k, n=None):
 
 
 def mindex(x, *idx):
-    """1-based read ``x(i, j, ...)``."""
+    """1-based read ``x(i, j, ...)`` with MATLAB semantics.
+
+    One index into a matrix is linear (column-major). With 3+ indices scalar subscripts keep
+    their (singleton) dimension like MATLAB (``A(:,2,:)`` is ``N x 1 x M``); trailing singleton
+    dimensions beyond the 2nd are dropped. A result with a single element from all-scalar
+    subscripts is returned as a scalar."""
+    if isinstance(x, list):
+        k = _as_index(idx[0])
+        return x[k] if isinstance(k, int) else [x[int(i)] for i in np.atleast_1d(np.arange(len(x))[k])]
     x = np.asarray(x)
-    if len(idx) == 1 and x.ndim > 1:  # linear (column-major) indexing
-        return x.ravel(order="F")[_as_index(idx[0])]
-    return x[tuple(_as_index(k) for k in idx)]
+    if len(idx) == 1:
+        flat = x.ravel(order="F") if x.ndim > 1 else x
+        return flat[_as_index(idx[0])]
+    if len(idx) == 2:
+        i0, i1 = _as_index(idx[0]), _as_index(idx[1])
+        if x.ndim == 1:  # vector: x(1,k) / x(k,1)
+            return x[i1] if (isinstance(i0, int) and i0 == 0) else x[i0]
+        if isinstance(i1, int) and not isinstance(i0, int):
+            return x[i0, i1:i1 + 1 if i1 != -1 else None]  # column stays a column (n x 1)
+        return x[i0, i1] if (isinstance(i0, int) or isinstance(i1, int)) else x[np.ix_(
+            np.arange(x.shape[0])[i0], np.arange(x.shape[1])[i1])]
+    if x.ndim < len(idx):
+        x = x.reshape(x.shape + (1,) * (len(idx) - x.ndim))
+    keep = []
+    all_scalar = True
+    for k, n in zip(idx, x.shape):
+        ii = _as_index(k)
+        if isinstance(ii, slice):
+            all_scalar = False
+            keep.append(np.arange(n)[ii])
+        elif isinstance(ii, int):
+            keep.append(np.array([ii if ii >= 0 else n + ii]))
+        else:
+            all_scalar = False
+            keep.append(np.arange(n)[ii] if np.asarray(ii).dtype == bool else np.asarray(ii))
+    out = x[np.ix_(*keep)]
+    if all_scalar:
+        return out.reshape(()).item()
+    while out.ndim > 2 and out.shape[-1] == 1:
+        out = out[..., 0]
+    return out
+
+
+def mcopy(x):
+    """MATLAB value semantics for ``a = b``: structs/arrays/cells are copied; handle objects
+    (WEC-Sim classes) are shared."""
+    import copy
+    if isinstance(x, MList):
+        return MList([mcopy(e) for e in x], factory=x._factory)
+    if isinstance(x, list):
+        return [mcopy(e) for e in x]
+    if isinstance(x, (np.ndarray, dict)) or type(x).__name__ in ("HydroData", "Struct", "MStruct"):
+        return copy.deepcopy(x)
+    return x
+
+
+def msize_end(x, dim=None, nd=1):
+    """Value of MATLAB ``end`` for array ``x`` (``None`` = undefined -> 0)."""
+    if x is None:
+        return 0
+    if isinstance(x, (list, str)):
+        return len(x)
+    if nd == 1:
+        return int(np.size(x))
+    s = np.shape(x)
+    if len(s) == 1:
+        s = (1, s[0])
+    return s[dim] if dim < len(s) else 1
 
 
 def msetindex(x, idx, value):
-    """1-based indexed assignment ``x(idx) = value`` with MATLAB auto-growth; returns new array."""
+    """1-based indexed assignment ``x(idx) = value`` with MATLAB auto-growth; returns the array.
+
+    ``idx`` is a tuple of 1-based indices (int, int arrays, bool masks or ``':'``)."""
     if not isinstance(idx, tuple):
         idx = (idx,)
     if x is None or (isinstance(x, (list, tuple)) and len(x) == 0):
         x = np.zeros(0)
-    x = np.array(x, dtype=np.result_type(np.asarray(x).dtype, np.asarray(value).dtype, float)) \
-        if not isinstance(x, np.ndarray) or x.dtype.kind in "iub" else x
+    x = np.asarray(x)
+    v = np.asarray(value)
+    dt = np.result_type(x.dtype, v.dtype, float) if v.dtype.kind != "U" else object
+    x = x.astype(dt, copy=True)
     pidx = tuple(_as_index(k) for k in idx)
 
-    def need(k, n):
+    def need(k, cur, vdim):
         if isinstance(k, slice):
-            return n
+            return _b.max(cur, vdim)
         a = np.asarray(k)
         if a.dtype == bool:
-            return max(n, a.size)
-        return max(n, int(a.max()) + 1 if a.size else 0)
+            return _b.max(cur, a.size)
+        return _b.max(cur, int(a.max()) + 1 if a.size else 0)
 
+    vshape = [d for d in v.shape if d != 1] if v.ndim else []
     if len(pidx) == 1:
-        flat = x.ndim <= 1 or 1 in x.shape
-        if flat:
-            shape = x.shape
+        if x.ndim > 1 and 1 not in x.shape:  # linear indexing into a matrix
             x1 = x.ravel(order="F")
-            n = need(pidx[0], x1.size)
-            if n > x1.size:
-                x1 = np.concatenate([x1, np.zeros(n - x1.size, dtype=x1.dtype)])
             x1[pidx[0]] = value
-            if len(shape) == 2 and shape[0] != 1 and n == x1.size and shape[1] == 1:
-                return x1.reshape(-1, 1)
-            return x1
-        x1 = x.ravel(order="F")
+            return x1.reshape(x.shape, order="F")
+        col = x.ndim == 2 and x.shape[1] == 1
+        x1 = x.ravel()
+        n = need(pidx[0], x1.size, v.size if v.ndim else 0)
+        if n > x1.size:
+            x1 = np.concatenate([x1, np.zeros(n - x1.size, dtype=x1.dtype)])
         x1[pidx[0]] = value
-        return x1.reshape(x.shape, order="F")
+        return x1.reshape(-1, 1) if col else x1
     nd = len(pidx)
+    if nd == 2 and x.ndim == 1 and x.size:
+        # 1-D arrays stand for MATLAB row *or* column vectors: x(k,1) / x(1,k) on a vector
+        if isinstance(pidx[1], int) and pidx[1] == 0 and not isinstance(pidx[0], slice):
+            return msetindex(x, (idx[0],), value)
+        if isinstance(pidx[0], int) and pidx[0] == 0 and not isinstance(pidx[1], slice):
+            return msetindex(x, (idx[1],), value)
     if x.ndim < nd:
-        x = x.reshape(x.shape + (1,) * (nd - x.ndim)) if x.size else np.zeros((0,) * nd)
-        if x.ndim == 2 and x.shape[0] != 1 and np.asarray(x).size and nd == 2:
-            pass
-    target = tuple(need(k, n) for k, n in zip(pidx, x.shape))
-    if any(t > s for t, s in zip(target, x.shape)):
+        x = x.reshape((1,) * (nd - x.ndim) + x.shape) if x.size else np.zeros((0,) * nd, dtype=x.dtype)
+    nslice = [k for k, p in enumerate(pidx) if isinstance(p, slice)]
+    vd = {}
+    if vshape and nslice:
+        if len(vshape) == len(nslice):
+            vd = dict(zip(nslice, vshape))
+        elif len(nslice) == 1:
+            vd = {nslice[0]: v.size}
+    target = tuple(need(p, s, vd.get(k, 0)) for k, (p, s) in enumerate(zip(pidx, x.shape)))
+    if _b.any(t > s for t, s in zip(target, x.shape)):
         y = np.zeros(target, dtype=x.dtype)
         y[tuple(slice(0, s) for s in x.shape)] = x
         x = y
+    arrays = [p for p in pidx if not isinstance(p, (slice, int))]
+    if len(arrays) >= 2 or (arrays and len(pidx) >= 2):
+        # MATLAB subscripts form a cartesian product (np.ix_), not numpy's pairwise indexing
+        pidx = np.ix_(*[np.arange(n)[p] if isinstance(p, slice) else np.atleast_1d(np.arange(n)[p])
+                        for p, n in zip(pidx, x.shape)])
+        v = np.asarray(value)
+        tshape = tuple(len(np.ravel(a)) for a in pidx)
+        if v.size == np.prod(tshape) and v.shape != tshape and v.size > 1:
+            value = v.reshape(tshape)
     x[pidx] = value
     return x
 
@@ -253,12 +352,12 @@ def mat(rows):
     Strings in a row are concatenated (``['abc' 'def']``)."""
     if not isinstance(rows, list):
         rows = [rows]
-    if len(rows) == 0 or not any(isinstance(r, list) for r in rows):
+    if len(rows) == 0 or not _b.any(isinstance(r, list) for r in rows):
         rows = [rows]
     rows = [r for r in rows if not (isinstance(r, list) and len(r) == 0)]
     if not rows:
         return np.zeros(0)
-    if all(all(_is_str(e) for e in r) for r in rows):
+    if _b.all(_b.all(_is_str(e) for e in r) for r in rows):
         joined = ["".join(r) for r in rows]
         return joined[0] if len(joined) == 1 else joined
     hrows = []
@@ -268,17 +367,34 @@ def mat(rows):
         parts = [p for p in parts if p.size]
         if not parts:
             continue
-        if all(p.ndim == 1 for p in parts):
+        if _b.all(p.ndim == 1 for p in parts):
             hrows.append(np.concatenate(parts))
         else:
-            hrows.append(np.hstack([p if p.ndim == 2 else p[None, :] for p in parts]))
+            m = _b.max(p.shape[0] for p in parts if p.ndim == 2)
+            hrows.append(np.hstack([p if p.ndim == 2 else (p[:, None] if p.size == m and m > 1
+                                                            else p[None, :]) for p in parts]))
     if not hrows:
         return np.zeros(0)
     if len(hrows) == 1:
         return hrows[0]
-    if all(h.ndim == 1 and h.size == 1 for h in hrows):
-        return np.concatenate(hrows)  # column vector of scalars -> 1-D
+    if _b.all(h.ndim == 1 for h in hrows):
+        sizes = {h.size for h in hrows}
+        if len(sizes) > 1 or 1 in sizes:
+            return np.concatenate(hrows)  # column vector -> 1-D
+        return np.vstack(hrows)
+    ncol = _b.max(h.shape[1] for h in hrows if h.ndim == 2)
+    if ncol == 1:  # stacking columns -> column vector
+        return np.concatenate([h.ravel() for h in hrows]).reshape(-1, 1)
     return np.vstack([h if h.ndim == 2 else h[None, :] for h in hrows])
+
+
+def msetcell(c, k, value):
+    """``c{k} = value`` (1-based, grows the list)."""
+    c = list(c) if c is not None else []
+    k = int(k)
+    c.extend([None] * _b.max([0, k - len(c)]))
+    c[k - 1] = value
+    return c
 
 
 def cell(*args):
@@ -367,6 +483,11 @@ i = j = 1j
 
 
 def _shape(args):
+    args = list(args)
+    if "like" in args:
+        k = args.index("like")
+        del args[k:k + 2]
+    args = [a for a in args if not isinstance(a, str)]
     if len(args) == 0:
         return ()
     if len(args) == 1:
@@ -376,9 +497,10 @@ def _shape(args):
 
 
 def _vec_shape(shape):
-    # MATLAB zeros(1,n)/zeros(n,1) -> 1-D (consistent with mat())
-    if len(shape) == 2 and (shape[0] == 1 or shape[1] == 1) and shape != (1, 1):
-        return (shape[0] * shape[1],)
+    # MATLAB zeros(1,n) -> 1-D row (consistent with mat()); zeros(n,1) stays an (n,1) column so
+    # block-matrix concatenation ([A b], [B1 B2]) keeps MATLAB orientation.
+    if len(shape) == 2 and shape[0] == 1 and shape != (1, 1):
+        return (shape[1],)
     return shape
 
 
@@ -388,6 +510,11 @@ def zeros(*args):
 
 def ones(*args):
     return np.ones(_vec_shape(_shape(args)))
+
+
+def mfull(value, *args):
+    """``NaN(m, n)`` / ``Inf(m, n)`` / ``true(m, n)``."""
+    return np.full(_vec_shape(_shape(args)), value) if args else value
 
 
 def eye(*args):
@@ -465,14 +592,22 @@ def mean(x, d=None):
     return np.mean(x, axis=_dim(x, d) if d is not None else (0 if x.ndim > 1 else None))
 
 
-def max(a, b=None, d=None):  # noqa: A001
+def max(a, b=None, d=None, nargout=1):  # noqa: A001
+    if nargout == 2:
+        a = np.asarray(a)
+        k = np.argmax(a, axis=0 if a.ndim > 1 else None)
+        return np.max(a, axis=0 if a.ndim > 1 else None), k + 1
     if b is not None and not (isinstance(b, np.ndarray) and b.size == 0):
         return np.maximum(a, b)
     a = np.asarray(a)
     return np.max(a, axis=_dim(a, d) if d is not None else (0 if a.ndim > 1 else None))
 
 
-def min(a, b=None, d=None):  # noqa: A001
+def min(a, b=None, d=None, nargout=1):  # noqa: A001
+    if nargout == 2:
+        a = np.asarray(a)
+        k = np.argmin(a, axis=0 if a.ndim > 1 else None)
+        return np.min(a, axis=0 if a.ndim > 1 else None), k + 1
     if b is not None and not (isinstance(b, np.ndarray) and b.size == 0):
         return np.minimum(a, b)
     a = np.asarray(a)
@@ -483,19 +618,17 @@ def length(x):
     if isinstance(x, (str, list, tuple)):
         return len(x)
     s = np.shape(x)
-    return 0 if 0 in s else (builtins_max(s) if s else 1)
+    return 0 if 0 in s else (_b.max(s) if s else 1)
 
 
-def builtins_max(s):
-    import builtins
-    return builtins.max(s)
+
 
 
 def numel(x):
     return len(x) if isinstance(x, (list, tuple, str)) else int(np.size(x))
 
 
-def size(x, d=None):
+def size(x, d=None, nargout=1):
     if isinstance(x, (list, tuple)):
         s = (1, len(x))
     elif isinstance(x, str):
@@ -506,11 +639,14 @@ def size(x, d=None):
     if d is not None:
         d = int(d)
         return s[d - 1] if d <= len(s) else 1
+    if nargout > 1:
+        s = tuple(s) + (1,) * (nargout - len(s))
+        return s[:nargout - 1] + (int(np.prod(s[nargout - 1:])),)
     return np.array(s)
 
 
 def ndims(x):
-    return builtins_max([2, np.ndim(x)])
+    return _b.max([2, np.ndim(x)])
 
 
 def isempty(x):
@@ -530,7 +666,10 @@ def repmat(a, m, n=None):
 
 
 def reshape(a, *shape):
-    shape = _shape(shape) if len(shape) > 1 else tuple(int(s) for s in np.atleast_1d(shape[0]))
+    if len(shape) == 1:
+        shape = tuple(np.atleast_1d(shape[0]).tolist())
+    shape = tuple(-1 if (isinstance(s, np.ndarray) and s.size == 0) or s is None else int(s)
+                  for s in shape)
     return np.reshape(np.asarray(a), shape, order="F")
 
 
@@ -552,8 +691,9 @@ def interp1(x, y, xq, method="linear", extrap=None):
                     fill_value="extrapolate" if extrap == "extrap" else np.nan)(xq)
 
 
-def meshgrid(x, y=None):
-    return np.meshgrid(x, x if y is None else y)
+def meshgrid(x, y=None, nargout=2):
+    X, Y = np.meshgrid(x, x if y is None else y)
+    return X if nargout == 1 else (X, Y)
 
 
 def find(x, n=None):
@@ -620,7 +760,12 @@ def disp(x):
 
 
 def strcat(*args):
-    return "".join(str(a).rstrip() if isinstance(a, str) else str(a) for a in args)
+    """MATLAB strcat; with cell-array (list) arguments the result is element-wise (a list)."""
+    lists = [a for a in args if isinstance(a, list)]
+    if lists:
+        n = len(lists[0])
+        return [strcat(*[a[k] if isinstance(a, list) else a for a in args]) for k in range(n)]
+    return "".join(str(a).rstrip() if isinstance(a, str) else num2str(a) for a in args)
 
 
 def strcmp(a, b):
@@ -733,8 +878,12 @@ def flip(x, d=None):
     return np.flip(x, axis=None if d is None else int(d) - 1)
 
 
-def sort(x, *args):
-    return np.sort(x)
+def sort(x, *args, nargout=1):
+    x = np.asarray(x)
+    desc = _b.any(isinstance(a, str) and a.lower() == "descend" for a in args)
+    k = np.argsort(-x if desc else x, kind="stable", axis=0 if x.ndim > 1 else -1)
+    out = np.take_along_axis(x, k, axis=0 if x.ndim > 1 else -1)
+    return (out, k + 1) if nargout == 2 else out
 
 
 def unique(x):
@@ -795,18 +944,42 @@ def load(filename, *varnames):
         try:
             d = loadmat(fn, squeeze_me=True, struct_as_record=False, simplify_cells=True)
         except NotImplementedError:  # v7.3 (HDF5) mat-file
-            import h5py
-            d = {}
-            with h5py.File(fn, "r") as f:
-                for k in f.keys():
-                    if isinstance(f[k], h5py.Dataset):
-                        d[k] = np.array(f[k]).T
+            d = _load_mat73(fn)
         out = MStruct({k: _to_mstruct(v) for k, v in d.items() if not k.startswith("__")})
     else:
         out = MStruct({os.path.splitext(os.path.basename(fn))[0]: np.loadtxt(fn)})
     if varnames:
         out = MStruct({k: out[k] for k in varnames if k in out})
     return out
+
+
+def _load_mat73(fn):
+    """Minimal MATLAB v7.3 (HDF5) reader: structs -> MStruct, numeric -> squeezed arrays,
+    char -> str, cell -> list."""
+    import h5py
+
+    def conv(f, obj):
+        if isinstance(obj, h5py.Group):
+            return MStruct({k: conv(f, v) for k, v in obj.items() if not k.startswith("#")})
+        cls = obj.attrs.get("MATLAB_class", b"double")
+        cls = cls.decode() if isinstance(cls, bytes) else str(cls)
+        if obj.attrs.get("MATLAB_empty", 0):
+            return np.zeros(0)
+        a = obj[()]
+        if cls == "char":
+            return "".join(chr(c) for c in np.asarray(a).T.ravel())
+        if cls == "cell":
+            return [conv(f, f[r]) for r in np.asarray(a).T.ravel()]
+        if cls == "logical":
+            a = a.astype(bool)
+        a = np.asarray(a).T
+        if a.dtype.names and set(a.dtype.names) >= {"real", "imag"}:
+            a = a["real"] + 1j * a["imag"]
+        a = np.squeeze(a)
+        return a.item() if a.ndim == 0 else a
+
+    with h5py.File(fn, "r") as f:
+        return {k: conv(f, v) for k, v in f.items() if not k.startswith("#")}
 
 
 def _to_mstruct(v):
@@ -850,16 +1023,220 @@ def clear(*names):
     return None
 
 
+def squeeze(x):
+    x = np.squeeze(np.asarray(x))
+    return x
+
+
+def fileparts(p, nargout=1):
+    """``[d, name, ext] = fileparts(p)``; with nargout=1 returns only the folder (MATLAB)."""
+    d, f = os.path.split(str(p))
+    name, ext = os.path.splitext(f)
+    return d if nargout == 1 else (d, name, ext)[:nargout]
+
+
+def isequal(a, *others):
+    try:
+        return _b.all(np.array_equal(np.asarray(a), np.asarray(o)) for o in others)
+    except Exception:
+        return _b.all(a == o for o in others)
+
+
+def arrayfun(f, *arrays, **kw):
+    """``arrayfun(f, x, 'UniformOutput', false)`` -> list; uniform output -> numpy array."""
+    args = [a for a in arrays if not (isinstance(a, str) and a == "UniformOutput")]
+    uniform = True
+    if len(arrays) >= 2 and isinstance(arrays[-2], str) and arrays[-2] == "UniformOutput":
+        uniform = bool(arrays[-1])
+        args = list(arrays[:-2])
+    out = [f(*xs) for xs in zip(*[np.atleast_1d(a).ravel(order="F") for a in args])]
+    return np.array(out) if uniform else out
+
+
+def num2cell(x):
+    return list(np.atleast_1d(x).ravel(order="F"))
+
+
+def blkdiag(*mats):
+    from scipy.linalg import block_diag
+    return block_diag(*[np.atleast_2d(m) for m in mats])
+
+
+def chol(a, kind="upper"):
+    L = np.linalg.cholesky(np.asarray(a, float))
+    return L if str(kind).lower() == "lower" else L.T
+
+
+def readBEMIOH5(filename, number, meanDrift=0):
+    """MATLAB ``readBEMIOH5`` (see :func:`wecsim.bemio.h5io.read_bemio_h5`)."""
+    from ..bemio.h5io import read_bemio_h5
+    return read_bemio_h5(filename, int(number), int(meanDrift))
+
+
+kron, expm_ = np.kron, None
+pinv, trace, rank = np.linalg.pinv, np.trace, np.linalg.matrix_rank
+isnan, isinf, cumprod = np.isnan, np.isinf, np.cumprod
+polyfit, polyval, roots, conv = np.polyfit, np.polyval, np.roots, np.convolve
+median = np.median
+
+
+def expm(a):
+    from scipy.linalg import expm as _expm
+    return _expm(a)
+
+
+def nnz(x):
+    return int(np.count_nonzero(x))
+
+
+def std(x, w=0):
+    return np.std(x, ddof=0 if w else 1)
+
+
+def var(x, w=0):
+    return np.var(x, ddof=0 if w else 1)
+
+
+def strrep(s, a, b):
+    return s.replace(a, b)
+
+
+def strsplit(s, d=" "):
+    return s.split(d)
+
+
+def strjoin(c, d=" "):
+    return d.join(c)
+
+
+def contains(s, p):
+    return p in s
+
+
+def startsWith(s, p):
+    return s.startswith(p)
+
+
+def endsWith(s, p):
+    return s.endswith(p)
+
+
+def regexprep(s, pat, rep):
+    import re
+    return re.sub(pat, rep.replace("$", "\\"), s)
+
+
+def int2str(x):
+    return num2str(np.round(x))
+
+
+def mat2str(x):
+    a = np.atleast_2d(x)
+    rows = [" ".join(num2str(v) for v in r) for r in a]
+    return "[" + ";".join(rows) + "]" if a.size != 1 else num2str(a.item())
+
+
+def isfile(p):
+    return os.path.isfile(p)
+
+
+def isfolder(p):
+    return os.path.isdir(p)
+
+
+def ss(A, B, C, D, Ts=0):
+    """Control-toolbox ``ss`` -> MStruct(A, B, C, D, Ts)."""
+    B = np.asarray(B, float)
+    B = B.reshape(-1, 1) if B.ndim < 2 else B  # 1-D vectors are MATLAB column vectors here
+    return MStruct(A=np.atleast_2d(A), B=B, C=np.atleast_2d(C), D=np.atleast_2d(D), Ts=Ts)
+
+
+def c2d(sys, dt, method="zoh"):
+    """Control-toolbox ``c2d`` for state-space systems (scipy.signal.cont2discrete)."""
+    from scipy.signal import cont2discrete
+    Ad, Bd, Cd, Dd, _ = cont2discrete((sys["A"], sys["B"], sys["C"], sys["D"]), float(dt),
+                                      method=str(method))
+    return MStruct(A=Ad, B=Bd, C=Cd, D=Dd, Ts=float(dt))
+
+
+def setdiff(a, b):
+    return np.setdiff1d(np.asarray(a).ravel(), np.asarray(b).ravel())
+
+
+def intersect(a, b):
+    return np.intersect1d(np.asarray(a).ravel(), np.asarray(b).ravel())
+
+
+def union(a, b):
+    return np.union1d(np.asarray(a).ravel(), np.asarray(b).ravel())
+
+
+def ismember(a, b):
+    return np.isin(a, b)
+
+
+def _plot_noop(*args, **kw):
+    """Plotting commands are skipped in translated scripts."""
+    return None
+
+
+plot = xlabel = ylabel = zlabel = title = legend = xlim = ylim = zlim = grid = subplot = \
+    axis = semilogx = semilogy = loglog = colorbar = sgtitle = savefig = saveas = _plot_noop
+
+
+def run(script, namespace=None):
+    """MATLAB ``run(script)``: translate the .m file and execute it in ``namespace`` (the
+    caller's workspace; translated code passes ``globals()``) with cwd = the script's folder."""
+    from pathlib import Path
+    from .matlab_input import translate
+    p = Path(str(script))
+    if p.suffix != ".m":
+        p = p.with_suffix(".m")
+    p = p.resolve()
+    import sys
+    me = sys.modules[__name__]
+    user_ns = {k: v for k, v in (namespace or {}).items()
+               if not k.startswith("__") and not (callable(v) and getattr(v, "__module__", "").startswith("wecsim"))
+               and type(v).__name__ != "module" and getattr(me, k, object()) is not v}
+    tr = translate(p, search_dirs=[p.parent, Path.cwd()], namespace=user_ns)
+    ns = namespace if namespace is not None else {}
+    old = os.getcwd()
+    try:
+        os.chdir(p.parent)
+        exec(compile(tr.code, str(p) + ".py", "exec"), ns)
+    finally:
+        os.chdir(old)
+    return ns
+
+
+def eig(a, b=None, nargout=1):
+    """``e = eig(A)`` / ``[V, D] = eig(A)``."""
+    if b is not None:
+        from scipy.linalg import eig as _eig
+        w, v = _eig(a, b)
+    else:
+        w, v = np.linalg.eig(np.asarray(a))
+    if nargout >= 2:
+        return v, np.diag(w)
+    return w.reshape(-1, 1) if w.size > 1 else w
+
+
+def svd(a, nargout=1):
+    u, sv, vh = np.linalg.svd(np.asarray(a))
+    return sv.reshape(-1, 1) if nargout == 1 else (u, np.diag(sv), vh.T)
+
+
+def ssdata(sys, nargout=4):
+    """Control-toolbox ``[A, B, C, D] = ssdata(sys)``."""
+    return (sys["A"], sys["B"], sys["C"], sys["D"])[:nargout]
+
+
 def deal(*args):
     return args if len(args) > 1 else args[0]
 
 
 def cellfun(f, c, *args, **kw):
     return [f(x) for x in c]
-
-
-def __getattr__(name):  # pragma: no cover
-    raise AttributeError(name)
 
 
 # convenience for namespaces

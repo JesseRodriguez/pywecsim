@@ -80,11 +80,17 @@ def _bemio(a):
 
 
 def _bem(a):
-    from .bem import solve
-    fn = getattr(solve, "run_from_config", None) or getattr(solve, "wamit_like", None)
-    if fn is None:
-        sys.exit("BEM config runner not available")
-    print(fn(a.config, **({"out": a.out} if a.out else {})))
+    from .bem.wamit_like import run_case
+    from .bemio import excitation_irf, radiation_irf, radiation_irf_ss, read_capytaine, write_bemio_h5
+    _, outputs = run_case(a.config)
+    nc = outputs["nc"]
+    print("BEM results:", nc)
+    if a.h5 is not None:
+        hydro = read_capytaine(str(nc))
+        hydro = radiation_irf(hydro, a.irf_tend)
+        hydro = radiation_irf_ss(hydro)
+        hydro = excitation_irf(hydro, a.irf_tend)
+        print("WEC-Sim h5:", write_bemio_h5(hydro, a.h5 or None))
 
 
 def _translate(a):
@@ -110,7 +116,9 @@ def main(argv=None):
     m = sub.add_parser("mcr"); m.add_argument("case_dir"); m.add_argument("--parallel", action="store_true")
     m.add_argument("--jobs", type=int); m.add_argument("--csv"); m.set_defaults(fn=_mcr)
     b = sub.add_parser("bemio"); b.add_argument("target"); b.set_defaults(fn=_bemio)
-    c = sub.add_parser("bem"); c.add_argument("config"); c.add_argument("--out"); c.set_defaults(fn=_bem)
+    c = sub.add_parser("bem"); c.add_argument("config")
+    c.add_argument("--h5", nargs="?", const="", default=None, help="also post-process into a WEC-Sim .h5")
+    c.add_argument("--irf-tend", type=float, default=60.0); c.set_defaults(fn=_bem)
     t = sub.add_parser("translate"); t.add_argument("input"); t.add_argument("-o"); t.set_defaults(fn=_translate)
     s = sub.add_parser("slx"); s.add_argument("model"); s.set_defaults(fn=_slx)
     a = p.parse_args(argv)
