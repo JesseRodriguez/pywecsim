@@ -1,0 +1,27 @@
+{
+  "regular": {
+    "runtime_s": 1.27,
+    "Float": 0.0003980903135682305,
+    "Spar / plate": 0.0009488235326848018
+  },
+  "regularCIC": {
+    "runtime_s": 1.87,
+    "Float": 0.00034810752281044625,
+    "Spar / plate": 0.0008921364873870598
+  },
+  "regularSS": {
+    "runtime_s": 1.53,
+    "Float": 0.000298486605042012,
+    "Spar / plate": 0.0008631120108325629
+  },
+  "irregularCIC": {
+    "runtime_s": 2.16,
+    "Float": 0.0005610276135659521,
+    "Spar / plate": 0.0006437195199223068
+  },
+  "irregularSS": {
+    "runtime_s": 1.8,
+    "Float": 0.0005471027596748411,
+    "Spar / plate": 0.0006362669423064916
+  }
+}
