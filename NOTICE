@@ -1,0 +1,26 @@
+pywecsim
+Copyright 2026 Jesse Rodriguez and pywecsim contributors
+
+This product is an independent, unofficial re-implementation of WEC-Sim in Python.
+It is not affiliated with or endorsed by the National Renewable Energy Laboratory
+(NREL), Sandia National Laboratories, or the WEC-Sim development team.
+
+Portions of this software are derived from, or are translations of, WEC-Sim
+(https://github.com/WEC-Sim/WEC-Sim) and WEC-Sim Applications
+(https://github.com/WEC-Sim/WEC-Sim_Applications):
+  Copyright 2014 the National Renewable Energy Laboratory and
+  National Technology & Engineering Solutions of Sandia, LLC (NTESS).
+  Licensed under the Apache License, Version 2.0.
+  Under the terms of Contract DE-NA0003525 with NTESS, the U.S. Government
+  retains certain rights in that software.
+This includes the BEMIO algorithms, object-class interfaces and defaults, the
+time-domain formulation reverse-engineered from the WEC-Sim Simulink library,
+the PTO-Sim and MOST block equations, and the ported WEC-Sim Applications.
+
+The open-source BEM front end uses Capytaine (https://github.com/capytaine/capytaine,
+GPL-3.0) as an optional, separately installed dependency; Capytaine is not
+distributed with this package. MoorDyn (https://github.com/FloatingArrayDesign/MoorDyn,
+BSD-3-Clause) is likewise used as an optional dependency.
+
+WAMIT is a registered trademark of WAMIT, Inc. pywecsim reads WAMIT output files
+but does not contain or require WAMIT.

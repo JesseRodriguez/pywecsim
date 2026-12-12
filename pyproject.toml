@@ -5,9 +5,22 @@ build-backend = "hatchling.build"
 [project]
 name = "pywecsim"
 version = "0.1.0"
-description = "Pure-Python, platform-agnostic re-implementation of WEC-Sim with an open BEM (Capytaine) front end"
+description = "Pure-Python, platform-agnostic re-implementation of WEC-Sim (wave energy converter simulator) with an open-source BEM front end replacing WAMIT"
+readme = "README.md"
 requires-python = ">=3.11"
 license = {text = "Apache-2.0"}
+authors = [{name = "Jesse Rodriguez"}]
+keywords = ["wave energy", "WEC-Sim", "WEC", "hydrodynamics", "BEM", "Capytaine", "WAMIT", "marine renewable energy", "Cummins equation"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Physics",
+]
 dependencies = ["numpy>=1.26", "scipy>=1.11", "h5py", "matplotlib"]
 
 [project.optional-dependencies]
@@ -15,7 +28,14 @@ bem = ["capytaine>=2.2", "xarray", "netcdf4", "meshio", "joblib", "threadpoolctl
 mooring = ["moordyn>=2.3"]
 all = ["pywecsim[bem,mooring,fast]", "pandas", "openpyxl"]
 fast = ["numba"]
-test = ["pytest"]
+test = ["pytest", "pytest-xdist"]
+docs = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-jupyter"]
+notebooks = ["jupyter", "ipykernel"]
+
+[project.urls]
+Repository = "https://github.com/JesseRodriguez/pywecsim"
+Documentation = "https://github.com/JesseRodriguez/pywecsim/tree/main/docs"
+"WEC-Sim (original)" = "https://github.com/WEC-Sim/WEC-Sim"
 
 [project.scripts]
 pywecsim = "wecsim.cli:main"

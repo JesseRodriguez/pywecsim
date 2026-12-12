@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use pywecsim in your research, please cite it and the original WEC-Sim software."
+title: "pywecsim: a pure-Python, platform-agnostic re-implementation of WEC-Sim"
+type: software
+authors:
+  - family-names: Rodriguez
+    given-names: Jesse
+repository-code: "https://github.com/JesseRodriguez/pywecsim"
+license: Apache-2.0
+version: 0.1.0
+date-released: 2026-12-12
+keywords: [wave energy, WEC-Sim, hydrodynamics, boundary element method, Capytaine]
+references:
+  - type: software
+    title: "WEC-Sim (Wave Energy Converter SIMulator)"
+    authors:
+      - name: "WEC-Sim development team (National Renewable Energy Laboratory and Sandia National Laboratories)"
+    repository-code: "https://github.com/WEC-Sim/WEC-Sim"
+    url: "https://wec-sim.github.io/WEC-Sim"
+  - type: article
+    title: "Capytaine: a Python-based linear potential flow solver"
+    authors:
+      - family-names: Ancellin
+        given-names: Matthieu
+      - family-names: Dias
+        given-names: Frédéric
+    journal: "Journal of Open Source Software"
+    year: 2019
+    volume: 4
+    issue: 36
+    start: 1341
+    doi: "10.21105/joss.01341"
