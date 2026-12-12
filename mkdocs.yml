@@ -143,6 +143,8 @@ markdown_extensions:
 exclude_docs: |
   /hooks/
   /requirements.txt
+  /tutorials/README.md
+  /tutorials/*.py
 
 validation:
   omitted_files: warn
