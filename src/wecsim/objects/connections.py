@@ -39,6 +39,8 @@ PTO_BLOCKS = {
     "rotational pto actuation motion": "rotational",
     "rotational": "rotational",
     "spherical pto": "spherical",
+    "universal pto": "universal",
+    "universal": "universal",
     "spherical": "spherical",
 }
 
@@ -117,8 +119,10 @@ class ptoClass(_Connection):
         self.equilibriumPosition = 0.0
         self.pretension = 0.0
         self.stiffness = 0.0
-        #: optional user control law: callable(t, position, velocity) -> force (replaces k/c law)
+        #: optional user control law: callable(t, position, velocity) -> actuation force (added to k/c law)
         self.controller = None
+        #: 'Actuation Motion' PTOs: callable(t) -> (position, velocity, acceleration) of the joint
+        self.motion = None
 
     def checkInputs(self):
         super().checkInputs()

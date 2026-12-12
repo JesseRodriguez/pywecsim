@@ -85,9 +85,8 @@ def integrate_fixed(model, x0, t0, dt, nsteps, solver="ode4", callback=None):
     Returns the state history (nsteps+1, nx). ``callback(i, t, x)`` is called at each major
     step after ``major_update`` (used for logging).
     """
-    if solver not in _TABLEAUX:
-        # ode14x / ode1be (implicit): fall back to an explicit scheme
-        solver = "ode4"
+    if solver in ("ode1be", "ode14x"):
+        return _integrate_implicit(model, x0, t0, dt, nsteps, solver, callback)
     A, b, c = _TABLEAUX[solver]
     s = len(b)
     x = np.array(x0, float)
@@ -131,5 +130,60 @@ def integrate_variable(model, x0, t0, t_end, dt_out, solver="ode45", rtol=1e-3, 
         if not sol.success:
             raise RuntimeError(f"{solver} failed at t={t}: {sol.message}")
         x = sol.y[:, -1]
+        x = model.post_step(x) if hasattr(model, "post_step") else x
+    return X
+
+
+def _be_step(model, t, x, h, J=None, tol=1e-10, maxit=8):
+    """One backward-Euler step x1 = x + h f(t+h, x1), Newton with a (frozen) FD Jacobian."""
+    f0 = model.deriv(t + h, x)
+    x1 = x + h * f0                      # explicit predictor
+    n = x.size
+    if J is None:
+        J = np.empty((n, n))
+        fx = model.deriv(t + h, x1)
+        for k in range(n):
+            e = 1e-7 * max(1.0, abs(x1[k]))
+            xp = x1.copy(); xp[k] += e
+            J[:, k] = (model.deriv(t + h, xp) - fx) / e
+    Mn = np.eye(n) - h * J
+    for _ in range(maxit):
+        r = x1 - x - h * model.deriv(t + h, x1)
+        dx = np.linalg.solve(Mn, -r)
+        x1 = x1 + dx
+        if np.linalg.norm(dx) <= tol * (1 + np.linalg.norm(x1)):
+            break
+    return x1, J
+
+
+def _integrate_implicit(model, x0, t0, dt, nsteps, solver, callback):
+    """Simulink ode1be (backward Euler, Newton) and ode14x (implicit extrapolation: backward-Euler
+    solutions with 1..4 substeps combined by Aitken-Neville polynomial extrapolation in h)."""
+    x = np.array(x0, float)
+    X = np.empty((nsteps + 1, x.size))
+    nmax = 1 if solver == "ode1be" else 4
+    for i in range(nsteps + 1):
+        t = t0 + i * dt
+        model.major_update(t, x)
+        X[i] = x
+        if callback is not None:
+            callback(i, t, x)
+        if i == nsteps:
+            break
+        J = None
+        T = []
+        for n in range(1, nmax + 1):
+            h = dt / n
+            xn = x.copy()
+            for k in range(n):
+                xn, J = _be_step(model, t + k * h, xn, h, J)
+            T.append(xn)
+        # Aitken-Neville extrapolation to h -> 0 (BE error expands in powers of h)
+        hs = [dt / n for n in range(1, nmax + 1)]
+        P = list(T)
+        for m in range(1, nmax):
+            for j in range(nmax - 1, m - 1, -1):
+                P[j] = P[j] + (P[j] - P[j - 1]) * hs[j] / (hs[j - m] - hs[j])
+        x = P[-1]
         x = model.post_step(x) if hasattr(model, "post_step") else x
     return X

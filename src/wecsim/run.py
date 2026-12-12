@@ -127,7 +127,7 @@ def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=N
     logs = model.run()
     if verbose:
         print(f"pywecsim simulation: {_time.time() - t1:.2f} s ({len(logs)} steps)")
-    dec = max(1, int(round(simu.dtOut / simu.dt))) if simu.solver != "ode45" else 1
+    dec = max(1, int(round(simu.dtOut / simu.dt)))
     out = build_output(model, logs, decimate=dec)
     out["model"] = model
     if response:
@@ -138,8 +138,43 @@ def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=N
         resp = responseClass(out["bodies"], out["ptos"], out["constraints"], ptosim or None,
                              out.get("cables"), out["mooring"], out["wave"])
         resp.model = model
-        for k, mm in enumerate(out["mooring"]):
-            if "moorDyn" in mm:
-                resp.moorDyn.append(mm["moorDyn"])
+        # postProcessWecSim: read MoorDyn line outputs written during the run
+        line_count = 0
+        for k, m in enumerate(_aslist(mooring), start=1):
+            if getattr(m, "moorDyn", 0) == 1:
+                coupler = getattr(simu, "_moorDynCoupler", None)
+                path = getattr(coupler, "path", None) or m.moorDynInputFile
+                try:
+                    resp.loadMoorDyn(m.moorDynLines, path, k, line_count)
+                except OSError as e:
+                    print(f"MoorDyn output not found ({e})")
+                line_count += int(m.moorDynLines or 0)
+        _save_outputs(simu, resp, bodies, waves_list)
         return resp
     return out
+
+
+def _save_outputs(simu, resp, bodies, waves_list):
+    """simu.saveWorkspace / saveStructure / saveText / paraview.option (wecSim.m, stopWecSim.m)."""
+    import os
+    want = any(getattr(simu, k, 0) for k in ("saveWorkspace", "saveStructure", "saveText")) or \
+        (simu.paraview or {}).get("option", 0) == 1
+    if not want:
+        return
+    outdir = os.path.join(getattr(simu, "caseDir", None) or os.getcwd(), str(simu.outputDir).lstrip("./") or "output")
+    os.makedirs(outdir, exist_ok=True)
+    name = os.path.splitext(os.path.basename(str(simu.simMechanicsFile)))[0]
+    name = "wecsim" if name in ("", "NOT DEFINED") else name
+    if getattr(simu, "saveWorkspace", 0):
+        resp.save_mat(os.path.join(outdir, f"{name}_matlabWorkspace.mat"))
+    if getattr(simu, "saveStructure", 0):
+        resp.save_mat(os.path.join(outdir, f"{name}_output.mat"))
+        resp.save_h5(os.path.join(outdir, f"{name}_output.h5"))
+    if getattr(simu, "saveText", 0):
+        resp.writeText(outdir)
+    if (simu.paraview or {}).get("option", 0) == 1:
+        from .io.paraview import write_paraview
+        path = simu.paraview.get("path") or "vtk"
+        if not os.path.isabs(path):
+            path = os.path.join(getattr(simu, "caseDir", None) or os.getcwd(), path)
+        write_paraview(resp, simu, bodies, waves_list[0], path=path, case_name=name)

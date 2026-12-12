@@ -499,6 +499,15 @@ class WecSimModel:
                     q[jt.q_slice][0] = val
                 elif kind_j in ("rotational", "revolute"):
                     q[jt.q_slice][0] = np.deg2rad(val)
+        # 'Actuation Motion' PTOs start on their prescribed trajectory
+        t0 = self.simu.startTime
+        for j, (kind, o) in enumerate(self.joint_owner):
+            if kind == "pto" and "actuation motion" in str(o.type).lower() and getattr(o, "motion", None):
+                jt = self.mbs.joints[j]
+                sign = -1.0 if self.joint_kind[j] in ("rotational", "revolute") else 1.0
+                x_t, v_t, _ = (float(np.atleast_1d(z)[0]) for z in o.motion(t0))
+                q[jt.q_slice.start] = sign * x_t
+                u[jt.u_slice.start] = sign * v_t
         x = np.zeros(self.nx)
         x[:self.mbs.nq] = q
         x[self.mbs.nq:self.mbs.nq + self.mbs.nu] = u
@@ -613,6 +622,10 @@ class WecSimModel:
                     internal[0] = -o.stiffness * (qj[0] + np.deg2rad(o.equilibriumPosition)) - o.damping * uj[0]
                 # limits act on the Simscape joint coordinate q_joint = -theta, in degrees
                 hs[0] = -_hardstop_force(o.hardStops, -qj[0], -uj[0], scale=180.0 / np.pi)
+            elif jk == "universal":
+                # Universal PTO: Rx & Ry revolutes, stiffness N*m/deg, damping N*m/(deg/s) (spec 4.5)
+                if kind == "pto":
+                    internal[:] = -(o.stiffness * np.rad2deg(qj) + o.damping * np.rad2deg(uj))
             elif jt.rot_kind == "S" and kind == "pto":
                 quat = qj[len(jt.lin_axes):len(jt.lin_axes) + 4]
                 ax, ang = rotmat_to_axis_angle(quat_to_rotmat(quat))
@@ -627,6 +640,25 @@ class WecSimModel:
             Q[jt.u_slice] += internal + act + hs
             info.append((internal + hs, act))
         return Q, info
+
+    def prescribed_motion(self, t, q, u):
+        """'PTO Actuation Motion' blocks: ``pto.motion(t) -> (position, velocity, acceleration)``
+        of the Simscape joint coordinate (as fed to the Simulink block; for rotational PTOs this is
+        the joint angle about -Y, i.e. minus WEC-Sim pitch)."""
+        rows, owners = [], []
+        for j, (kind, o) in enumerate(self.joint_owner):
+            if kind != "pto" or "actuation motion" not in str(o.type).lower():
+                continue
+            fn = getattr(o, "motion", None)
+            if fn is None:
+                raise ValueError(f"{o.name}: 'Actuation Motion' PTO needs pto.motion = f(t) -> (x, v, a)")
+            x_t, v_t, a_t = (float(np.atleast_1d(z)[0]) for z in fn(t))
+            jt = self.mbs.joints[j]
+            sign = -1.0 if self.joint_kind[j] in ("rotational", "revolute") else 1.0
+            iu, iq = jt.u_slice.start, jt.q_slice.start
+            rows.append((iu, q[iq], u[iu], sign * x_t, sign * v_t, sign * a_t))
+            owners.append((j, 0))
+        return rows, owners
 
     # ======================================================================================
     def evaluate(self, t, x, major=False, log=False):
@@ -740,7 +772,12 @@ class WecSimModel:
         Fb[nb:] += F_ext[nb:]                # 'ext' plugin forces on non-WEC-Sim bodies
         cut_info = self.cut_joint_forces(t, kin, Fb, jextra)
         Fb = Fb.ravel()
-        udot, acc, Mb, gyro = self.mbs.accelerations(kin, Fb, Q, Mextra)
+        prescribed, presc_j = self.prescribed_motion(t, q, u)
+        udot, acc, Mb, gyro = self.mbs.accelerations(kin, Fb, Q, Mextra, prescribed=prescribed)
+        for (j, r), f in zip(presc_j, self.mbs.last_prescribed_force):
+            internal, act = jinfo[j]
+            act = act.copy(); act[r] += f
+            jinfo[j] = (internal, act)
         xdot[:self.mbs.nq] = self.mbs.qdot(q, u)
         xdot[self.mbs.nq:self.mbs.nq + self.mbs.nu] = udot
         if not log:

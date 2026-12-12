@@ -26,6 +26,8 @@ def _joint_motion(model, j, out):
         P[4], V[4], A[4] = q[0], u[0], ud[0]
     elif jk in ("floating3dof", "floatingsurgeheavepitch"):
         P[[0, 2, 4]] = q; V[[0, 2, 4]] = u; A[[0, 2, 4]] = ud
+    elif jk == "universal":
+        P[[3, 4]] = q; V[[3, 4]] = u; A[[3, 4]] = ud
     elif jk in ("floating6dof", "floating"):
         P[:3], V[:3], A[:3] = q[:3], u[:3], ud[:3]
         R = quat_to_rotmat(q[3:7])
@@ -49,6 +51,8 @@ def _gen_to_6(model, j, f):
         F[4] = f[0]
     elif jk in ("floating3dof", "floatingsurgeheavepitch"):
         F[[0, 2, 4]] = f
+    elif jk == "universal":
+        F[[3, 4]] = f
     elif jk in ("floating6dof", "floating"):
         F[:] = f
     elif jt.rot_kind == "S":

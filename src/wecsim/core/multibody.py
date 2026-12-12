@@ -402,8 +402,13 @@ class MultibodySystem:
             g[6 * i + 3:6 * i + 6] = _cross(kin.w[i], I @ kin.w[i])
         return g
 
-    def accelerations(self, kin: Kinematics, F_body, Q_gen=None, M_extra=None):
+    def accelerations(self, kin: Kinematics, F_body, Q_gen=None, M_extra=None, prescribed=None):
         """Solve for udot.
+
+        prescribed: optional list of (u_index, q, u, q_target, u_target, udot_target) — joint
+        coordinates whose motion is imposed (WEC-Sim "PTO Actuation Motion"). They are enforced as
+        extra constraint rows (with Baumgarte stabilisation); the required generalized actuation
+        force is stored in ``self.last_prescribed_force`` (one entry per prescribed coordinate).
 
         F_body : (6N,) external force/moment on each body about its CG (world frame)
         Q_gen  : (nu,) generalized forces applied directly on joint coordinates (PTOs)
@@ -420,17 +425,38 @@ class MultibodySystem:
         if Q_gen is not None:
             rhs = rhs + Q_gen
         self.last_cut_force = None
+        self.last_prescribed_force = []
+        prescribed = prescribed or []
         if self.nu == 0:
             udot = np.zeros(0)
-        elif self.cut_joints:
-            G, gam = self.cut_constraints(kin, None)
+        elif self.cut_joints or prescribed:
+            if self.cut_joints:
+                G, gam = self.cut_constraints(kin, None)
+            else:
+                G, gam = np.zeros((0, self.nu)), np.zeros(0)
+            mc = G.shape[0]
+            if prescribed:
+                a_b, b_b = self.baumgarte
+                Gp = np.zeros((len(prescribed), self.nu)); gp = np.zeros(len(prescribed))
+                for r, (iu, qv, uv, qt, ut, at) in enumerate(prescribed):
+                    Gp[r, iu] = 1.0
+                    gp[r] = at - 2 * a_b * (uv - ut) - b_b ** 2 * (qv - qt)
+                G = np.vstack([G, Gp]); gam = np.concatenate([gam, gp])
             m = G.shape[0]
-            K = np.block([[Mg, G.T], [G, np.zeros((m, m))]])
-            sol = np.linalg.lstsq(K, np.concatenate([rhs, gam]), rcond=None)[0] if \
-                np.linalg.cond(K) > 1e14 else np.linalg.solve(K, np.concatenate([rhs, gam]))
+            # scale constraint rows to the mass-matrix magnitude (conditioning of the KKT system)
+            sc = max(1.0, float(np.mean(np.abs(np.diag(Mg)))))
+            K = np.block([[Mg, sc * G.T], [sc * G, np.zeros((m, m))]])
+            b = np.concatenate([rhs, sc * gam])
+            try:
+                sol = np.linalg.solve(K, b)
+            except np.linalg.LinAlgError:   # redundant constraints: minimum-norm multipliers
+                sol = np.linalg.lstsq(K, b, rcond=1e-12)[0]
             udot = sol[:self.nu]
-            # Lagrange multipliers -> physical constraint wrenches on the bodies
-            self.last_cut_force = self._cut_wrenches(kin, -sol[self.nu:])
+            lam = -sc * sol[self.nu:]
+            if self.cut_joints:
+                # Lagrange multipliers -> physical constraint wrenches on the bodies
+                self.last_cut_force = self._cut_wrenches(kin, lam[:mc])
+            self.last_prescribed_force = list(lam[mc:])
         else:
             udot = np.linalg.solve(Mg, rhs)
         acc = J @ udot + kin.bias

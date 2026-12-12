@@ -8,7 +8,7 @@ mcr <case_dir> [--parallel] [--jobs N] [--csv results.csv]
     Multiple condition runs (wecSimMCR / wecSimPCT).
 bemio <bemio.m | case_dir>
     Run a WEC-Sim BEMIO script (readWAMIT/radiationIRF/.../writeBEMIOH5) to produce .h5 files.
-bem <config.yaml|json> [--out name.h5]
+bem <config.yaml|json> [--h5 [name.h5]] [--irf-tend 60]
     Open-source BEM solve with Capytaine (WAMIT replacement) -> WEC-Sim .h5.
 translate <wecSimInputFile.m> [-o out.py]
     Translate a MATLAB input file into an equivalent pywecsim Python script.

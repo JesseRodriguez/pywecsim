@@ -563,6 +563,20 @@ class bodyClass:
             hf.fAddedMass = hf.storage.fAddedMass
             hf.storage = SimpleNamespace(hydroForce_fAddedMass=cur)
 
+    def setInitDisp(self, relCoord, axisAngleList, addLinDisp):
+        """bodyClass.setInitDisp: initial displacement for rotations about a common point.
+
+        relCoord = cg - x_rot ; axisAngleList rows [nx ny nz angle(rad)] applied in order."""
+        from ..core.rotations import axis_angle_to_rotmat, rotmat_to_axis_angle
+        rotMat = np.eye(3)
+        for row in np.atleast_2d(np.asarray(axisAngleList, float)):
+            rotMat = axis_angle_to_rotmat(row[:3], row[3]) @ rotMat
+        netAxis, netAngle = rotmat_to_axis_angle(rotMat)
+        relCoord = np.asarray(relCoord, float).ravel()
+        self.initial["displacement"] = relCoord @ rotMat.T - relCoord + np.asarray(addLinDisp, float).ravel()
+        self.initial["axis"] = np.asarray(netAxis, float)
+        self.initial["angle"] = float(netAngle)
+
     def inertia_matrix(self):
         """3x3 inertia tensor from [Ixx Iyy Izz] and products [Ixy Ixz Iyz]."""
         Ixx, Iyy, Izz = np.asarray(self.inertia, float)
