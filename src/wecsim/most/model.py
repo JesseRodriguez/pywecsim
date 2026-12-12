@@ -4,7 +4,8 @@ Simscape topology reproduced (``w.r.f`` = the WEC-Sim body's ``Conn`` frame, i.e
 frame that coincides with the World origin at t = 0)::
 
     w.r.f ─ T([offset_plane 0]) ─ T(0,0,tower.offset) ═Weld═ Tower (CoG at +tower.cog_rel)
-          ─ T(0,0,tower.height) ─ Yaw Joint (revolute, motion input = DeltaYaw, 0 when YawControlFlag=0)
+          ─ T(0,0,tower.height) ─ Yaw Joint (revolute about z; prescribed motion = 2nd-order filtered DeltaYaw
+            from the Yaw Control PID when YawControlFlag=1, locked otherwise)
           ═ Nacelle (CoG at +nacelle.cog_rel) + yaw-bearing point mass at the tower top
           ─ T(0,0,Twr2Shft)+Ry(tilt) ─ Generator Joint (revolute about shaft +x, torque = -GenTorque,
             damping 0.001 N·m/(deg/s), initial speed omega0)
@@ -87,12 +88,16 @@ class WindTurbinePlugin(ForcePlugin):
         self.wt = windTurbine
         self.wind = wind
         self.simu = simu
-        if int(windTurbine.YawControlFlag) != 0:
-            raise NotImplementedError("MOST YawControlFlag = 1 (prescribed nacelle yaw motion) is not "
-                                      "supported by the pywecsim multibody engine")
         self.ctrl = (ROSCOController(windTurbine, simu) if int(windTurbine.control) == 1
                      else BaselineController(windTurbine, simu))
-        self.n_states = self.ctrl.n_states
+        self.yawctl = int(windTurbine.YawControlFlag) > 0
+        self.nc = self.ctrl.n_states
+        # Yaw Control (YawControlFlag = 1): PID integrator, PID derivative filter, plant TF,
+        # yaw integrator, 2nd-order Simulink-PS input filter (2) -> prescribed yaw-joint motion
+        self.n_states = self.nc + (6 if self.yawctl else 0)
+        self._yaw_tau_ps = 0.1
+        self._yaw_torque = 0.0
+        self.yawTorque = []
         self.dec = max(1, int(round(simu.dtOut / simu.dt)))
         self._k = 0
         self._rows = []
@@ -146,13 +151,14 @@ class WindTurbinePlugin(ForcePlugin):
         # joints (parent -> child); the platform is WEC-Sim body ``pb``
         self.j_owner = {
             "towerBase": TurbineJoint(f"{wt.name}_TowerBase", "fixed"),
-            "yaw": TurbineJoint(f"{wt.name}_YawJoint", "fixed"),
+            "yaw": TurbineJoint(f"{wt.name}_YawJoint", "revolute" if self.yawctl else "fixed"),
             "yawBearing": TurbineJoint(f"{wt.name}_YawBearing", "fixed"),
             "generator": TurbineJoint(f"{wt.name}_GeneratorJoint", "revolute"),
         }
         joints = [
             (Joint(self.j_owner["towerBase"].name, self.pb, ib["tower"], P_base, I3, []), self.j_owner["towerBase"]),
-            (Joint(self.j_owner["yaw"].name, ib["tower"], ib["nacelle"], P_top, I3, []), self.j_owner["yaw"]),
+            (Joint(self.j_owner["yaw"].name, ib["tower"], ib["nacelle"], P_top, I3,
+                   [("R", np.array([0, 0, 1.0]))] if self.yawctl else []), self.j_owner["yaw"]),
             (Joint(self.j_owner["yawBearing"].name, ib["nacelle"], ib["yawBearing"], P_top, I3, []),
              self.j_owner["yawBearing"]),
             (Joint(self.j_owner["generator"].name, ib["nacelle"], ib["hub"], S0, R_s, [("R", np.array([1.0, 0, 0]))]),
@@ -181,12 +187,49 @@ class WindTurbinePlugin(ForcePlugin):
             wt.createBEMstruct(f.X, f.Y, f.Z)
         self.ctrl.setup(model, self)
         self._cache_t = None
+        if self.yawctl:
+            jy = model.mbs.joints[self.jidx["yaw"]]
+            self.yq, self.yu = jy.q_slice.start, jy.u_slice.start
+            self.YC = {k: float(np.asarray(v).ravel()[0]) for k, v in wt.YawControl.items()}
 
     def adjust_initial_state(self, model, x):
         x[self.gu] = float(self.wt.omega0)        # Generator Joint velocity target (rad/s)
 
     def initial_states(self, model):
-        return self.ctrl.initial_states()
+        x = np.asarray(self.ctrl.initial_states(), float)
+        return np.concatenate([x, np.zeros(6)]) if self.yawctl else x
+
+    # ---------------------------------------------------------------- Yaw Control (flag = 1)
+    def _yaw_outputs(self, xy, hubw, hub_yaw):
+        """``Aerodynamics + Control / Yaw Control``: PID (parallel, filtered D, N = 100, output
+        limited to ±maxYawRate, clamping anti-windup) on atan2(V,U) - hub yaw, then
+        1/(tau_system s + 1) and an integrator -> DeltaYaw; Simulink-PS Converter with
+        2nd-order input filter (tau = 0.1 s): 1/((tau s)^2/2 + tau s + 1)."""
+        C = self.YC
+        e = math.atan2(hubw[1], hubw[0]) - hub_yaw
+        N = 100.0
+        dD = N * (C["Kd"] * e - xy[1])
+        pre = C["Kp"] * e + xy[0] + dD
+        lim = C["maxYawRate"]
+        out = min(max(pre, -lim), lim)
+        dI = C["Ki"] * e
+        if out != pre and np.sign(dI) == np.sign(pre):
+            dI = 0.0
+        tau = self._yaw_tau_ps
+        cmd = xy[3]                                   # Switch: YawControlFlag > 0 -> integrator
+        yfdd = (cmd - xy[4] - tau * xy[5]) / (tau * tau / 2)
+        d = np.array([dI, dD, (out - xy[2]) / C["tau_system"], xy[2], xy[5], yfdd])
+        return d, (xy[4], xy[5], yfdd)
+
+    def prescribed(self, model, t, q, u):
+        if not self.yawctl:
+            return []
+        yf, yfd, yfdd = self._yaw_ref
+        return [(self.yu, q[self.yq], u[self.yu], yf, yfd, yfdd)]
+
+    def prescribed_forces(self, model, forces):
+        if forces:
+            self._yaw_torque = float(forces[0])
 
     # ------------------------------------------------------------------------------ sensors
     def _frame(self, kin, bi, p_ref, R_ref):
@@ -239,7 +282,9 @@ class WindTurbinePlugin(ForcePlugin):
         nac = self.ib["nacelle"]
         nac_xdot = kin.v[nac][0]
         xs = ctx.plugin_states(self)
-        u = self.ctrl.outputs(t, ctx.major, xs, omega, hubw, nac_xdot)
+        u = self.ctrl.outputs(t, ctx.major, xs[:self.nc], omega, hubw, nac_xdot)
+        if self.yawctl:
+            self._yaw_d, self._yaw_ref = self._yaw_outputs(xs[self.nc:], hubw, q[5])
         F = self.aero_loads(t, q, W, u["pitch"])
         return dict(q=q, W=W, hubw=hubw, F=F, ctrl=u, omega=omega, nac_xdot=nac_xdot)
 
@@ -269,7 +314,8 @@ class WindTurbinePlugin(ForcePlugin):
         return out
 
     def state_derivative(self, model, ctx, xs):
-        return self.ctrl.derivative(ctx.t, xs, self._last)
+        d = self.ctrl.derivative(ctx.t, xs[:self.nc], self._last)
+        return np.concatenate([d, self._yaw_d]) if self.yawctl else d
 
     # ------------------------------------------------------------------------------ outputs
     def _joint_load(self, ctx, key, base_R):
@@ -297,7 +343,9 @@ class WindTurbinePlugin(ForcePlugin):
             -acc[nac, :3], [kin.v[nac][0]],
             self._joint_load(ctx, "towerBase", Rp), self._joint_load(ctx, "yaw", Rt),
             self._joint_load(ctx, "blade1", Rroot1),
-            [T, ctx.x[self.gq]], e["F"][:, 0], e["F"][:, 1], e["F"][:, 2], [0.0]])
+            [T, ctx.x[self.gq]], e["F"][:, 0], e["F"][:, 1], e["F"][:, 2],
+            [ctx.x[self.yq] if self.yawctl else 0.0]])
+        self.yawTorque.append(self._yaw_torque if self.yawctl else 0.0)
         self._rows.append((ctx.t, row))
         return {}
 
@@ -305,7 +353,8 @@ class WindTurbinePlugin(ForcePlugin):
         """MATLAB ``windTurbine<i>_out`` struct (time + signals.values [Nt x 51])."""
         t = np.array([r[0] for r in self._rows])
         vals = np.array([r[1] for r in self._rows])
-        self.output = dict(name=self.wt.name, time=t, signals=dict(values=vals))
+        self.output = dict(name=self.wt.name, time=t, signals=dict(values=vals),
+                           yawTorque=np.asarray(self.yawTorque, float))  # not logged by MOST_Lib
         return self.output
 
 

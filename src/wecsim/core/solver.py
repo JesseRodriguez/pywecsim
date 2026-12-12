@@ -773,7 +773,18 @@ class WecSimModel:
         cut_info = self.cut_joint_forces(t, kin, Fb, jextra)
         Fb = Fb.ravel()
         prescribed, presc_j = self.prescribed_motion(t, q, u)
+        # plugin-prescribed joint coordinates: ``plugin.prescribed(model, t, q, u) -> rows``
+        # (same row format); the constraint forces go back via ``plugin.prescribed_forces``
+        presc_p = []
+        for p in self.plugins:
+            if hasattr(p, "prescribed"):
+                rows = list(p.prescribed(self, t, q, u))
+                presc_p.append((p, len(prescribed), len(rows)))
+                prescribed = list(prescribed) + rows
         udot, acc, Mb, gyro = self.mbs.accelerations(kin, Fb, Q, Mextra, prescribed=prescribed)
+        for p, i0, n_ in presc_p:
+            if hasattr(p, "prescribed_forces"):
+                p.prescribed_forces(self, list(self.mbs.last_prescribed_force[i0:i0 + n_]))
         for (j, r), f in zip(presc_j, self.mbs.last_prescribed_force):
             internal, act = jinfo[j]
             act = act.copy(); act[r] += f

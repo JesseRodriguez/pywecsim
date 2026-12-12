@@ -43,7 +43,7 @@ applications show it for each case.
 | Moorings: matrix, lookup table, nonlinear quasi-static, MoorDyn | :material-check: |
 | Cables | :material-check: |
 | PTO-Sim library (electric, hydraulic, motion conversion) | :material-check: |
-| MOST floating wind (Baseline/ROSCO, BEM/LUT aero) | :material-check: (`YawControlFlag = 1` not supported) |
+| MOST floating wind (Baseline/ROSCO, BEM/LUT aero, nacelle yaw control) | :material-check: |
 | MCR/PCT (mat/Excel tables, `LoadFile`, `userDefinedFunctionsMCR`) | :material-check: |
 | ParaView export | :material-check: |
 | BEMIO (WAMIT, NEMOH, AQWA, Capytaine readers, IRF, SS, `.h5`, clean/combine) | :material-check: |

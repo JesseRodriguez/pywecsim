@@ -180,3 +180,30 @@ def test_rosco_and_lut_variants_run(most_dir, control, aero):
         assert np.isfinite(np.asarray(W[k])).all(), k
     assert np.all(np.asarray(W.turbinePower) > 0)
     assert np.all(np.asarray(W.windSpeed)[:, 0] == pytest.approx(11.0))
+
+
+def test_yaw_control_prescribed_nacelle_yaw(most_dir, monkeypatch):
+    """YawControlFlag = 1: the yaw joint follows the 2nd-order filtered DeltaYaw command exactly
+    (prescribed-motion constraint) and the yaw torque is reported."""
+    import wecsim.most.model as M
+    refs = []
+    orig = M.WindTurbinePlugin._yaw_outputs
+
+    def wrap(self, xy, hubw, hub_yaw):
+        d, r = orig(self, xy, hubw, hub_yaw)
+        xy2 = xy.copy()
+        # drive a visible command: replace the (slow) yaw integrator by a 2 deg step
+        cmd = math.radians(2.0)
+        tau = self._yaw_tau_ps
+        r = (xy2[4], xy2[5], (cmd - xy2[4] - tau * xy2[5]) / (tau * tau / 2))
+        d = d.copy(); d[3] = 0.0; d[4] = xy2[5]; d[5] = r[2]
+        refs.append(r[0])
+        return d, r
+    monkeypatch.setattr(M.WindTurbinePlugin, "_yaw_outputs", wrap)
+    out = _run(most_dir, 2.0, YawControlFlag=1, wind_const=10.0)
+    W = out.windTurbine[0]
+    dy = np.asarray(W.DeltaYaw)
+    assert dy[-1] == pytest.approx(math.radians(2.0), rel=0.02)       # filter settled (tau = 0.1 s)
+    assert np.all(np.isfinite(W.towerTopLoad))
+    # Baumgarte-stabilised prescribed motion: joint angle == filtered command at the logged step
+    assert dy[-1] == pytest.approx(refs[-1], abs=1e-6)

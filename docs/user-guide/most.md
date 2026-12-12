@@ -96,7 +96,7 @@ Constant wind is linearly interpolated between breakpoints. Turbulent wind comes
 | `aeroLoadsName` | `""` | Aero look-up tables `.mat` (for `aeroLoadsType = 0`) |
 | `control` | `0` | 0 Baseline, 1 ROSCO |
 | `aeroLoadsType` | `0` | 0 look-up tables on the blade-averaged relative wind, 1 blade-element momentum |
-| `YawControlFlag` | `0` | Must be 0 (see limitations) |
+| `YawControlFlag` | `0` | `1` drives the nacelle yaw joint with the library's yaw controller (PID + plant filter + 0.1 s input filter) as prescribed motion; `DeltaYaw` logs the joint angle and the required torque is in `output['yawTorque']` |
 | `offset_plane` | `[0.0, 0.0]` | Tower base x/y offset on the platform [m] |
 | `omega0`, `bladepitch0`, `GenTorque0` | `[]` | Initial rotor speed / blade pitch / generator torque (from the steady states) |
 | `BEMdata` | `{rho_air: 1.225, bladenode_decimation_n: 1, bladenode_decimation_tau: 10, root_tol_rel: 1/40, maxit: 15, func_tol2: 1e-3, root_tol_rel2: 1/40, maxit2: 50, eps: 1e-6}` | BEM solver settings |
@@ -158,7 +158,7 @@ and the [MOST application](https://github.com/JesseRodriguez/pywecsim/tree/main/
 
 ## Limitations
 
-* `YawControlFlag = 1` (prescribed nacelle yaw motion) raises `NotImplementedError`; the yaw joint
-  is held fixed.
+* `YawControlFlag = 1` is implemented as in `MOST_Lib.slx` but no stored WEC-Sim run with yaw control
+  exists to validate it against.
 * `aeroLoadsType` must be 0 or 1; `control` 1 selects ROSCO, any other value Baseline.
 * A full 1000 s MOST run at `dt = 0.01 s` takes on the order of 10 minutes (with numba).

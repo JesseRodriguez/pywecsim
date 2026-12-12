@@ -90,7 +90,6 @@
     - **Variable hydro** requires constant or convolution radiation (as in WEC-Sim).
     - **Cut (loop-closing) joints** support at most one revolute axis. PTO-Sim diagrams must
       drive a tree joint, not a loop-closing one.
-    - **MOST** `YawControlFlag = 1` (prescribed nacelle yaw) is not supported.
     - **Transfer-function models** in input files are supported through a minimal `tf`/`ss`
       subset (`wecsim.lti`). Full Control System Toolbox features such as `tfest` are not
       provided; applications that need them ship a least-squares replacement.
