@@ -430,6 +430,10 @@ class bodyClass:
             ss = hd.hydro_coeffs.radiation_damping.state_space
             A_all = np.asarray(ss.A.all, float); B_all = np.asarray(ss.B.all, float)
             C_all = np.asarray(ss.C.all, float); it = np.asarray(ss.it).astype(int)
+            if B_all.ndim == 3:   # MATLAB drops the trailing singleton dimension
+                B_all = B_all[..., None]
+            if C_all.ndim == 3:
+                C_all = C_all[:, :, None, :]
             col_ids = range(LDOF) if B2B == 1 else range(self.dofStart - 1, self.dofEnd)
             blocksA, Bcols, Crows = [], [], []
             for ii in range(nDOF):
