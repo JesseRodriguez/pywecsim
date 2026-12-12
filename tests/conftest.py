@@ -9,3 +9,7 @@ def ref():
     if not REF.exists():
         pytest.skip("reference repos not available")
     return REF
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "slow: long-running tests (e.g. MoorDyn coupling)")

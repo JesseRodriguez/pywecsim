@@ -1,0 +1,130 @@
+"""Top-level driver: ``wecSim(...)`` == initializeWecSim + sim + postProcessWecSim."""
+from __future__ import annotations
+
+import time as _time
+
+import numpy as np
+
+
+def _aslist(x):
+    if x is None:
+        return []
+    if isinstance(x, (list, tuple)):
+        return [v for v in x if v is not None]
+    # 1-based containers (MList) or generic iterables of objects
+    if hasattr(x, "__iter__") and not hasattr(x, "type"):
+        return [v for v in x if v is not None]
+    return [x]
+
+
+def initialize(simu, waves, body, constraint=None, pto=None, mooring=None):
+    """Pre-processing identical in spirit to initializeWecSim.m. Returns the waves list."""
+    from .bemio.h5io import read_bemio_h5
+
+    waves_list = _aslist(waves)
+    bodies = _aslist(body)
+    for w in waves_list:
+        w.checkInputs()
+    simu.checkInputs()
+    nh = nd = 0
+    for ii, b in enumerate(bodies, start=1):
+        b.setNumber(ii)
+        if b.nonHydro == 0:
+            if nd:
+                raise ValueError("All hydro bodies must be specified before any drag bodies.")
+            nh += 1
+        else:
+            nd += 1
+    simu.numHydroBodies, simu.numDragBodies = nh, nd
+    for b in bodies[:nh]:
+        b.setDOF(nh, simu.b2b)
+        if b.useH5:
+            for iH, f in enumerate(b.h5File, start=1):
+                b.loadHydroData(read_bemio_h5(f, b.number, b.meanDrift), iH)
+        else:
+            for iH, hs in enumerate(b.hydroStruct, start=1):
+                b.loadHydroData(hs, iH)
+        for wv in waves_list:
+            b.checkInputs(simu.explorer, simu.stateSpace, simu.FIR, getattr(wv, "typeNum", None))
+    for lst, attr in ((constraint, "numConstraints"), (pto, "numPtos"), (mooring, "numMoorings")):
+        objs = _aslist(lst)
+        setattr(simu, attr, len(objs))
+        for k, o in enumerate(objs, start=1):
+            o.checkInputs()
+            o.setNumber(k)
+            if hasattr(o, "setOrientation"):
+                o.setOrientation()
+            if hasattr(o, "setPretension"):
+                o.setPretension()
+            if hasattr(o, "setLoc"):
+                o.setLoc()
+            if getattr(o, "lookupTableFlag", 0) == 1 and o.lookupTable is None:
+                o.loadLookupTable()
+    simu.setup()
+    if nh:
+        hd0 = bodies[0].hydroData[bodies[0].variableHydro["hydroForceIndexInitial"] - 1]
+        sp = hd0.simulation_parameters
+        for wv in waves_list:
+            wv.setup(np.asarray(sp.w, float).ravel(), sp.waterDepth, simu.rampTime, simu.dt, simu.maxIt,
+                     simu.time, simu.gravity, simu.rho)
+            bdir = np.atleast_1d(np.asarray(sp.direction, float))
+            wdir = np.atleast_1d(np.asarray(wv.direction, float))
+            if wdir.min() < bdir.min() - 1e-9 or wdir.max() > bdir.max() + 1e-9:
+                raise ValueError("waves.direction outside of range of available hydro data")
+    else:
+        for wv in waves_list:
+            wv.setup(None, None, simu.rampTime, simu.dt, simu.maxIt, simu.time, simu.gravity, simu.rho)
+    for b in bodies:
+        if b.nonlinearHydro > 0 or simu.paraview.get("option", 0) == 1 or b.morisonElement["option"] or \
+                (b.geometryFile not in (None, "", "NONE") and b.nonlinearHydro):
+            b.importBodyGeometry(simu.domainSize)
+    for b in bodies[:nh]:
+        for iH in range(1, len(b.hydroData) + 1):
+            b.hydroForcePre(waves_list, simu, iH)
+    for b in bodies[nh:]:
+        b.dragForcePre(simu.rho)
+    wv0 = waves_list[0]
+    if wv0.type not in ("noWave", "regular") and nh:
+        for b in bodies[:nh]:
+            irf_t = np.asarray(b.hydroData[0].hydro_coeffs.radiation_damping.impulse_response_fun.t).ravel()
+            if simu.cicEndTime > irf_t.max() + 1e-9:
+                raise ValueError("simu.cicEndTime is larger than the length of the IRF")
+    for b in bodies[:nh]:
+        b.adjustMassMatrix(simu.b2b, simu.rho)
+    return waves_list
+
+
+def wecSim(simu, waves, body, constraint=None, pto=None, mooring=None, plugins=None,
+           response=True, verbose=None):
+    """Run a WEC-Sim simulation and return ``output`` (responseClass, or dict if response=False)."""
+    from .core.postprocess import build_output
+    from .core.solver import WecSimModel
+
+    verbose = simu.verbose if verbose is None else verbose
+    t0 = _time.time()
+    waves_list = initialize(simu, waves, body, constraint, pto, mooring)
+    bodies = _aslist(body)
+    # adjustMassMatrix modified hf.fAddedMass; the solver does its own split from the originals
+    for b in bodies[:simu.numHydroBodies]:
+        b.restoreMassMatrix()
+    plugins = list(plugins or [])
+    from .core import plugins as _pl
+    plugins += _pl.auto_plugins(simu, waves_list, bodies)
+    model = WecSimModel(simu, waves_list, bodies, _aslist(constraint), _aslist(pto), _aslist(mooring),
+                        plugins=plugins)
+    if verbose:
+        print(f"pywecsim pre-processing: {_time.time() - t0:.2f} s")
+    t1 = _time.time()
+    logs = model.run()
+    if verbose:
+        print(f"pywecsim simulation: {_time.time() - t1:.2f} s ({len(logs)} steps)")
+    dec = max(1, int(round(simu.dtOut / simu.dt))) if simu.solver != "ode45" else 1
+    out = build_output(model, logs, decimate=dec)
+    out["model"] = model
+    if response:
+        try:
+            from .io.response import responseClass
+            return responseClass.from_solver(out) if hasattr(responseClass, "from_solver") else responseClass(out)
+        except ImportError:
+            pass
+    return out
