@@ -16,10 +16,11 @@ match WEC-Sim's own regression outputs to better than 0.1 %.
 
 ---
 
-> **Independent & unofficial.** pywecsim is a clean-room Python re-implementation of
-> [WEC-Sim](https://github.com/WEC-Sim/WEC-Sim) (NREL & Sandia National Laboratories). It is not
-> affiliated with or endorsed by the WEC-Sim team. Please cite WEC-Sim alongside pywecsim — see
-> [Citing](#citing).
+> **Independent, unofficial, and AI-built.** pywecsim is a Python re-implementation of
+> [WEC-Sim](https://github.com/WEC-Sim/WEC-Sim) (NREL & Sandia National Laboratories), written with
+> [Claude Code](https://claude.com/claude-code) and validated against WEC-Sim's own stored outputs
+> (see [Validation](#validation)). It is not affiliated with or endorsed by the WEC-Sim team. Please
+> cite WEC-Sim alongside pywecsim — see [Citing](#citing).
 
 ## Why
 
