@@ -23,6 +23,13 @@ import numpy as np
 
 from .rotations import axis_angle_to_rotmat, quat_derivative_space, quat_to_rotmat, skew
 
+
+def _cross(a, b):
+    """3-vector cross product without np.cross's per-call overhead (hot path)."""
+    a0, a1, a2 = a[0], a[1], a[2]
+    b0, b1, b2 = b[0], b[1], b[2]
+    return np.array([a1 * b2 - a2 * b1, a2 * b0 - a0 * b2, a0 * b1 - a1 * b0])
+
 # --------------------------------------------------------------------------------------------
 # Joint type library (WEC-Sim constraint / PTO blocks)
 # --------------------------------------------------------------------------------------------
@@ -270,8 +277,8 @@ class MultibodySystem:
             o = p_att + disp
             # joint origin kinematics
             ro = o - rP
-            v_o = vP + np.cross(wP, ro) + ld
-            a_o = aP + np.cross(alP, ro) + np.cross(wP, np.cross(wP, ro)) + 2 * np.cross(wP, ld)
+            v_o = vP + _cross(wP, ro) + ld
+            a_o = aP + _cross(alP, ro) + _cross(wP, _cross(wP, ro)) + 2 * _cross(wP, ld)
             # rotation
             if jt.rot_kind == "R":
                 Rrel = np.eye(3)
@@ -286,7 +293,7 @@ class MultibodySystem:
                     rot_axes_w.append(u_ax)
                     qd_k = uj[nl + k]
                     # axis rotates with the frame it's fixed in (angular velocity w_acc)
-                    al_rel += np.cross(w_acc, u_ax) * qd_k
+                    al_rel += _cross(w_acc, u_ax) * qd_k
                     w_acc = w_acc + u_ax * qd_k
                     Rk = axis_angle_to_rotmat(ax, qj[nl + k])
                     Racc = Racc @ Rk
@@ -301,7 +308,7 @@ class MultibodySystem:
                 rot_axes_w = [Rp_j[:, k] for k in range(3)]
                 w_rel = Rp_j @ uj[nl:nl + 3]
                 wC = wP + w_rel
-                alC = alP + np.cross(wP, w_rel)
+                alC = alP + _cross(wP, w_rel)
             else:
                 Rc_j = Rp_j
                 rot_axes_w = []
@@ -312,9 +319,9 @@ class MultibodySystem:
             r[c] = o + Rc_j @ self._off_r[c]
             rc = r[c] - o
             w[c] = wC
-            v[c] = v_o + np.cross(wC, rc)
+            v[c] = v_o + _cross(wC, rc)
             al[c] = alC
-            a[c] = a_o + np.cross(alC, rc) + np.cross(wC, np.cross(wC, rc))
+            a[c] = a_o + _cross(alC, rc) + _cross(wC, _cross(wC, rc))
             jo[j] = o
             jR[j] = Rc_j
             axes_world[j] = (d_world, rot_axes_w, o)
@@ -332,7 +339,7 @@ class MultibodySystem:
                     col += 1
                 for uax in rot_axes_w:
                     for b in desc:
-                        J[6 * b:6 * b + 3, col] = np.cross(uax, r[b] - o)
+                        J[6 * b:6 * b + 3, col] = _cross(uax, r[b] - o)
                         J[6 * b + 3:6 * b + 6, col] = uax
                     col += 1
         bias = np.empty(6 * N)
@@ -355,7 +362,7 @@ class MultibodySystem:
         g = np.zeros(6 * self.N)
         for i in range(self.N):
             I = Mb[6 * i + 3:6 * i + 6, 6 * i + 3:6 * i + 6]
-            g[6 * i + 3:6 * i + 6] = np.cross(kin.w[i], I @ kin.w[i])
+            g[6 * i + 3:6 * i + 6] = _cross(kin.w[i], I @ kin.w[i])
         return g
 
     def accelerations(self, kin: Kinematics, F_body, Q_gen=None, M_extra=None):
@@ -396,7 +403,7 @@ class MultibodySystem:
             F = np.zeros(3); M = np.zeros(3)
             for b in self.subtree[jt.child]:
                 F += resid[b, :3]
-                M += resid[b, 3:] + np.cross(kin.r[b] - o, resid[b, :3])
+                M += resid[b, 3:] + _cross(kin.r[b] - o, resid[b, :3])
             out[j, :3] = F
             out[j, 3:] = M
         return out
