@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import math
 import os
-from pathlib import Path
 
 import numpy as np
 
@@ -114,7 +113,3 @@ def build_qtfs(qtf_sum: dict[int, np.ndarray], qtf_diff: dict[int, np.ndarray], 
         qtfs[nB - 1] = q
     return qtfs
 
-
-def find_files(directory: str | os.PathLike) -> list[Path]:
-    d = Path(directory)
-    return sorted(p for p in d.iterdir()) if d.is_dir() else []

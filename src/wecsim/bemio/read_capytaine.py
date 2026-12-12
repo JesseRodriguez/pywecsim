@@ -35,7 +35,21 @@ def read_netcdf(filename: str | os.PathLike) -> tuple[dict, dict]:
             for name, var in ds.variables.items():
                 out[name] = (tuple(var.dimensions), np.asarray(var[...]))
         return out, dims
-    import h5py
+    with open(filename, "rb") as fh:
+        magic = fh.read(4)
+    if magic[:3] == b"CDF":  # NetCDF-3 classic / 64-bit offset (Capytaine's default writer)
+        from scipy.io import netcdf_file
+
+        out = {}
+        with netcdf_file(str(filename), "r", mmap=False) as nc:
+            dims = {k: (v if v is not None else 0) for k, v in nc.dimensions.items()}
+            for name, var in nc.variables.items():
+                data = np.array(var.data)
+                if data.dtype.kind in "fiu":
+                    data = data.astype(data.dtype.newbyteorder("="))
+                out[name] = (tuple(var.dimensions), data)
+        return out, dims
+    import h5py  # NetCDF-4 (HDF5) files
 
     out = {}
     dims = {}
