@@ -37,8 +37,8 @@ applications show it for each case.
 | Drag (non-hydro) bodies, `mass = 'equilibrium'`, initial displacement | :material-check: |
 | Constraints: Fixed, Floating (3DOF/6DOF), Translational, Rotational, Spherical (+ Simscape-style aliases) | :material-check: |
 | PTOs: Translational, Rotational, Spherical, Actuation Force/Torque, hard stops, extension, pretension | :material-check: |
-| PTO Actuation **Motion** (prescribed motion input) | :material-alert: block is recognised, but the prescribed-motion input is not implemented: it behaves as a passive PTO |
-| Universal PTO | :material-close: recognised in `.slx` files, but there is no `ptoClass` type for it |
+| PTO Actuation **Motion** (prescribed motion input) | :material-check: set `pto.motion = lambda t: (x, v, a)` (the Simulink input signal is not read from the `.slx`) |
+| Universal PTO | :material-check: |
 | Closed kinematic loops, joint-to-joint chains | :material-check: (Baumgarte-stabilised cut joints; at most one revolute axis per cut joint) |
 | Moorings: matrix, lookup table, nonlinear quasi-static, MoorDyn | :material-check: |
 | Cables | :material-check: |

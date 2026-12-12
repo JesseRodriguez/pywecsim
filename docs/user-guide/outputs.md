@@ -77,6 +77,24 @@ The methods return Matplotlib figures and accept `ax=` to draw into your own axe
 
 ## Saving
 
+As in WEC-Sim, `wecSim()` writes files after the run when the save flags are set. The files go to
+`<simu.caseDir>/<simu.outputDir>` (default `output/` in the current directory), and `<model>` is
+the name of `simu.simMechanicsFile` (`wecsim` if it is not set):
+
+| Flag | Files |
+|---|---|
+| `simu.saveWorkspace = 1` | `<model>_matlabWorkspace.mat` (the `output` struct) |
+| `simu.saveStructure = 1` | `<model>_output.mat` and `<model>_output.h5` |
+| `simu.saveText = 1` | WEC-Sim's ASCII files (`output.writeText`) |
+| `simu.paraview['option'] = 1` | VTK files in `simu.paraview['path']` (see [ParaView](#paraview)) |
+
+!!! note "`saveWorkspace` defaults to 0"
+    WEC-Sim's default is `simu.saveWorkspace = 1`. pywecsim's is `0`, so a run writes nothing
+    unless a flag is set. Files are written only when `wecSim` returns a `responseClass`
+    (the default `response=True`).
+
+You can also save explicitly:
+
 ```python
 output.save_mat("output.mat")                 # MATLAB struct `output` (1×N struct arrays)
 output.save_mat("small.mat", fields=["time", "position"], groups=["bodies"])  # *_org.mat layout
@@ -114,9 +132,9 @@ colour/opacity with `body.viz` and the wave grid resolution with `waves.viz`. Se
 [Paraview_Visualization applications](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Paraview_Visualization).
 
 !!! note
-    `simu.paraview['option'] = 1` makes `wecSim` import the body geometry. The files themselves
-    are written only when you call `write_paraview` (or use `--paraview`). Unlike WEC-Sim,
-    `wecSim()` never writes files on its own.
+    `simu.paraview['option'] = 1` makes `wecSim` import the body geometry and, after the run,
+    call `write_paraview` with `path = simu.paraview['path']` (relative to `simu.caseDir`). Call
+    `write_paraview` yourself to write to another place or for an existing `output`.
 
 ## Raw output
 

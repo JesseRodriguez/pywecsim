@@ -60,9 +60,13 @@
     pywecsim reproduces this. Set `simu.restoreTranslationalAddedMass = True` for the physical
     value. See [Outputs](user-guide/outputs.md#added-mass-force-quirk).
 
-??? question "Nothing was written to `output/` even though `simu.saveText = 1`."
-    `wecSim()` never writes files. Call `output.writeText()`, `output.save_mat(...)` or
-    `output.save_h5(...)`.
+??? question "Nothing was written to `output/` after the run."
+    `wecSim()` writes files only when a save flag is set: `simu.saveWorkspace`,
+    `simu.saveStructure`, `simu.saveText` or `simu.paraview['option'] = 1`. Files go to
+    `<simu.caseDir>/<simu.outputDir>` (ParaView files to `simu.paraview['path']`). Unlike WEC-Sim,
+    `saveWorkspace` defaults to `0`, so by default nothing is written. You can also call
+    `output.writeText()`, `output.save_mat(...)` or `output.save_h5(...)` yourself. See
+    [Outputs](user-guide/outputs.md#saving).
 
 ## Differences from WEC-Sim
 
@@ -71,10 +75,10 @@
 | Model definition | `.slx` block diagram + input file | input file (or Python) + `type`/`base`/`follower` attributes; the `.slx` is only *read* |
 | User blocks | Simulink subsystems | Python [plugins](user-guide/plugins.md) |
 | Multibody | Simscape Multibody | minimal-coordinate engine (`core.multibody`) |
-| Solvers | all Simulink solvers | explicit fixed-step solvers identical; `ode14x`/`ode1be` → `ode4`; variable-step via SciPy |
+| Solvers | all Simulink solvers | explicit fixed-step solvers identical; `ode1be`/`ode14x` implicit (backward Euler + Newton, extrapolation); variable-step via SciPy |
 | Random phases | MATLAB Threefry | MATLAB-identical for `phaseSeed = 1` (≤ 500 draws), else reproducible Threefry-4x64 |
 | Added mass | splitting + transport delay | same by default, or `addedMassMethod = 'implicit'` |
-| Output files | written by `simu.save*` flags | explicit `save_mat`/`save_h5`/`writeText`/`write_paraview` |
+| Output files | written by `simu.save*` flags (`saveWorkspace = 1` by default) | same flags, but `saveWorkspace = 0` by default; or call `save_mat`/`save_h5`/`writeText`/`write_paraview` |
 | Visualisation | Mechanics Explorer, ParaView | Matplotlib, ParaView |
 | BEM | WAMIT (commercial) / NEMOH / Capytaine | Capytaine built in (`wecsim.bem`), all BEMIO readers |
 | Python-only extras | – | `rngMode`, user `waves.phase`, `hydroForceIndexFunction`, `pto.controller`, `cicExtrapolation`, `restoreTranslationalAddedMass` |
@@ -82,18 +86,11 @@
 ## Known limitations
 
 !!! warning "Not implemented or partially implemented"
-    - **PTO Actuation *Motion* blocks** (`Translational/Rotational PTO Actuation Motion`) are
-      recognised but behave as passive PTOs. The prescribed-motion input is not implemented.
-    - **Universal PTO** blocks are recognised in `.slx` files but have no `ptoClass` type.
-    - **Implicit fixed-step solvers** `ode14x`/`ode1be` fall back to `ode4`.
-    - **`dtOut` with `ode45`** is not applied (outputs at every `dt`).
     - **Generalized body modes** are not available with `simu.b2b = 1` or state-space radiation.
     - **Variable hydro** requires constant or convolution radiation (as in WEC-Sim).
     - **Cut (loop-closing) joints** support at most one revolute axis. PTO-Sim diagrams must
       drive a tree joint, not a loop-closing one.
     - **MOST** `YawControlFlag = 1` (prescribed nacelle yaw) is not supported.
-    - **MoorDyn** output files are not read automatically: call `output.loadMoorDyn(...)` after
-      the run (see [Moorings](user-guide/moorings.md#moordyn)).
     - **Transfer-function models** in input files are supported through a minimal `tf`/`ss`
       subset (`wecsim.lti`). Full Control System Toolbox features such as `tfest` are not
       provided; applications that need them ship a least-squares replacement.

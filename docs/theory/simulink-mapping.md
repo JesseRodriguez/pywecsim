@@ -103,6 +103,8 @@ coordinate is 0 at t = 0. Reported wrenches are **base on follower, resolved in 
 | Rotational PTO | \(\tau = -k(\theta + q_{eq,\mathrm{rad}}) - c\,\omega\) in WEC-Sim's pitch sign; `equilibriumPosition` and limits in **degrees** |
 | Spherical PTO | isotropic rotational spring/damper about the axis-angle of the relative rotation |
 | … Actuation Force / Torque | the Simulink input force is added on top (pywecsim: `pto.controller` or a plugin `'joint'` force) |
+| … Actuation Motion | joint position/velocity/acceleration prescribed (pywecsim: `pto.motion`); enforced as extra constraint rows with Baumgarte stabilisation, the required force is logged as `forceActuation` |
+| Universal PTO | revolutes about `x` then `y`; per-axis spring/damper in N·m/deg and N·m/(deg/s) |
 | hard stops | joint limits with stiffness, damping and transition width; pywecsim ramps the coefficients with a smooth step |
 
 Logged PTO signals: `forceInternalMechanics = forceTotal − forceConstraint − forceActuation`,

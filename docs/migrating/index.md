@@ -23,11 +23,11 @@ changes when you move from MATLAB to Python. You can also skip migrating altoget
 | `controller(1).proportional.Kp` | controller subsystem + struct | `wecsim.controls.PassiveController(pto, Kp)` or `from_wecsim_controller(...)` |
 | Outputs | `output.bodies(1).position(:,3)` | `output.bodies[0].position[:, 2]` |
 | Plotting | `output.plotResponse(1,3)` | `output.plotResponse(1, 3)` (methods keep 1-based body/DOF numbers) |
-| Saving | `simu.saveStructure = 1` etc. | `output.save_mat(...)`, `output.save_h5(...)`, `output.writeText()` |
+| Saving | `simu.saveStructure = 1` etc. | the same flags (`saveWorkspace` defaults to `0`), or `output.save_mat(...)`, `output.save_h5(...)`, `output.writeText()` |
 | MCR | `wecSimMCR`, `wecSimPCT` | `wecsim.mcr.wecSimMCR(...)`, `wecSimPCT(...)`, `pywecsim mcr` |
 | BEMIO | `readWAMIT`, `radiationIRF`, `writeBEMIOH5` ... | `wecsim.bemio.read_wamit`, ... (camelCase aliases too) |
 | WAMIT | WAMIT | `wecsim.bem` (Capytaine), `pywecsim bem case.yaml` |
-| ParaView | `simu.paraview.option = 1` | `wecsim.io.paraview.write_paraview(output, simu, body, waves)` |
+| ParaView | `simu.paraview.option = 1` | the same, or `wecsim.io.paraview.write_paraview(output, simu, body, waves)` |
 
 ## Side by side: the RM3 input file
 
@@ -122,7 +122,8 @@ flowchart TB
 1. **Library blocks** become the `type` string. Use the Simulink block name: `'Fixed'`,
    `'Floating (3DOF)'`, `'Floating (6DOF)'`, `'Translational'`, `'Rotational'`, `'Spherical'`,
    `'Translational PTO'`, `'Rotational PTO'`, `'Translational PTO Actuation Force'`, ... See
-   [Constraints & PTOs](../user-guide/constraints-ptos.md).
+   [Constraints & PTOs](../user-guide/constraints-ptos.md). The motion signal wired into an
+   *Actuation Motion* block becomes `pto.motion = lambda t: (x, v, a)`.
 2. **Connections** become `base`/`follower`. WEC-Sim's port semantics are kept: forces and
    relative motions are follower relative to base, in the base frame. Note that WEC-Sim's
    *Translational PTO* block has F on the left and B on the right.
@@ -139,9 +140,9 @@ Only 3 needs porting.
 |---|---|
 | Indexing | Python lists and arrays are 0-based. Fields that mirror MATLAB values (`dofStart`, body numbers in `base`/`follower`, `plotResponse(bodyNum, comp)`, `imcr`) keep WEC-Sim's 1-based values |
 | Struct-like properties | most are Python dicts (`body.morisonElement["cd"]`, `pto.hardStops["upperLimitSpecify"]`); `waveClass` uses `MStruct` (dict + attribute access) |
-| File output | `wecSim()` never writes files on its own (`simu.saveText` etc. are ignored); call the save methods |
+| File output | `simu.saveWorkspace` defaults to `0` (WEC-Sim: `1`), so `wecSim()` writes nothing unless `saveWorkspace`, `saveStructure`, `saveText` or `paraview['option']` is set (see [Outputs](../user-guide/outputs.md#saving)) |
 | Random phases | identical to MATLAB for `phaseSeed = 1` with ≤ 500 frequency × direction draws, otherwise reproducible but different (see [Waves](../user-guide/waves.md#random-phases)) |
-| Implicit solvers | `ode14x`/`ode1be` fall back to `ode4`; variable-step solvers map onto scipy (see [Simulation](../user-guide/simulation.md#solver)) |
+| Solvers | `ode1be`/`ode14x` are implemented (backward Euler with Newton; extrapolated backward Euler), but not bit-identical to Simulink; variable-step solvers map onto scipy (see [Simulation](../user-guide/simulation.md#solver)) |
 | Visualisation | no Simscape Mechanics Explorer; use Matplotlib plots or ParaView files |
 
 Continue with [Running unmodified cases](running-cases.md) and

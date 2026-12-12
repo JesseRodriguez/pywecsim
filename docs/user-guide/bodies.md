@@ -271,10 +271,18 @@ restoring force from t = 0 (that is how the *Free_Decay* application works). Con
 attached to a displaced body usually need the same `initial["displacement"]` (WEC-Sim's
 `setInitDisp`).
 
-!!! warning "Unverified"
-    `constraintClass`, `ptoClass` and `mooringClass` have `setInitDisp(relCoord, axisAngleList,
-    addLinDisp)`, but `bodyClass` in pywecsim does **not** implement `setInitDisp`; set
-    `body.initial["displacement"]`, `["axis"]` and `["angle"]` directly.
+For a rotation about a point other than the CG, use `setInitDisp(relCoord, axisAngleList,
+addLinDisp)` as in WEC-Sim's `bodyClass.m`. `relCoord` is the CG relative to the rotation point,
+and the rows of `axisAngleList` are `[ax, ay, az, angle]` (angle in radians), applied in order.
+It sets `initial["displacement"] = R·relCoord − relCoord + addLinDisp` and the net
+`initial["axis"]`/`initial["angle"]` of `R`:
+
+```python
+# pitch the body 10 deg about a hinge 2 m below the CG
+body[0].setInitDisp([0, 0, 2.0], [[0, 1, 0, np.deg2rad(10)]], [0, 0, 0])
+```
+
+`constraintClass`, `ptoClass` and `mooringClass` have the same method.
 
 ## Flexible bodies (generalized body modes)
 

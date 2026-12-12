@@ -69,27 +69,47 @@ resolved in the base frame. The follower must be a body (or joint frame), never 
 | `'Spherical'` | constraint | three rotations | 4–6 |
 | `'Translational PTO'` | PTO | translation along `orientation.z` | 3 |
 | `'Translational PTO Actuation Force'` | PTO | same, + actuation force input | 3 |
-| `'Translational PTO Actuation Motion'` | PTO | see warning below | 3 |
+| `'Translational PTO Actuation Motion'` | PTO | same, motion prescribed by `pto.motion` | 3 |
 | `'Rotational PTO'` | PTO | rotation about `orientation.y` | 5 |
 | `'Rotational PTO Actuation Torque'` | PTO | same, + actuation torque input | 5 |
-| `'Rotational PTO Actuation Motion'` | PTO | see warning below | 5 |
+| `'Rotational PTO Actuation Motion'` | PTO | same, motion prescribed by `pto.motion` | 5 |
 | `'Spherical PTO'` | PTO | three rotations, isotropic spring/damper | 4–6 |
+| `'Universal PTO'` | PTO | rotations about `orientation.x` then `orientation.y`, spring/damper per axis | 4–5 |
 
 The short aliases `'floating3dof'`, `'floating6dof'`, `'translational'`, `'rotational'`,
-`'spherical'` are accepted as well. Each type maps to a chain of joint primitives in
-`wecsim.core.multibody.JOINT_LIBRARY` (prismatic `P`, revolute `R`, spherical `S`); the library also
-contains `cylindrical`, `universal`, `planar` and `gimbal` primitives used internally, which are not
-selectable as constraint/PTO types.
+`'spherical'` are accepted as well (`'universal'` for PTOs). Each type maps to a chain of joint
+primitives in `wecsim.core.multibody.JOINT_LIBRARY` (prismatic `P`, revolute `R`, spherical `S`;
+the Universal PTO is `Rx`, `Ry`); the library also contains `cylindrical`, `planar` and `gimbal`
+primitives used internally, which are not selectable as constraint/PTO types.
 
-!!! warning "Actuation Motion blocks: no prescribed motion"
-    `'Translational PTO Actuation Motion'` and `'Rotational PTO Actuation Motion'` are accepted (and
-    recognised in `.slx` files), but the solver treats them as ordinary passive PTO joints
-    (spring/damper from `stiffness`/`damping`, optional `controller`). **The prescribed position /
-    velocity / acceleration input of WEC-Sim's motion-actuation blocks is not implemented.**
+### Actuation Motion PTOs
 
-!!! warning "Universal PTO not supported"
-    The `.slx` reader recognises WEC-Sim's *Universal PTO* block, but `ptoClass` has no matching
-    type, so such a model stops with "Unknown pto block type".
+`'Translational PTO Actuation Motion'` and `'Rotational PTO Actuation Motion'` impose the joint
+motion. Give the trajectory as `pto.motion`, a function of time returning position, velocity and
+acceleration:
+
+```python
+w = 0.8
+pto = [ptoClass("PTO1", "Translational PTO Actuation Motion", "world", 1)]
+pto[0].motion = lambda t: (0.5 * np.sin(w * t), 0.5 * w * np.cos(w * t), -0.5 * w**2 * np.sin(w * t))
+```
+
+The values are the Simscape joint coordinate, i.e. what WEC-Sim feeds into the Simulink block:
+metres for translational PTOs, and for rotational PTOs the angle (rad) about −Y, which is
+**minus** WEC-Sim pitch. The motion is enforced as extra constraint rows in the KKT solve, with
+Baumgarte stabilisation (gains `1/(2·dt)`), and the initial state starts on the trajectory at
+`simu.startTime`. The force or torque needed to follow it is logged in
+`output.ptos[i].forceActuation`. A spring/damper from `stiffness`/`damping` still acts and is
+logged in `forceInternalMechanics`. If `pto.motion` is not set, `wecSim` raises a `ValueError`.
+The `.slx` reader recognises the block, but not the signal wired into it, so a MATLAB case needs
+`pto.motion` set in Python.
+
+### Universal PTO
+
+`'Universal PTO'` is two revolutes, about `orientation.x` and then `orientation.y`. As in WEC-Sim,
+`stiffness` is in **N·m/deg** and `damping` in **N·m/(deg/s)**, either a scalar or one value per
+axis: `F = −k·q[deg] − c·q̇[deg/s]` (no `equilibriumPosition`). The two angles are logged in
+DOFs 4–5 (`position[:, 3]`, `position[:, 4]`).
 
 ## Common properties (constraints and PTOs)
 
@@ -117,6 +137,7 @@ relCoord + addLinDisp` (rows of `axisAngleList` are `[ax, ay, az, angle]`, appli
 | `equilibriumPosition` | `0.0` | m (translational) / **deg** (rotational) | Spring centre |
 | `pretension` | `0.0` | N | If `equilibriumPosition == 0`: `equilibriumPosition = −pretension/stiffness` |
 | `controller` | `None` | callable | pywecsim-only: `f(t, q, qd) -> force` added as actuation |
+| `motion` | `None` | callable | *Actuation Motion* PTOs: `f(t) -> (x, v, a)` of the joint coordinate (required) |
 
 Internal mechanics of a translational PTO: `F = −k (q − q_eq) − c q̇`, acting on the follower along
 `+orientation.z`. A spherical PTO applies `−k·axis·angle − c·ω`. The power

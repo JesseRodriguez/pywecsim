@@ -124,8 +124,7 @@ Requires the `moordyn` Python package: `pip install "pywecsim[mooring]"`.
     m.moorDyn = 1
     m.moorDynLines = 6
     m.moorDynInputFile = "mooring/lines.txt"
-    output = wecSim(simu, waves, body, constraint, pto, [m])
-    output.loadMoorDyn(6, m.moorDynInputFile)     # reads <root>.out and <root>_Line<n>.out
+    output = wecSim(simu, waves, body, constraint, pto, [m])   # also reads the MoorDyn line files
     output.moorDyn[0].Lines   # dict of columns; output.moorDyn[0].Line1 ...
     ```
 
@@ -136,7 +135,8 @@ Coupling semantics (as `MoorDynCaller` in WEC-Sim):
   the initial pose with zero velocity.
 * MoorDyn is stepped once per `simu.dt` (the triggered subsystem of the library) from the
   end-of-interval kinematics; the force is held between calls and is zero on the first step.
-* MoorDyn writes its `.out` files next to the input file; read them with
+* MoorDyn writes its `.out` files next to the input file. After the run `wecSim` reads them into
+  `output.moorDyn` (as `postProcessWecSim` does). To read them again, call
   `output.loadMoorDyn(linesNum, inputFile, iMoor=1, previousLineCount=0)` or
   `wecsim.mooring.read_moordyn_output(input_file, nLines, lineOffset)`.
 
