@@ -105,7 +105,8 @@ class MoorDynCoupler:
             raise RuntimeError(f"MoorDyn Init failed (error {err})")
         if self.zero_initial_force:
             self.F = np.zeros(self.n)  # triggered-subsystem output initial value
-        else:
+        else:  # non-WEC-Sim option: MoorDyn's post-Init coupled forces (dt=0 query; may be
+            # stale after the stationary IC solver — prefer ICgenDynamic=1 with this option)
             self.F = np.asarray(md.Step(self.instance, list(x), [0.0] * self.n, t0, 0.0), float)
         self.t_last = t0
         self.next_trigger = t0 + self.dt

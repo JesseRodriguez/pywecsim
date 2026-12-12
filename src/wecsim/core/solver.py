@@ -12,6 +12,24 @@ Sign convention of logged hydro forces (as WEC-Sim): ``forceExcitation`` is appl
     F_total = F_exc - F_rad - F_am - F_rest - F_mv - F_ld
 
 Plugins (``model.plugins``) can contribute to any of these categories, see :class:`ForcePlugin`.
+
+Plugin interface (summary)
+--------------------------
+* ``setup(model)`` once; ``major_update(model, ctx)`` at every major step before the outputs
+  (discrete states, sample-and-hold); ``forces(model, ctx)`` at every evaluation (major output
+  and RK stages); ``outputs(model, ctx) -> dict`` at logged major steps (keys ``body<i>_<name>``
+  become ``output.bodies(i).<name>``).
+* ``forces`` yields ``(body_index, category, F6)`` with category in ``CATS`` (hydro bus, logged)
+  or ``'ext'`` (applied at the CG, not in forceTotal), or ``(joint_ref, 'joint', f_gen)`` to add a
+  generalized force on a PTO/constraint joint (``joint_ref`` = 0-based joint index in
+  ``model.joint_owner`` or the pto/constraint object). Joint forces are treated like
+  ``pto.controller`` actuation: added to the joint's generalized forces and logged in
+  ``forceActuation``.
+* Continuous states: a plugin may set ``n_states > 0`` and implement
+  ``initial_states(model) -> (n_states,)`` and ``state_derivative(model, ctx, xs) -> (n_states,)``.
+  The solver allocates ``plugin.state_slice`` in the global state vector and integrates them with
+  the multibody states; current values are available as ``ctx.plugin_states(plugin)`` (also
+  ``ctx.extra['states'][plugin]``).
 """
 from __future__ import annotations
 
@@ -19,12 +37,20 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .hydro import ConvolutionRadiation, Excitation, StateSpaceRadiation, ramp
+from .hydro import ConvolutionRadiation, ConvolutionSurface, Excitation, StateSpaceRadiation, ramp
 from .integrators import FIXED_STEP, integrate_fixed, integrate_variable
-from .multibody import Joint, MultibodySystem, RigidBody, joint_primitives
+from .multibody import Joint, MultibodySystem, RigidBody, _cross, joint_primitives
 from .rotations import axis_angle_to_rotmat, quat_to_rotmat, rotmat_to_axis_angle, rotmat_xyz_to_euler
 
 CATS = ("exc", "rad", "am", "rest", "mv", "ld")
+
+
+def _eul_xyz_rotmat(phi, theta, psi):
+    """eulXYZ2RotMat.m: Rx(phi) Ry(theta) Rz(psi)."""
+    ca, sa, cb, sb, cc, sc = np.cos(phi), np.sin(phi), np.cos(theta), np.sin(theta), np.cos(psi), np.sin(psi)
+    return np.array([[cb * cc, -cb * sc, sb],
+                     [ca * sc + sa * sb * cc, ca * cc - sa * sb * sc, -sa * cb],
+                     [sa * sc - ca * sb * cc, sa * cc + ca * sb * sc, ca * cb]])
 
 
 def _resolve_body(ref, bodies):
@@ -79,6 +105,11 @@ class Context:
     x: np.ndarray             # full state
     extra: dict = field(default_factory=dict)
 
+    def plugin_states(self, plugin):
+        """Current continuous states of ``plugin`` (empty array if it has none)."""
+        sl = getattr(plugin, "state_slice", None)
+        return self.x[sl] if sl is not None else np.zeros(0)
+
 
 class ForcePlugin:
     """Base class for additional force models (Morison, nonlinear hydro, QTF, cables, ...)."""
@@ -97,6 +128,15 @@ class ForcePlugin:
     def outputs(self, model, ctx: Context) -> dict:
         return {}
 
+    #: number of continuous states owned by the plugin (allocated by the solver)
+    n_states = 0
+
+    def initial_states(self, model):
+        return np.zeros(self.n_states)
+
+    def state_derivative(self, model, ctx: Context, xs):
+        return np.zeros(self.n_states)
+
 
 class BodyModel:
     """Per-body hydro data prepared from bodyClass.hydroForce."""
@@ -111,6 +151,12 @@ class BodyModel:
         iH = body.variableHydro["hydroForceIndexInitial"]
         hf = body._hf(iH) if body.hydroForce else None
         self.hf = hf
+        # passive yaw (spec 2.9): kinematic/force yaw transforms around the linear hydro blocks
+        self.yaw = self.hydro and int(body.yaw.get("option", 0)) == 1
+        # full directional spectrum: excitation provided by core.advanced.FullDirExcitationPlugin
+        self.fulldir = self.hydro and waves_list[0].type == "spectrumImportFullDir"
+        # nonlinear hydro (spec 2.4): linear restoring replaced by the STL-based plugin force
+        self.nonlinear = int(body.nonlinearHydro or 0)
         if self.hydro:
             self.exc = Excitation(body, waves_list, simu, iH)
             self.Khs = np.asarray(hf.linearHydroRestCoef, float)[:6, :6]
@@ -120,13 +166,24 @@ class BodyModel:
             self.fDamping = np.asarray(hf.fDamping, float)
             self.fAddedMass = np.asarray(hf.fAddedMass, float)   # original (unadjusted)
             self.cic = self.ss = None
+            # flexible bodies (dof > 6, generalized body modes): the solver handles the rigid
+            # 6x6 block; GBM rows/columns are added by core.advanced.GBMPlugin
+            self.flex = int(body.dof) > 6
+            irkb = np.asarray(hf.irkb, float) if hasattr(hf, "irkb") else None
+            if self.flex and irkb is not None:
+                if irkb.shape[2] != body.dof:
+                    raise NotImplementedError("generalized body modes with simu.b2b are not supported")
+                irkb = irkb[:, :6, :6]
             if rad_mode == "convolution":
-                self.cic = ConvolutionRadiation(hf.irkb, simu.cicTime, hf.irkb.shape[2])
+                self.cic = ConvolutionRadiation(irkb, simu.cicTime, irkb.shape[2],
+                                                getattr(simu, "cicExtrapolation", "pchip"))
             elif rad_mode == "statespace":
+                if self.flex:
+                    raise NotImplementedError("generalized body modes with state-space radiation are not supported")
                 ss = hf.ssRadf
                 self.ss = StateSpaceRadiation(ss.A, ss.B, ss.C, ss.D)
             elif rad_mode == "fir":
-                self.irkb = np.asarray(hf.irkb, float)
+                self.irkb = irkb
         else:
             self.exc = None
             self.Khs = np.zeros((6, 6))
@@ -144,18 +201,63 @@ class BodyModel:
             self.quadDrag = d[:6, :6] if np.any(d) else np.diag(0.5 * rho * np.asarray(qd["cd"], float)
                                                                 * np.asarray(qd["area"], float))[:6, :6]
             self.linDamp = np.asarray(body.linearDamping, float)[:6, :6]
-        B = rho * g * self.volume
-        self.netBuoy = np.zeros(6)
-        self.netBuoy[2] = self.mass * g - B
-        self.netBuoy[3:] = np.cross([0.0, 0.0, B], self.cb - self.cg_bem)
+        self.netBuoy = self._net_buoy(self.mass, self.volume, self.cb, self.cg_bem, rho, g)
+        # ------------------------------------------------ variable hydrodynamics (spec 2.10)
+        vh = body.variableHydro
+        self.vh = self.hydro and int(vh.get("option", 0)) == 1
+        if self.vh:
+            if rad_mode in ("statespace", "fir"):
+                raise NotImplementedError("variable hydro is only available with constant or convolution radiation")
+            self.iH = self.iH_major = int(iH)
+            #: pywecsim: user function f(t, disp6, vel6, previousIndex) -> 1-based hydroForceIndex
+            #: (replaces the user's Simulink logic feeding Goto ``body<i>_hydroForceIndex``)
+            self.index_fn = vh.get("hydroForceIndexFunction")
+            self.sets = []
+            for k in range(1, len(body.hydroData) + 1):
+                h = body._hf(k)
+                cbk = np.asarray(h.centerBuoyancy, float).ravel()
+                cgk = np.asarray(h.centerGravity, float).ravel()
+                mk = float(getattr(h, "mass", self.mass))
+                self.sets.append(dict(
+                    exc=Excitation(body, waves_list, simu, k), Khs=np.asarray(h.linearHydroRestCoef, float)[:6, :6],
+                    cg_bem=cgk, netBuoy=self._net_buoy(mk, float(h.volume), cbk, cgk, rho, g),
+                    quadDrag=np.asarray(h.quadDrag, float)[:6, :6], linDamp=np.asarray(h.linearDamping, float)[:6, :6],
+                    fDamping=np.asarray(h.fDamping, float), fAddedMass=np.asarray(h.fAddedMass, float),
+                    irkb=np.asarray(h.irkb, float) if rad_mode == "convolution" else None))
+            if rad_mode == "convolution":
+                self.cic = ConvolutionSurface([st["irkb"] for st in self.sets], simu.cicTime,
+                                              self.sets[0]["irkb"].shape[2], self.iH,
+                                              getattr(simu, "cicExtrapolation", "pchip"))
+
+    @staticmethod
+    def _net_buoy(mass, volume, cb, cg, rho, g):
+        B = rho * g * volume
+        nb = np.zeros(6)
+        nb[2] = mass * g - B
+        nb[3:] = np.cross([0.0, 0.0, B], cb - cg)
+        return nb
+
+    def select(self, k):
+        """Multiport switch on hydroForce.hf<k> (variable hydro)."""
+        st = self.sets[k - 1]
+        self.iH = k
+        self.exc, self.Khs, self.cg_bem, self.netBuoy = st["exc"], st["Khs"], st["cg_bem"], st["netBuoy"]
+        self.quadDrag, self.linDamp = st["quadDrag"], st["linDamp"]
+
+    def current_index(self, t, disp_i, vel_i):
+        if self.index_fn is None:
+            return self.iH_major
+        k = int(self.index_fn(t, disp_i.copy(), vel_i.copy(), self.iH_major))
+        return min(max(k, 1), len(self.sets))
 
 
 class WecSimModel:
     """Assembled time-domain model."""
 
     def __init__(self, simu, waves_list, bodies, constraints=None, ptos=None, moorings=None,
-                 plugins=None):
+                 plugins=None, cables=None):
         self.simu = simu
+        self.cables = list(cables or [])
         self.waves_list = waves_list if isinstance(waves_list, (list, tuple)) else [waves_list]
         self.bodies = bodies
         self.constraints = list(constraints or [])
@@ -217,6 +319,29 @@ class WecSimModel:
             sim_mass.append(m)
             sim_inertia.append(I)
         self.Aadj = Aadj  # residual applied on delayed acceleration (wecsim mode)
+        # variable hydro: per hydroForce set row blocks [B ; A_adj] (Simscape mass stays at the
+        # initial set's adjusted mass, but each set's fAddedMass is reduced by its *own* lump)
+        for k, i in enumerate(self.hydro_idx):
+            m = self.bm[i]
+            if not getattr(m, "vh", False):
+                continue
+            m.rows = []
+            for st in m.sets:
+                A, B = st["fAddedMass"][:6], st["fDamping"][:6]
+                Arow = np.zeros((6, 6 * nh)); Brow = np.zeros((6, 6 * nh))
+                if self.b2b and A.shape[1] == 6 * nh:
+                    Arow[:], Brow[:] = A, B
+                else:
+                    Arow[:, 6 * k:6 * k + 6] = A[:, :6]; Brow[:, 6 * k:6 * k + 6] = B[:, :6]
+                if self.am_mode == "wecsim":
+                    blk = Arow[:, 6 * k:6 * k + 6]
+                    adj = bodies[i].adjMassFactor * (blk[0, 0] + blk[1, 1] + blk[2, 2])
+                    rot = np.zeros((3, 3)); rot[np.diag_indices(3)] = np.diag(blk)[3:]
+                    for (r, c) in ((0, 1), (0, 2), (1, 2)):
+                        rot[r, c] = rot[c, r] = blk[3 + r, 3 + c]
+                    blk[0, 0] -= adj; blk[1, 1] -= adj; blk[2, 2] -= adj
+                    blk[3:, 3:] -= rot
+                m.rows.append((Brow, Arow))
 
         # ------------------------------------------------------------------ multibody system
         rbs = []
@@ -224,6 +349,30 @@ class WecSimModel:
             cg = np.asarray(b.centerGravity, float).ravel() + np.asarray(b.initial["displacement"], float)
             R0 = axis_angle_to_rotmat(b.initial.get("axis", [0, 1, 0]), float(b.initial.get("angle", 0.0)))
             rbs.append(RigidBody(b.name or f"body{i+1}", sim_mass[i], sim_inertia[i], cg, R0))
+        # cables (spec 5.3): two drag bodies per cable, appended after the WEC-Sim bodies
+        self.cable_bodies = []
+        for kc, cb in enumerate(self.cables):
+            cb.preprocess(simu.rho, kc + 1)
+            R0 = axis_angle_to_rotmat(cb.initial.get("axis", [0, 1, 0]), float(cb.initial.get("angle", 0.0)))
+            ids = []
+            for side in ("base", "follower"):
+                cg = np.asarray(cb.__dict__[side]["centerGravity"], float) + np.asarray(cb.initial["displacement"], float)
+                ids.append(len(rbs))
+                rbs.append(RigidBody(f"{cb.name}_{side}DragBody", float(cb.mass), cb.inertia_matrix(), cg, R0))
+            self.cable_bodies.append(tuple(ids))
+        self.nmb = len(rbs)
+
+        def resolve(ref, conn, role):
+            for kc, cb in enumerate(self.cables):
+                if ref is cb or (isinstance(ref, str) and ref == f"cable({kc + 1})"):
+                    if conn is cb.base.get("object"):
+                        return self.cable_bodies[kc][0]
+                    if conn is cb.follower.get("object"):
+                        return self.cable_bodies[kc][1]
+                    # connection's F port -> cable B port (base drag body) and vice versa
+                    return self.cable_bodies[kc][0] if role == "follower" else self.cable_bodies[kc][1]
+            return _resolve_body(ref, bodies)
+
         joints = []
         self.joint_owner = []
         for kind, objs in (("constraint", self.constraints), ("pto", self.ptos)):
@@ -231,8 +380,8 @@ class WecSimModel:
                 o.setOrientation()
                 if kind == "pto" and hasattr(o, "setPretension"):
                     o.setPretension()
-                parent = _resolve_body(o.base, bodies)
-                child = _resolve_body(o.follower, bodies)
+                parent = resolve(o.base, o, "base")
+                child = resolve(o.follower, o, "follower")
                 if child < 0:
                     raise ValueError(f"{kind} {o.name}: follower must be a body")
                 loc = np.asarray(o.location, float) + np.asarray(o.initial["displacement"], float)
@@ -240,6 +389,12 @@ class WecSimModel:
                            joint_primitives(o.jointType()))
                 joints.append(jt)
                 self.joint_owner.append((kind, o))
+        for kc, cb in enumerate(self.cables):
+            ib, iff = self.cable_bodies[kc]
+            loc = np.asarray(cb.location, float) + np.asarray(cb.initial["displacement"], float)
+            joints.append(Joint(cb.name, ib, iff, loc, cb.orientation["rotationMatrix"],
+                                joint_primitives("translational")))
+            self.joint_owner.append(("cable", cb))
         self.mbs = MultibodySystem(rbs, joints)
         self.joint_kind = [o.jointType() for _, o in self.joint_owner]
 
@@ -250,6 +405,10 @@ class WecSimModel:
             for i in self.hydro_idx:
                 self.ss_slices[i] = slice(n, n + self.bm[i].ss.n)
                 n += self.bm[i].ss.n
+        for p in self.plugins:
+            ns = int(getattr(p, "n_states", 0) or 0)
+            p.state_slice = slice(n, n + ns) if ns > 0 else None
+            n += ns
         self.nx = n
         self.tdelay = 1e-7
         self._acc_buf = []
@@ -286,7 +445,18 @@ class WecSimModel:
         x = np.zeros(self.nx)
         x[:self.mbs.nq] = q
         x[self.mbs.nq:self.mbs.nq + self.mbs.nu] = u
+        for p in self.plugins:
+            if getattr(p, "state_slice", None) is not None:
+                x[p.state_slice] = np.asarray(p.initial_states(self), float)
         return x
+
+    def _joint_index(self, ref):
+        if isinstance(ref, (int, np.integer)):
+            return int(ref)
+        for j, (_, o) in enumerate(self.joint_owner):
+            if o is ref:
+                return j
+        raise ValueError(f"plugin joint force: unknown joint {ref!r}")
 
     def _split(self, x):
         nq, nu = self.mbs.nq, self.mbs.nu
@@ -301,6 +471,42 @@ class WecSimModel:
             vel[i, :3] = kin.v[i]
             vel[i, 3:] = kin.w[i]
         return disp, vel
+
+    # --------------------------------------------------------------------- passive yaw
+    @staticmethod
+    def yaw_rot(psi):
+        """Rz(psi) used by kinYawTransform*/fYawTransforms.m."""
+        c, s_ = np.cos(psi), np.sin(psi)
+        return np.array([[c, -s_, 0.0], [s_, c, 0.0], [0.0, 0.0, 1.0]])
+
+    def yaw_local(self, i, disp, vec_stack):
+        """kinYawTransformNoB2B/B2B: rotate every 6-block of ``vec_stack`` by Rz(psi_i)^T."""
+        if not self.bm[i].yaw:
+            return vec_stack
+        Rt = self.yaw_rot(disp[i, 5]).T
+        v = vec_stack.reshape(-1, 3) @ Rt.T
+        return v.ravel()
+
+    def yaw_disp_local(self, i, disp):
+        """dispLoc of kinYawTransform*: [Rz^T x ; rotMatXYZ2Eul(Rz^T eulXYZ2RotMat(phi,theta,psi))]."""
+        d = disp[i].copy()
+        if not self.bm[i].yaw:
+            return d
+        Rt = self.yaw_rot(d[5]).T
+        out = np.empty(6)
+        out[:3] = Rt @ d[:3]
+        Rl = Rt @ _eul_xyz_rotmat(d[3], d[4], d[5])
+        out[3] = np.arctan2(-Rl[1, 2], Rl[2, 2])
+        out[4] = np.arcsin(np.clip(Rl[0, 2], -1.0, 1.0))
+        out[5] = np.arctan2(-Rl[0, 1], Rl[0, 0])
+        return out
+
+    def yaw_global(self, i, disp, F6):
+        """fYawTransforms.m: F_global = blkdiag(Rz, Rz) F_local (identity when yaw is off)."""
+        if not self.bm[i].yaw:
+            return F6
+        R = self.yaw_rot(disp[i, 5])
+        return np.concatenate([R @ F6[:3], R @ F6[3:6]])
 
     # --------------------------------------------------------------------- delay buffer
     def delayed_acc(self, t):
@@ -318,8 +524,10 @@ class WecSimModel:
         return a1 + (a2 - a1) * (td - t1) / (t2 - t1)
 
     # --------------------------------------------------------------------- PTO force laws
-    def joint_forces(self, t, q, u):
-        """Generalized forces from PTO internal mechanics, actuation and hard stops."""
+    def joint_forces(self, t, q, u, extra=None):
+        """Generalized forces from PTO internal mechanics, actuation and hard stops.
+
+        ``extra``: {joint_index: f_gen} plugin actuation added to (and logged as) actuation."""
         Q = np.zeros(self.mbs.nu)
         info = []
         for j, (kind, o) in enumerate(self.joint_owner):
@@ -329,7 +537,10 @@ class WecSimModel:
             internal = np.zeros(jt.nu)
             act = np.zeros(jt.nu)
             hs = np.zeros(jt.nu)
-            if jk in ("translational", "prismatic"):
+            if kind == "cable":
+                from ..objects.cable import calc_cable_tension
+                act[0] = calc_cable_tension(o.stiffness, o.damping, o.cableLength, o.initialLength, qj[0], uj[0])
+            elif jk in ("translational", "prismatic"):
                 if kind == "pto":
                     internal[0] = -o.stiffness * (qj[0] - o.equilibriumPosition) - o.damping * uj[0]
                 hs[0] = _hardstop_force(o.hardStops, qj[0], uj[0])
@@ -347,6 +558,9 @@ class WecSimModel:
             if kind == "pto" and getattr(o, "controller", None) is not None:
                 fa = np.atleast_1d(np.asarray(o.controller(t, qj.copy(), uj.copy()), float))
                 act[:fa.size] = fa
+            if extra and j in extra:
+                fe = np.atleast_1d(np.asarray(extra[j], float))
+                act[:fe.size] += fe
             Q[jt.u_slice] += internal + act + hs
             info.append((internal + hs, act))
         return Q, info
@@ -359,33 +573,64 @@ class WecSimModel:
         nb = self.nb
         acc_del = self.delayed_acc(t) if self.am_mode == "wecsim" else np.zeros((nb, 6))
         ctx = Context(t, major, kin, disp, vel, acc_del, x)
+        ctx.extra["states"] = {p: x[p.state_slice] for p in self.plugins
+                               if getattr(p, "state_slice", None) is not None}
         comp = {c: np.zeros((nb, 6)) for c in CATS}
+        jextra = {}
         F_ext = np.zeros((nb, 6))            # forces not part of the hydro total (mooring, cables...)
         xdot = np.zeros_like(x)
+        for i in self.hydro_idx:
+            m = self.bm[i]
+            if m.vh:
+                m.select(m.current_index(t, disp[i], vel[i]))
+                if major:
+                    m.iH_major = m.iH
         vstack = vel[self.hydro_idx].ravel()
         astack = acc_del[self.hydro_idx].ravel()
-        Frad_const = self.Bconst @ vstack if self.rad_mode == "constant" else None
-        Fam = self.Aadj @ astack if self.am_mode == "wecsim" else None
+        any_yaw = any(self.bm[i].yaw or self.bm[i].vh for i in self.hydro_idx)
+        Frad_const = self.Bconst @ vstack if self.rad_mode == "constant" and not any_yaw else None
+        Fam = self.Aadj @ astack if self.am_mode == "wecsim" and not any_yaw else None
         for k, i in enumerate(self.hydro_idx):
             m = self.bm[i]
             s6 = slice(6 * k, 6 * k + 6)
-            comp["exc"][i] = m.exc(t)[:6]
+            if m.yaw:
+                vin = self.yaw_local(i, disp, vstack)
+                ain = self.yaw_local(i, disp, astack)
+                dloc = self.yaw_disp_local(i, disp)
+            else:
+                vin, ain, dloc = vstack, astack, disp[i]
+            # linear excitation (passive-yaw excitation is provided by a plugin, already global)
+            if not (m.yaw or m.fulldir):
+                comp["exc"][i] = m.exc(t, disp[i])[:6]
+            Frad = np.zeros(6)
+            Brow, Arow = m.rows[m.iH - 1] if m.vh else (self.Bconst[s6], self.Aadj[s6])
             if self.rad_mode == "constant":
-                comp["rad"][i] = Frad_const[s6]
+                Frad = Frad_const[s6] if Frad_const is not None else Brow @ vin
             elif self.rad_mode == "convolution":
-                comp["rad"][i] = m.cic.force(t)[:6]
+                Frad = m.cic.force(t)[:6]
             elif self.rad_mode == "statespace":
-                vin = vstack if m.ss.B.shape[1] == 6 * self.nh else vel[i]
+                v_ss = vin if m.ss.B.shape[1] == 6 * self.nh else vin[s6]
                 xr = x[self.ss_slices[i]]
-                comp["rad"][i] = m.ss.force(xr, vin)[:6]
-                xdot[self.ss_slices[i]] = m.ss.deriv(xr, vin)
+                Frad = m.ss.force(xr, v_ss)[:6]
+                xdot[self.ss_slices[i]] = m.ss.deriv(xr, v_ss)
             elif self.rad_mode == "fir":
-                comp["rad"][i] = self._fir_force[i]
-            if Fam is not None:
-                comp["am"][i] = Fam[s6]
-            x_rel = disp[i].copy()
-            x_rel[:3] -= m.cg_bem
-            comp["rest"][i] = m.Khs @ x_rel + m.netBuoy
+                Frad = self._fir_force[i]
+            Fam_i = np.zeros(6)
+            if self.am_mode == "wecsim":
+                Fam_i = Fam[s6] if Fam is not None else Arow @ ain
+            if m.nonlinear == 0:
+                x_rel = dloc.copy()
+                x_rel[:3] -= m.cg_bem
+                Frest = m.Khs @ x_rel + m.netBuoy
+            else:
+                Frest = np.zeros(6)
+            if m.yaw:
+                Frad = self.yaw_global(i, disp, Frad)
+                Fam_i = self.yaw_global(i, disp, Fam_i)
+                Frest = self.yaw_global(i, disp, Frest)
+            comp["rad"][i] = Frad
+            comp["am"][i] = Fam_i
+            comp["rest"][i] = Frest
         for i, m in enumerate(self.bm):
             if not m.hydro:
                 comp["rest"][i] = m.netBuoy
@@ -394,7 +639,10 @@ class WecSimModel:
             comp["ld"][i] = m.linDamp @ v
         for p in self.plugins:
             for bi, cat, F6 in p.forces(self, ctx):
-                if cat == "ext":
+                if cat == "joint":
+                    jj = self._joint_index(bi)
+                    jextra[jj] = jextra.get(jj, 0.0) + np.asarray(F6, float)
+                elif cat == "ext":
                     F_ext[bi] += F6
                 else:
                     comp[cat][bi] += F6
@@ -403,31 +651,49 @@ class WecSimModel:
         for bi, off, mm in self.mooring_models:
             p = kin.r[bi] + kin.R[bi] @ off
             pose = np.concatenate([p, disp[bi, 3:]])
-            vp = np.concatenate([kin.v[bi] + np.cross(kin.w[bi], p - kin.r[bi]), kin.w[bi]])
+            vp = np.concatenate([kin.v[bi] + _cross(kin.w[bi], p - kin.r[bi]), kin.w[bi]])
             Fm = np.asarray(mm.force(t, pose, vp), float)
             F_ext[bi, :3] += Fm[:3]
-            F_ext[bi, 3:] += Fm[3:] + np.cross(p - kin.r[bi], Fm[:3])
+            F_ext[bi, 3:] += Fm[3:] + _cross(p - kin.r[bi], Fm[:3])
             moor_log.append((pose, vp, Fm))
         Ftot = comp["exc"] - comp["rad"] - comp["am"] - comp["rest"] - comp["mv"] - comp["ld"]
-        Q, jinfo = self.joint_forces(t, q, u)
+        Q, jinfo = self.joint_forces(t, q, u, jextra)
+        for p in self.plugins:
+            if getattr(p, "state_slice", None) is not None:
+                xdot[p.state_slice] = p.state_derivative(self, ctx, x[p.state_slice])
         Mextra = None
         if self.am_mode == "implicit" and self.nh:
-            Mextra = np.zeros((6 * nb, 6 * nb))
+            Mextra = np.zeros((6 * self.nmb, 6 * self.nmb))
             idx = np.concatenate([np.arange(6 * i, 6 * i + 6) for i in self.hydro_idx])
             Mextra[np.ix_(idx, idx)] = self.Afull
-        Fb = (Ftot + F_ext).ravel()
+        Fb = np.zeros((self.nmb, 6))
+        Fb[:nb] = Ftot + F_ext
+        for kc, cb in enumerate(self.cables):
+            QD = np.asarray(cb.quadDrag["drag"], float); LD = np.asarray(cb.linearDamping, float)
+            for j in self.cable_bodies[kc]:
+                v6 = np.concatenate([kin.v[j], kin.w[j]])
+                # drag body: F_total = -F_MV - F_LD (no excitation/radiation; neutrally buoyant)
+                Fb[j] = -(QD @ (v6 * np.abs(v6))) - LD @ v6
+        Fb = Fb.ravel()
         udot, acc, Mb, gyro = self.mbs.accelerations(kin, Fb, Q, Mextra)
         xdot[:self.mbs.nq] = self.mbs.qdot(q, u)
         xdot[self.mbs.nq:self.mbs.nq + self.mbs.nu] = udot
         if not log:
             return xdot
-        acc6 = acc.reshape(nb, 6)
+        acc6 = acc.reshape(-1, 6)[:nb]
         if self.am_mode == "implicit" and self.nh:
             comp["am"][self.hydro_idx] = (self.Afull @ acc6[self.hydro_idx].ravel()).reshape(-1, 6)
             Ftot = comp["exc"] - comp["rad"] - comp["am"] - comp["rest"] - comp["mv"] - comp["ld"]
         reac = self.mbs.joint_reactions(kin, acc, Fb, Mb, gyro)
         out = dict(t=t, disp=disp, vel=vel, acc=acc6, comp=comp, Ftot=Ftot, q=q.copy(), u=u.copy(),
                    udot=udot, reac=reac, jinfo=jinfo, moor=moor_log, kin=kin)
+        for i in self.hydro_idx:
+            if self.bm[i].vh:
+                out[f"body{i+1}_hydroForceIndex"] = self.bm[i].iH
+            if self.bm[i].yaw:
+                out[f"body{i+1}_positionLocal"] = self.yaw_disp_local(i, disp)
+                out[f"body{i+1}_velocityLocal"] = self.yaw_local(i, disp, vel[i])
+                out[f"body{i+1}_accelerationLocal"] = self.yaw_local(i, disp, acc6[i])
         for p in self.plugins:
             out.update(p.outputs(self, ctx))
         return xdot, out
@@ -447,22 +713,27 @@ class WecSimModel:
         disp, vel = self.disp_vel(kin)
         vstack = vel[self.hydro_idx].ravel()
         if self.rad_mode == "convolution":
-            for i in self.hydro_idx:
+            for k, i in enumerate(self.hydro_idx):
                 m = self.bm[i]
                 nv = m.cic.irkb.shape[2]
-                m.cic.major_update(t, vstack if nv == 6 * self.nh else vel[i])
+                vin = self.yaw_local(i, disp, vstack)
+                vin = vin if nv == 6 * self.nh else vin[6 * k:6 * k + 6]
+                if m.vh:
+                    m.cic.major_update(t, vin, m.current_index(t, disp[i], vel[i]))
+                else:
+                    m.cic.major_update(t, vin)
         elif self.rad_mode == "fir":
-            self._fir_update(vel)
+            self._fir_update(vel, disp)
         ctx = Context(t, True, kin, disp, vel, self.delayed_acc(t), x)
         for p in self.plugins:
             p.major_update(self, ctx)
         for bi, off, mm in self.mooring_models:
             p = kin.r[bi] + kin.R[bi] @ off
             pose = np.concatenate([p, disp[bi, 3:]])
-            vp = np.concatenate([kin.v[bi] + np.cross(kin.w[bi], p - kin.r[bi]), kin.w[bi]])
+            vp = np.concatenate([kin.v[bi] + _cross(kin.w[bi], p - kin.r[bi]), kin.w[bi]])
             mm.major_update(t, pose, vp)
 
-    def _fir_update(self, vel):
+    def _fir_update(self, vel, disp=None):
         if self._fir_hist is None:
             self._fir_hist = {}
             self._fir_force = np.zeros((self.nb, 6))
@@ -470,7 +741,11 @@ class WecSimModel:
         for i in self.hydro_idx:
             m = self.bm[i]
             nv = m.irkb.shape[2]
-            v = vel[self.hydro_idx].ravel() if nv == 6 * self.nh else vel[i]
+            k = self.hydro_idx.index(i)
+            vs = vel[self.hydro_idx].ravel()
+            if disp is not None:
+                vs = self.yaw_local(i, disp, vs)
+            v = vs if nv == 6 * self.nh else vs[6 * k:6 * k + 6]
             h = self._fir_hist.get(i)
             if h is None:
                 h = np.zeros((m.irkb.shape[0], nv))

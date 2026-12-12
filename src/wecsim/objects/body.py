@@ -112,6 +112,50 @@ class bodyClass:
             raise ValueError("hydro bodies need an h5 file or hydro struct")
         if isinstance(self.mass, str) and self.mass != "equilibrium":
             raise ValueError("body.mass must be numeric or 'equilibrium'")
+        if self.nonHydro == 0:
+            self._checkVariableHydro(stateSpace, FIR)
+        if self.QTFs != 0 and self.meanDrift != 0:
+            # bodyClass.checkInputs: the QTF slow-drift force already contains the mean drift
+            self.meanDrift = 0
+
+    def _checkVariableHydro(self, stateSpace=0, FIR=0):
+        """Variable-hydro part of bodyClass.checkInputs (expand/trim per-hydroForce inputs)."""
+        import warnings
+        vh = self.variableHydro
+        files = self.h5File if self.useH5 else (self.hydroStruct or [])
+        nH = len(files) if isinstance(files, (list, tuple)) else 1
+        qds = self.quadDrag if isinstance(self.quadDrag, list) else [self.quadDrag]
+        ld = np.asarray(self.linearDamping, float)
+        ks = np.asarray(self.hydroStiffness, float)
+        if vh["option"] == 1 and nH == 1:
+            vh["option"] = 0
+            warnings.warn("Only one h5File supplied. Turning variable hydro off.")
+        if vh["option"] == 0:
+            ind = int(vh["hydroForceIndexInitial"])
+            vh["hydroForceIndexInitial"] = 1
+            if nH > 1:
+                if self.useH5:
+                    self.h5File = [self.h5File[ind - 1]]
+                else:
+                    self.hydroStruct = [self.hydroStruct[ind - 1]]
+                warnings.warn("Variable hydro flag is off. Extra h5 files ignored.")
+            if len(qds) > 1:
+                self.quadDrag = qds[ind - 1]
+            if ld.ndim == 3 and ld.shape[2] > 1:
+                self.linearDamping = ld[:, :, ind - 1]
+            if ks.ndim == 3 and ks.shape[2] > 1:
+                self.hydroStiffness = ks[:, :, ind - 1]
+        else:
+            if len(qds) == 1:
+                self.quadDrag = [copy.deepcopy(qds[0]) for _ in range(nH)]
+            if ld.ndim == 2:
+                self.linearDamping = np.repeat(ld[:, :, None], nH, axis=2)
+            if ks.ndim == 2:
+                self.hydroStiffness = np.repeat(ks[:, :, None], nH, axis=2)
+            if stateSpace == 1:
+                raise ValueError("The state space radiation force method is not compatible with variable hydrodynamics.")
+            if FIR == 1:
+                raise ValueError("The FIR filter radiation force method is not compatible with variable hydrodynamics.")
 
     def setNumber(self, number):
         self.number = number

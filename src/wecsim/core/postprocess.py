@@ -94,7 +94,7 @@ def build_output(model, logs, decimate=1):
                 d[key[len(f'body{i+1}_'):]] = np.array([o[key] for o in logs])
         bodies.append(d)
 
-    ptos, constraints = [], []
+    ptos, constraints, cables = [], [], []
     for j, (kind, o) in enumerate(model.joint_owner):
         P = np.zeros((len(logs), 6)); V = np.zeros_like(P); A = np.zeros_like(P)
         Ftot = np.zeros_like(P); Fint = np.zeros_like(P); Fact = np.zeros_like(P)
@@ -118,6 +118,10 @@ def build_output(model, logs, decimate=1):
             ptos.append(dict(name=o.name, time=t, position=P, velocity=V, acceleration=A,
                              forceTotal=Ftot, forceActuation=Fact, forceConstraint=Fcon,
                              forceInternalMechanics=Fint, powerInternalMechanics=Fint * V))
+        elif kind == "cable":
+            # cable<i>_out = [position, velocity, acceleration, forceTotal, forceActuation, forceConstraint]
+            cables.append(dict(name=o.name, time=t, position=P, velocity=V, acceleration=A,
+                               forceTotal=Ftot, forceActuation=Fact, forceConstraint=Fcon))
         else:
             constraints.append(dict(name=o.name, time=t, position=P, velocity=V, acceleration=A,
                                     forceConstraint=Ftot))
@@ -142,4 +146,4 @@ def build_output(model, logs, decimate=1):
         wave["waveAmpTime"] = wat
     except Exception:
         wave["elevation"] = np.zeros(len(t))
-    return dict(bodies=bodies, ptos=ptos, constraints=constraints, mooring=moorings, wave=wave)
+    return dict(bodies=bodies, ptos=ptos, constraints=constraints, mooring=moorings, cables=cables, wave=wave)

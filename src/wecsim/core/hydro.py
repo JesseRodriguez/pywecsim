@@ -33,6 +33,10 @@ class Excitation:
         self.rampTime = simu.rampTime
         self.dof = body.dof
         self.meanDrift = body.meanDrift
+        # body.largeXYDisplacement (calcDispPhase.m): extra phase -k (x cos(b) + y sin(b)) with
+        # x = disp - body.centerGravity (Simulink constant), per frequency and direction
+        self.dispPhase = int(np.asarray(body.largeXYDisplacement.get("option", 0)).ravel()[0]) == 1
+        self.cg = np.asarray(body.centerGravity, float).ravel()
         fe = hf.fExt
         if self.type in ("regular", "regularCIC"):
             self.A = wv.amplitude
@@ -40,7 +44,11 @@ class Excitation:
             self.re = np.asarray(fe.re, float)
             self.im = np.asarray(fe.im, float)
             self.md = np.asarray(fe.md, float)
-        elif self.type in ("irregular", "spectrumImport", "spectrumImportFullDir"):
+            self.k = float(np.atleast_1d(wv.wavenumber)[0]) if wv.wavenumber is not None else 0.0
+            self.beta = np.deg2rad(float(np.atleast_1d(wv.direction)[0]))
+        elif self.type == "spectrumImportFullDir":
+            self.type = "fullDir"   # irregExcFullDirF: see core.advanced.FullDirExcitationPlugin
+        elif self.type in ("irregular", "spectrumImport"):
             # Sum over all wave objects (multiple spectra); WEC-Sim builds the same sum
             self.comps = []
             for wvi in waves_list:
@@ -58,33 +66,44 @@ class Excitation:
                 # amplitude per (dir, freq)
                 C1 = np.sqrt(A[None, :] * spread[:, None] * dw[None, :])  # (ndir, nw)
                 C0 = A[None, :] * spread[:, None] * dw[None, :]
-                self.comps.append(dict(w=w, phase=phase.T, C1=C1, C0=C0, re=re, im=im, md=md))
+                k = np.asarray(wvi.wavenumber, float).ravel() if wvi.wavenumber is not None else np.zeros_like(w)
+                beta = np.deg2rad(np.atleast_1d(np.asarray(wvi.direction, float)).ravel())
+                self.comps.append(dict(w=w, phase=phase.T, C1=C1, C0=C0, re=re, im=im, md=md, k=k, beta=beta))
         elif self.type == "elevationImport":
             self.userFe = np.asarray(hf.userDefinedFe, float)
             self.tvec = np.asarray(wv.waveAmpTime[:, 0], float)
         else:
             self.type = "noWave"
 
-    def __call__(self, t):
+    def __call__(self, t, disp=None):
         r = ramp(t, self.rampTime)
+        use_dp = self.dispPhase and disp is not None
+        if use_dp:
+            xc = disp[0] - self.cg[0]
+            yc = disp[1] - self.cg[1]
         if self.type in ("regular", "regularCIC"):
             ph = self.w * t
+            if use_dp:
+                ph = ph - self.k * (xc * np.cos(self.beta) + yc * np.sin(self.beta))
             F = r * self.A * (self.re * np.cos(ph) - self.im * np.sin(ph))
             if self.meanDrift:
                 F = F + r * self.A ** 2 * self.md
             return F
-        if self.type in ("irregular", "spectrumImport", "spectrumImportFullDir"):
+        if self.type in ("irregular", "spectrumImport"):
             F = np.zeros(self.dof)
             for c in self.comps:
                 ph = c["w"][None, :] * t + c["phase"]           # (ndir, nw)
+                if use_dp:
+                    ph = ph - c["k"][None, :] * (xc * np.cos(c["beta"])[:, None] + yc * np.sin(c["beta"])[:, None])
                 cs, sn = np.cos(ph), np.sin(ph)
                 F += np.einsum("dw,dwk->k", c["C1"] * cs, c["re"]) - np.einsum("dw,dwk->k", c["C1"] * sn, c["im"])
                 if self.meanDrift:
                     F += np.einsum("dw,dwk->k", c["C0"], c["md"])
             return r * F
         if self.type == "elevationImport":
-            # interpolate the precomputed convolution of elevation with excitation IRF
-            return np.array([np.interp(t, self.tvec, self.userFe[:, k]) for k in range(self.dof)])
+            # From Workspace [waveAmpTime(:,1), userDefinedFe] (linear interpolation), then the
+            # excitation ramp R(t) is applied *again* (waveAmpTime is already ramped; spec 2.3.5)
+            return r * np.array([np.interp(t, self.tvec, self.userFe[:, k]) for k in range(self.dof)])
         return np.zeros(self.dof)
 
 
@@ -99,7 +118,10 @@ class ConvolutionRadiation:
     ``interp1(timeHistory, FradHistory, t, 'pchip', 'extrap')`` through the last 3 samples).
     """
 
-    def __init__(self, irkb, cicTime, nvel):
+    def __init__(self, irkb, cicTime, nvel, extrapolation="pchip"):
+        #: 'pchip' (extrapFrad.m, WEC-Sim >= 6.x) or 'zoh' (discrete output held over RK stages,
+        #: as in older WEC-Sim libraries -- reproduces e.g. Passive_Yaw/IrrYaw_org.mat)
+        self.extrapolation = extrapolation
         self.irkb = np.asarray(irkb, float)           # [nt, nDOF, LDOF]
         self.cicTime = np.asarray(cicTime, float)
         nt = len(cicTime)
@@ -129,7 +151,38 @@ class ConvolutionRadiation:
     def force(self, t):
         if self._interp is None:
             return np.zeros(self.FH.shape[1])
+        if self.extrapolation == "zoh":
+            return self.FH[0].copy()
         return self._interp(t)
+
+
+class ConvolutionSurface(ConvolutionRadiation):
+    """``convolutionIntegralSurface.m`` (variable hydro): every velocity-history row remembers the
+    hydroForceIndex that was active when it was stored, and is convolved with that kernel."""
+
+    def __init__(self, irkbs, cicTime, nvel, idx0, extrapolation="pchip"):
+        super().__init__(irkbs[idx0 - 1], cicTime, nvel, extrapolation)
+        nt = len(cicTime)
+        w = np.full(nt, self.dtc)
+        w[0] = w[-1] = 0.5 * self.dtc
+        self.wKs = [np.asarray(k, float) * w[:, None, None] for k in irkbs]
+        self.idx_hist = np.full(nt, idx0, int)          # 1-based, initialised with the initial index
+
+    def major_update(self, t, vel, idx=None):
+        if self._last_t is not None and t <= self._last_t + 1e-12:
+            return
+        self._last_t = t
+        self.hist = np.roll(self.hist, 1, axis=0)
+        self.hist[0] = vel
+        self.idx_hist = np.roll(self.idx_hist, 1)
+        self.idx_hist[0] = self.idx_hist[1] if idx is None else idx
+        F = np.zeros(self.FH.shape[1])
+        for k in np.unique(self.idx_hist):
+            rows = self.idx_hist == k
+            F += np.einsum("tij,tj->i", self.wKs[k - 1][rows], self.hist[rows])
+        self.tH = np.roll(self.tH, 1); self.tH[0] = t
+        self.FH = np.roll(self.FH, 1, axis=0); self.FH[0] = F
+        self._interp = PchipInterpolator(self.tH[::-1], self.FH[::-1], axis=0, extrapolate=True)
 
 
 class StateSpaceRadiation:
