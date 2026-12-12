@@ -325,6 +325,32 @@ def _handle_coincident_panels(prepared: list[PreparedBody], mode: str) -> None:
         pb.body = new
 
 
+def make_green_function(green_function: Any = None):
+    """Green function used by :func:`run_bem`.
+
+    ``None``/``"default"``: Capytaine's Delhommeau Green function with a finer
+    tabulation in the vertical direction (``tabulation_nz=1000``,
+    ``tabulation_zmin=-500``, ``tabulation_nr=1000``). The stock tabulation produces
+    isolated spikes in the coefficients of deeply submerged, large bodies (e.g. the
+    RM3 heave plate at 29 m depth: up to 3% in A33 and 60% in B33 at single
+    frequencies); the finer grid removes them at no measurable cost.
+    ``"capytaine"``: Capytaine's stock ``Delhommeau()`` (bit-compatible with the
+    reference datasets of WEC-Sim's ``examples/BEMIO/CAPYTAINE``).
+    ``"hams"``: ``HAMS_GF()``. Any Green function object is passed through.
+    """
+    cpt = _cpt()
+    if green_function is None or green_function == "default":
+        return cpt.Delhommeau(tabulation_nr=1000, tabulation_nz=1000, tabulation_zmin=-500.0)
+    if isinstance(green_function, str):
+        key = green_function.lower()
+        if key == "capytaine":
+            return cpt.Delhommeau()
+        if key == "hams":
+            return cpt.HAMS_GF()
+        raise ValueError(f"unknown green_function {green_function!r}")
+    return green_function
+
+
 def default_n_jobs() -> int:
     """Number of worker processes used by default (performance cores on Apple Silicon)."""
     try:
@@ -356,7 +382,7 @@ def run_bem(bodies, omega: Sequence[float] | None = None, *,
             water_depth: float = np.inf, rho: float = 1000.0, g: float = 9.81,
             irregular_frequency_lid: bool | str = True, lid_z: float | str = 0.0,
             n_jobs: int | None = -1, n_threads: int | None = None,
-            method: str = "indirect", green_function: Any = None,
+            method: str = "direct", green_function: Any = None,
             infinite_frequency: bool = False, mean_drift: bool | str = False,
             radiating_dofs: Sequence[str] | None = None,
             coincident: str = "remove",
@@ -374,6 +400,10 @@ def run_bem(bodies, omega: Sequence[float] | None = None, *,
     water_depth : ``np.inf`` (deep water) or depth h > 0 (m).
     irregular_frequency_lid : add an interior lid on the free surface (``True``), slightly below
         it (``"auto"``) or none (``False``). WAMIT-shipped GDF lids are reused when present.
+    method : ``"direct"`` (default; potential formulation as in WAMIT, markedly closer to WAMIT for
+        thin structures such as the RM3 heave plate) or ``"indirect"`` (source formulation, Capytaine's
+        default; required for mean drift, selected automatically when ``mean_drift`` is set).
+    green_function : see :func:`make_green_function` (default: refined Delhommeau tabulation).
     n_jobs : number of parallel worker processes (joblib); ``-1`` = all performance cores,
         ``1`` = sequential (each solve then uses all threads).
     n_threads : threads per worker (default: cores // n_jobs).
@@ -426,10 +456,10 @@ def run_bem(bodies, omega: Sequence[float] | None = None, *,
         coords["theta"] = np.linspace(0, 2 * np.pi, 181)
     test_matrix = xr.Dataset(coords=coords)
 
-    solver_kw = {"method": method}
-    if green_function is not None:
-        solver_kw["green_function"] = green_function
-    solver = cpt.BEMSolver(**solver_kw)
+    if mean_drift and method != "indirect":
+        LOG.warning("mean drift requires the indirect method: switching method to 'indirect'")
+        method = "indirect"
+    solver = cpt.BEMSolver(method=method, green_function=make_green_function(green_function))
 
     n_problems = len(omega) * (len(rdofs) + len(dirs_rad))
     if n_jobs is None or n_jobs == -1:
@@ -444,6 +474,11 @@ def run_bem(bodies, omega: Sequence[float] | None = None, *,
     ds = solver.fill_dataset(test_matrix, body, n_jobs=n_jobs, n_threads=n_threads, keep_details=keep_details,
                              progress_bar=progress_bar, _check_wavelength=check_wavelength)
     t_solve = time.perf_counter() - t0
+    bad = np.isnan(ds["added_mass"]).all(dim=[d for d in ds["added_mass"].dims if d != "omega"])
+    if bool(bad.any()):
+        LOG.warning("BEM returned NaN at omega = %s rad/s (in finite depth Capytaine cannot solve kh < ~0.1); "
+                    "readCAPYTAINE / wecsim.bemio.read_capytaine drop these frequencies",
+                    np.round(ds.omega.values[bad.values], 4))
 
     if infinite_frequency:
         tm_inf = xr.Dataset(coords={"omega": [np.inf], "radiating_dof": rdofs,

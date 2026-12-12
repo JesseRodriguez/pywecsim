@@ -1,0 +1,28 @@
+# WAMIT-like BEM case for the RM3 two-body point absorber (WEC-Sim examples/RM3).
+# Run:  python -m wecsim.bem.wamit_like examples/bem/rm3.yaml -v
+# Output: examples/bem/hydroData/rm3.nc (+ Hydrostatics_*.dat, KH_*.dat), readable by
+# WEC-Sim's readCAPYTAINE.m and wecsim.bemio.read_capytaine.
+name: rm3
+output_dir: hydroData
+rho: 1000.0
+g: 9.81
+water_depth: infinite
+frequencies: {start: 0.02, stop: 5.2, num: 260}   # rad/s (same grid as rm3.h5)
+wave_directions: [0.0]                           # degrees
+irregular_frequency_lid: true
+infinite_frequency: true
+mean_drift: false
+solver: {n_jobs: -1, method: direct}
+bodies:
+  - name: float
+    mesh: ../../../ref/WEC-Sim/examples/RM3/geometry/float.stl
+    mesh_origin: cg          # WEC-Sim geometry STLs are written relative to the cg
+    cg: [0.0, 0.0, -0.72]
+    max_panel_size: 0.7
+    symmetry: auto
+  - name: spar
+    mesh: ../../../ref/WEC-Sim/examples/RM3/geometry/plate.stl
+    mesh_origin: cg
+    cg: [0.0, 0.0, -21.29]
+    max_panel_size: 1.2
+    symmetry: auto

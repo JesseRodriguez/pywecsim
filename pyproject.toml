@@ -11,7 +11,9 @@ license = {text = "Apache-2.0"}
 dependencies = ["numpy>=1.26", "scipy>=1.11", "h5py", "matplotlib"]
 
 [project.optional-dependencies]
-bem = ["capytaine>=2.2", "xarray", "netcdf4", "meshio"]
+bem = ["capytaine>=2.2", "xarray", "netcdf4", "meshio", "joblib", "threadpoolctl", "pyyaml"]
+mooring = ["moordyn>=2.3"]
+all = ["pywecsim[bem,mooring,fast]", "pandas", "openpyxl"]
 fast = ["numba"]
 test = ["pytest"]
 
