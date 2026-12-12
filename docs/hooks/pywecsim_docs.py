@@ -90,7 +90,8 @@ class App:
 def _apps() -> list[App]:
     if not APPS.is_dir():
         return []
-    return [App(p) for p in sorted(APPS.rglob("README.md"))]
+    # the top-level examples/applications/README.md is the GitHub index page, not an application
+    return [App(p) for p in sorted(APPS.rglob("README.md")) if p.parent != APPS]
 
 
 def _app_nav(apps: list[App]):
