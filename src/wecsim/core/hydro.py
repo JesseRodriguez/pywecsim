@@ -7,7 +7,42 @@ frame, rotations as small angles), outputs are 6-vectors in the world frame acti
 from __future__ import annotations
 
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import PchipInterpolator  # noqa: F401  (reference implementation)
+
+
+def _edge_slope(h0, h1, m0, m1):
+    d = ((2 * h0 + h1) * m0 - h0 * m1) / (h0 + h1)
+    d = np.where(np.sign(d) != np.sign(m0), 0.0, d)
+    return np.where((np.sign(m0) != np.sign(m1)) & (np.abs(d) > np.abs(3 * m0)), 3 * m0, d)
+
+
+class _Pchip3:
+    """Closed-form PCHIP through 3 points with extrapolation (== MATLAB interp1 'pchip','extrap'
+    and scipy PchipInterpolator, Fritsch-Carlson slopes, non-centered 3-point end formulae)."""
+
+    __slots__ = ("x", "y", "d", "h")
+
+    def __init__(self, x, y):
+        x = np.asarray(x, float); y = np.asarray(y, float)
+        h = np.diff(x)
+        m = (y[1:] - y[:-1]) / h[:, None]
+        w1 = 2 * h[1] + h[0]; w2 = h[1] + 2 * h[0]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            dmid = (w1 + w2) / (w1 / m[0] + w2 / m[1])
+        dmid = np.where((np.sign(m[0]) != np.sign(m[1])) | (m[0] == 0) | (m[1] == 0), 0.0, dmid)
+        d0 = _edge_slope(h[0], h[1], m[0], m[1])
+        d2 = _edge_slope(h[1], h[0], m[1], m[0])
+        self.x, self.y, self.h = x, y, h
+        self.d = np.stack([d0, dmid, d2])
+
+    def __call__(self, t):
+        k = 0 if t <= self.x[1] else 1
+        h = self.h[k]
+        s = (t - self.x[k]) / h
+        y0, y1, d0, d1 = self.y[k], self.y[k + 1], self.d[k], self.d[k + 1]
+        h00 = (1 + 2 * s) * (1 - s) ** 2; h10 = s * (1 - s) ** 2
+        h01 = s * s * (3 - 2 * s); h11 = s * s * (s - 1)
+        return h00 * y0 + h10 * h * d0 + h01 * y1 + h11 * h * d1
 
 
 def ramp(t, rampTime):
@@ -146,7 +181,7 @@ class ConvolutionRadiation:
         F = np.einsum("tij,tj->i", self.wK, self.hist)
         self.tH = np.roll(self.tH, 1); self.tH[0] = t
         self.FH = np.roll(self.FH, 1, axis=0); self.FH[0] = F
-        self._interp = PchipInterpolator(self.tH[::-1], self.FH[::-1], axis=0, extrapolate=True)
+        self._interp = _Pchip3(self.tH[::-1], self.FH[::-1])
 
     def force(self, t):
         if self._interp is None:
@@ -182,7 +217,7 @@ class ConvolutionSurface(ConvolutionRadiation):
             F += np.einsum("tij,tj->i", self.wKs[k - 1][rows], self.hist[rows])
         self.tH = np.roll(self.tH, 1); self.tH[0] = t
         self.FH = np.roll(self.FH, 1, axis=0); self.FH[0] = F
-        self._interp = PchipInterpolator(self.tH[::-1], self.FH[::-1], axis=0, extrapolate=True)
+        self._interp = _Pchip3(self.tH[::-1], self.FH[::-1])
 
 
 class StateSpaceRadiation:
