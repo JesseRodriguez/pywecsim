@@ -9,48 +9,54 @@ layout and sea state, with the same probes in both. Together with an empty-basin
 the **diffracted** and **radiated** wave fields be measured separately.
 
 * Data: Mendeley Data doi:10.17632/n34wcksmts.2, version 2 (24 May 2023), **CC BY 4.0**. That is
-  181 MATLAB files, 3.8 GB, all SHA-256 checksums verified. They are kept outside the repository
-  (`/Users/scsl/Documents/WECStuff/data/swell/`).
+  181 MATLAB files, 3.8 GB; `checks.py` verifies every file against the SHA-256 in the
+  Mendeley metadata. The data stay outside the repository; the scripts read them from
+  `$SWELL_DATA` (or `run_all.py --data`).
 * Description: the submitted preprint of the paper, POLITO IRIS handle 11583/2979836, and the
   EWTEC 2023 overview (paper 379, doi:10.36688/ewtec-2023-379).
 * Scripts: `examples/validation/swell/` (`run_all.py` runs the whole chain). Figures and JSON are
   in `docs/assets/swell/`.
 
-!!! summary "Result in one paragraph"
-    The array **excitation** is reproduced well. Capytaine's excitation moment for a single float is
-    within −8…+11 % of the measurement for D1 and +5…+29 % for D5. The interaction ratio
-    q_F = array excitation / isolated excitation is within 0.6–4 % (median per device) of the
-    measured ratio in every layout. That is the same size as the run-to-run repeatability
-    (1–4 %), while the interaction effect itself reaches −33…+48 %.
-    The **diffracted field** at the 14 probes (Test 2 − Test 1) has a probe-averaged normalised
-    error (NRMSE) of 0.2–0.35 for the multi-float layouts at T = 1.0–1.2 s, against a measured
-    repeatability of 0.06–0.16. Single floats scatter only 4–22 % of the incident amplitude, so
-    their relative errors are larger (0.45–1.1). The absolute error there is 2.5–13 % of the
-    incident amplitude, versus 1.4–7 % repeatability.
-    The **radiated field** (Test 3 − Test 2), driven by the *measured* motions, has NRMSE 0.14–0.4
-    for the arrays (repeatability 0.04–0.16). With *predicted* motions the error rises by
-    0–0.4, most near resonance.
-    Uncontrolled **motion** needs three effective corrections. They are identified from one test
-    only (D1 alone, WNSS2): stiffness −8 Nm/rad (−8 %), inertia +0.13 kg m² (+12 %) and damping
-    +0.23 Nms/rad. With them, the motion of D1 in the other tests is within −14…+18 %
-    (regular waves) and 5–7 % (white noise). D5, not used in the identification, is
-    over-predicted by up to 60 % near resonance. The motion interaction ratio is within 2–15 %
-    (repeatability 1–4 %).
-    **Side walls** modelled as rigid mirrors (method of images) make the diffracted-field error
-    *worse* in 65 of 81 regular-wave cases. The image sum does not converge (it oscillates with
-    the transverse basin modes), and the early-window/late-window test shows no side-wall
-    return. Absorbing (open-water) walls are therefore the model used. The wall choice
-    changes the excitation by 2–4 % and the motion by 2–6 % (median), with peaks of 20–70 % near
-    the transverse sloshing frequencies.
-    **pywecsim time domain** (layer e) ran 54 multi-body simulations: L0–L5 × three JONSWAP seas ×
-    uncontrolled, passive and reactive control, driven by the measured empty-basin wave. Under
-    passive control the angle std is within 0–14 % with correlation 0.90–0.99, and mean power is
-    1–39 % high (7 % median in the design sea). Reactive control is over-predicted: std
-    +1…+39 %, power +2…+95 %. The array power ratio P_j/P_iso is reproduced to 0.06 (median),
-    against a measured interaction of up to −60 %. The dataset itself has problems: the
-    empty-basin record stored with every ISS2-1 file is the ISS2-2 wave, the Test 2–4 probe records
-    are offset from Test 1 by up to 90 ms, and the D2–D5 friction load cells are dead. All three
-    are documented and handled below.
+!!! summary "Results in brief"
+    All numbers below are computed from the layer JSON files by `summary.py`
+    (`docs/assets/swell/summary.json`). NRMSE is over probes WP1–13; WP14 is the timing reference
+    and is excluded.
+
+    * **Excitation.** BEM / measured excitation moment of a single float is 0.92–1.11 (D1) and
+      1.05–1.29 (D5); repeatability 0.5–3 %. The array/isolated excitation ratio q_F (magnitude
+      only) is reproduced to 0.6–4 % median per device, which is 0.2–4.3× the repeatability (above
+      it in 14 of 21 device cases). The measured interaction effect is 0.67–1.48.
+    * **Diffracted field** (Test 2 − Test 1). Multi-float layouts at T = 1.0–1.2 s: NRMSE
+      **0.19–0.67** (0.20–0.54 without D5 in the layout); at all periods 0.19–1.30. Repeatability
+      0.06–0.16 (RSS4) and 0.15–0.44 (RSS2). Single floats: 0.38–1.08, i.e. an absolute error of
+      2.5–17 % of the incident amplitude against a measured field of 4–23 % and a repeatability of
+      1.5–7 %. Probe timing (alignment to WP14) is an uncertainty of up to ±0.30 on these NRMSEs.
+    * **Radiated field** (Test 3 − Test 2, linear superposition assumed). With the *measured*
+      motions, multi-float layouts at T = 1.0–1.2 s: NRMSE **0.12–0.41**; at all periods
+      0.12–0.92; single floats 0.28–0.89. Repeatability 0.04–0.16. Using the *predicted* motions
+      changes the NRMSE by −0.10…+0.48. Alignment uncertainty up to ±0.33.
+    * **Motion.** Three effective corrections are identified from one record (D1 alone, WNSS2):
+      stiffness −8 Nm/rad, inertia +0.13 kg m², damping +0.23 Nms/rad. Out of sample, D1's RAO in
+      regular waves is 0.86–1.18 of measured. The only real out-of-sample white-noise check is
+      WNSS3: impedance amplitude error 4.7 %, RAO 4.5 % (in-sample WNSS2: 2.5 %; WNSS1 rests on 2–5
+      coherent bins). The measured RAO itself varies by 25 % (median CV) between the white-noise
+      levels. D5, not used in the identification, is over-predicted by up to 61 % near resonance.
+      The motion interaction ratio q_θ is reproduced to 1.7–15 % median, 1.2–8× repeatability.
+    * **pywecsim time domain** (54 multi-body runs, L0–L5 × ISS1-1/2-1/3-1 × uncontrolled /
+      passive / reactive control, driven by the measured wave). Passive control: angle std ratio
+      1.00–1.15, correlation 0.90–0.99, "measured-power" ratio 1.07 / 1.20 / 1.22 (median ISS1 /
+      ISS2 / ISS3; 1.16 overall, range 1.01–1.39). Reactive control: std ratio 1.01–1.39, power
+      ratio 1.31 median (1.03–1.95). Measured power here is −(torque reference) × (Kalman-filtered
+      velocity), not delivered power; the motor tracks its force reference with 34–54 % RMS error.
+      Array power ratio P_j / P_iso: model error 0.064 median, 0.16 at the 90th percentile, against
+      a median measured |q_P − 1| of 0.09 (measured range 0.40–1.29).
+    * **Walls.** With rigid side walls (method of images) the diffracted-field error is larger in
+      66 of 81 regular-wave cases, and the early/late-window test shows no side-wall return; the
+      absorbing (open-water) model is used. Both tests are weak (see section 4). The wall choice
+      changes excitation by 2–4 % and motion by 2–6 % (median of the 1–3-reflection BEM runs).
+    * **Dataset problems found:** the empty-basin record of every `*_ISS2_1.mat` is the ISS2-2 wave;
+      the Test 2–4 probe records are offset from Test 1 by −93…+91 ms; the D2–D5 friction-test load
+      cells are dead.
 
 ## 1. Dataset inventory
 
@@ -99,9 +105,9 @@ float axis.
 photographs and Fig. 2, D1–D4 share the front of the gantry and D5 is mounted "flipped" on its
 rear. The hinge side matters because the float moves along an arc that is tilted 30° from the
 vertical. The measured excitation settles it. At T = 0.8–1.0 s, D1 alone feels 1.3–2.2× the
-moment D5 alone feels (140 vs 63 Nm/m at RSS1). The BEM gives the same ratio (130 vs 81) only
-with **the D1–D4 hinges on the up-wave side and the D5 hinge on the down-wave side**. The other
-assignment inverts the ratio (81 vs 130). This also matches the WECCCOMP model, in which the
+moment D5 alone feels (140 vs 63 Nm/m at RSS1, ratio 2.2). The BEM gives D1 > D5 (130 vs 81,
+ratio 1.6) only with **the D1–D4 hinges on the up-wave side and the D5 hinge on the down-wave
+side**. The other assignment inverts the ratio (81 vs 130). This also matches the WECCCOMP model, in which the
 hinge is up-wave. This is a discrete geometric choice, not a fitted parameter.
 
 **Sign convention of the data.** Positive `angularPos` means the float goes *down*: at RSS5
@@ -135,13 +141,13 @@ unchanged to every device:
 
 `pto.py` regresses the recorded torque reference on the recorded angle and angular velocity
 (R² ≥ 0.996). This recovers the table and fixes the sign: the torque on the float is
-**τ = −(φ θ̇ + ψ θ)**. Positive ψ_PI therefore *softens* the hinge.
+**τ = −(φ θ̇ + ψ θ)**. The negative ψ_PI of Table 5 therefore *softens* the hinge.
 
 Motor characterisation files (`Linear motors/D1…D5`):
 
 * `IO_tests.mat`: 15 N and 17.5 N chirps, 0.1–15 rad/s, reference force against load-cell force.
   The load cell tracks the reference with gain ≈1.0 and a lag of 15–18° at 3–10 rad/s. A
-  first-order lag of 0.09–0.11 s with gain 1.2 and a 30–45 ms lead fits this. The RMS tracking
+  first-order lag of 0.09–0.11 s with gain 1.2 and a 26–45 ms lead fits this. The RMS tracking
   error is 34–54 % of the RMS reference: the stick-slip peaks that the paper attributes to
   friction.
 * `Friction_tests.mat`: the float is moved by hand, slowly and then fast. **Only D1's load-cell
@@ -201,26 +207,35 @@ al. (2014) do. That estimate holds only under linear superposition: it also cont
 nonlinear in the moving-body problem.
 
 **Timing.** The tests are separate runs. The device channels of Tests 2–4 are consistent with the
-Test-1 probes: the phase of torque / Test-1 elevation agrees within 1–6° across WNSS1–3. The
-**probe records of the Test 2–4 runs, however, are offset from the Test-1 record by −90…+60 ms**,
-measured at the control probe WP14. At T = 1 s that is 30° of phase, which would swamp the
-diffracted and radiated differences. The scripts therefore shift the Test 2–4 probe records onto
-the Test-1 time base using the WP14 lag (`swell_common.load_aligned`), and leave the device
-channels as published. Shifting the device channels too makes them *less* repeatable (excitation
-phase spread across WNSS1–3 of 2–10° instead of 1–6°), which supports leaving them alone.
+Test-1 probes: the phase of torque / Test-1 elevation agrees within 1–6° across WNSS1–3
+(`checks.py`). The **probe records of the Test 2–4 runs, however, are offset from the Test-1
+record by −93…+91 ms** at the control probe WP14 (`inventory.json`), and the offset grows with
+wave amplitude (median −16, −25 and −63 ms in WNSS1, 2 and 3). At T = 1 s, 90 ms is 30° of phase,
+which would swamp the diffracted and radiated differences. The scripts therefore shift the
+Test 2–4 probe records onto the Test-1 time base using the WP14 lag (`swell_common.load_aligned`)
+and leave the device channels as published; shifting the device channels too makes them *less*
+repeatable (excitation-phase spread across WNSS1–3 of 2–10° instead of 1–6°).
+
+WP14 is not wave-free: the BEM puts a diffracted field of 3–10 % and a radiated field of up to
+~20 % of the incident amplitude there, so aligning on it absorbs up to ~6° (Test 2) and ~11°
+(Test 3) of real phase. Layers (b) and (c) therefore (i) exclude WP14 from their error metrics and
+(ii) repeat every comparison with the lag estimated after removing the *modelled* phase at WP14
+(diffraction for Test 2; diffraction + radiation with the measured motions for Test 3). The
+difference between the two alignments is reported as an uncertainty on the field errors.
 
 **A mislabelled record.** `inventory.py` correlates WP14 between the Test-1 run and every other
 run of every file. In all other 162 test files the peak correlation is 0.92–1.00 at lags under
-0.07 s (lowest for the small-amplitude ISS3),
+0.07 s (lowest for the small-amplitude ISS3)
 **except `*_ISS2_1.mat` in all nine layouts**. There the peak is 0.19 at a 7.5 s lag. The Test-1
 record stored with ISS2-1 is the ISS2-2 wave: it correlates 0.994 at zero lag with the ISS2-2
-Test-3 run. ISS2-1 therefore has no empty-basin record. Layer (e) drives ISS2-1 with the same
-run's WP14 record instead (WP14 is on the device row, 3.5 m to the side).
+Test-3 run (`checks.py`). ISS2-1 therefore has no empty-basin record. Layer (e) drives ISS2-1
+with the same run's WP14 record instead (WP14 is on the device row, 3.5 m to the side), with no
+timing correction and with whatever scattered wave WP14 carries.
 
 ## 2. Model
 
 * **BEM.** Capytaine through `wecsim.array.linear.ArrayBEM`, water depth 0.9 m, no mesh symmetry
-  (Capytaine fails every finite-depth problem with symmetric meshes). Each float is an
+  (in our runs Capytaine failed every finite-depth problem with symmetric meshes). Each float is an
   axisymmetric quad mesh of the wetted profile (32 × 10 panels, no lid; the first irregular
   frequency is ≈14 rad/s, above the 2–12 rad/s range). Each device has **one dof: rotation
   about the horizontal hinge axis through A**, Capytaine's `Pitch` with `rotation_center` = A.
@@ -228,8 +243,11 @@ run's WP14 record instead (WP14 is on the device row, 3.5 m to the side).
   path, and with it the D1/D5 difference that the data clearly show.
 * **Flipped device.** `ArrayBEM` gained an `orientations` argument for this validation: per-device
   headings, with the bodies *and their dofs* rotated before translation. D1–D4 use heading 180°
-  and D5 heading 0°. A unit test checks that a flipped hinged float in head seas equals the
-  unflipped float in following seas.
+  and D5 heading 0°. Unit tests check that a flipped hinged float in head seas equals the
+  unflipped float in following seas, and that a finite-depth two-device layout of a non-axisymmetric
+  off-centre body at headings 0/180 is its own mirror image (forces and both free-surface field
+  methods). `isolated()` now refuses to build a heading-0 reference for a rotated array unless a
+  device index is given.
 * **Hinge statics.** K = ρg(I_wp,A + V z_B,A) − m g z_G,A = 99.3 − 10.8 + 10.4 = **98.9 Nm/rad**,
   with m = 5.157 kg (float + arm) and z_G,A = −0.206 m. The inertia about A is I = 1.0 + 0.06 =
   **1.06 kg m²** (Table 1).
@@ -277,9 +295,21 @@ Response amplitude operator θ/η (model / measured), regular waves:
 | RSS4 | 0.89–0.92 | 1.14–1.18 | 0.88–0.89 | 1.13–1.15 |
 | RSS5 | 0.91 | 1.07 | 0.91 | 1.07 |
 
-RAO repeatability is 2.2 / 1.3 % (D1) and 2.4 / 0.6 % (D5). In white noise the identified model
-is within 5–7 % median amplitude error for D1, against 22–27 % for the a priori model. D5 gets
-15–18 %, against 21–28 % a priori. The real part of Z
+RAO repeatability between realisations is 2.2 / 1.3 % (D1) and 2.4 / 0.6 % (D5). In white noise
+WNSS2 is the identification record, so only WNSS1 and WNSS3 are checks, and WNSS1 (Hs 1 cm) has
+just 5 coherent bins for the impedance and 2 for the RAO. D1, identified model, median amplitude
+error in 4–10 rad/s:
+
+| Record | impedance Z | RAO θ/η | note |
+|---|---|---|---|
+| WNSS1 | 36.5 % (5 bins) | 6.7 % (2 bins) | too weak to be a test |
+| WNSS2 | 2.5 % | 5.9 % | in-sample (identification) |
+| WNSS3 | 4.7 % | 4.5 % | the out-of-sample white-noise check |
+
+The a priori model gets 26–61 % (impedance) and 22–27 % (RAO). The measured RAO is itself
+amplitude-dependent: its median coefficient of variation across WNSS1–3 is 25 % (D1) and 15 %
+(D5), which is larger than these model errors. D5 (not identified) gets 15–18 % RAO error with the
+corrections and 21–28 % without. The real part of Z
 (`layer_a_impedance_real.png`) shows the a priori hinge stiffness about 10 % high for both
 floats. D5 resonates lower and is more heavily damped than D1, which D1-identified corrections
 cannot capture. The regular waves near resonance are large-amplitude (θ ≈ 0.17 rad, float
@@ -287,73 +317,77 @@ excursion ±75 mm), so viscous and kinematic nonlinearities are expected there.
 
 ### (b) Diffracted field
 
-The measured diffracted field is (η_Test2 − η_Test1) at WP1–14, per unit incident amplitude at the
+The measured diffracted field is (η_Test2 − η_Test1) at WP1–13, per unit incident amplitude at the
 first device's centre (WP15/WP19). The model is the BEM η_D at the probe positions. NRMSE is
-√(Σ|model − meas|² / Σ|meas|²) over the 14 probes. Repeatability is the same metric between the
-RSS2 and RSS4 realisations (÷√2), and between WNSS2 and WNSS3.
+√(Σ|model − meas|² / Σ|meas|²) over the 13 probes (WP14, the alignment reference, is excluded).
+Repeatability is the same metric between the three RSS2 and RSS4 realisations (÷√2), and between
+WNSS2 and WNSS3. The figure shades the alignment-sensitivity band.
 
 ![diffracted](../assets/swell/layer_b_diffracted_nrmse.png)
 ![per probe](../assets/swell/layer_b_per_probe.png)
 
-| Layout | RSS1 | RSS2 | RSS3 | RSS4 | RSS5 | repeat RSS2 / RSS4 | white noise (repeat) |
-|---|---|---|---|---|---|---|---|
-| L0 D1 | 0.56 | 0.72 | 0.76 | 0.45 | 0.64 | 0.29 / 0.21 | 0.68 (0.35) |
-| L1 D1 D2 | 0.42 | 0.23 | 0.30 | 0.43 | 0.43 | 0.15 / 0.12 | 0.33 (0.66) |
-| L2 D1 D3 | 0.70 | 0.80 | 0.54 | 0.32 | 0.57 | 0.29 / 0.10 | 0.42 (0.58) |
-| L3 D1 D4 | 0.50 | 0.58 | 0.37 | 0.36 | 0.57 | 0.26 / 0.16 | 0.71 (0.81) |
-| L4 D1–D3 | 0.62 | 0.35 | 0.23 | 0.27 | 0.47 | 0.18 / 0.06 | 0.35 (0.45) |
-| L5 D1 D3 D5 | 1.07 | 0.96 | 0.67 | 0.32 | 0.58 | 0.44 / 0.16 | 1.00 (0.34) |
-| L6 D1–D4 | 1.30 | 0.49 | 0.34 | 0.29 | 0.50 | 0.23 / 0.10 | 0.48 (0.59) |
-| L7 D1–D5 | 0.32 | 0.82 | 0.27 | 0.27 | 0.51 | 0.22 / 0.08 | 0.44 (0.44) |
-| L8 D5 | 0.59 | 0.52 | 0.83 | 0.62 | 1.08 | 0.36 / 0.21 | 0.94 (0.51) |
+| Layout | RSS1 | RSS2 ×3 | RSS3 | RSS4 ×3 | RSS5 | alignment shift (max) | repeat RSS2 / RSS4 | white noise (repeat) |
+|---|---|---|---|---|---|---|---|---|
+| L0 D1 | 0.55 | 0.71–0.96 | 0.76 | 0.38–0.44 | 0.63 | 0.30 | 0.30 / 0.20 | 0.66 (0.34) |
+| L1 D1 D2 | 0.42 | 0.23–0.26 | 0.30 | 0.37–0.43 | 0.42 | 0.19 | 0.15 / 0.12 | 0.32 (0.64) |
+| L2 D1 D3 | 0.71 | 0.69–0.80 | 0.54 | 0.21–0.31 | 0.56 | 0.22 | 0.28 / 0.10 | 0.41 (0.56) |
+| L3 D1 D4 | 0.48 | 0.37–0.57 | 0.34 | 0.21–0.36 | 0.57 | 0.29 | 0.26 / 0.16 | 0.71 (0.80) |
+| L4 D1–D3 | 0.62 | 0.21–0.36 | 0.23 | 0.22–0.27 | 0.46 | 0.21 | 0.18 / 0.06 | 0.35 (0.44) |
+| L5 D1 D3 D5 | 1.07 | 0.59–0.96 | 0.67 | 0.21–0.32 | 0.58 | 0.25 | 0.44 / 0.16 | 1.01 (0.35) |
+| L6 D1–D4 | 1.30 | 0.24–0.49 | 0.34 | 0.20–0.29 | 0.49 | 0.13 | 0.23 / 0.10 | 0.48 (0.57) |
+| L7 D1–D5 | 0.31 | 0.45–0.82 | 0.27 | 0.19–0.27 | 0.50 | 0.18 | 0.22 / 0.08 | 0.44 (0.44) |
+| L8 D5 | 0.58 | 0.52–0.65 | 0.82 | 0.52–0.61 | 1.08 | 0.10 | 0.36 / 0.21 | 0.95 (0.51) |
 
-The values are absorbing-wall model NRMSE over the 14 probes; the per-probe complex errors and
-amplitudes are in `layer_b.json`. Absolute errors and measured RMS, both in units of the incident
-amplitude:
+Values are the absorbing-wall NRMSE with the WP14 alignment; "alignment shift" is the largest
+change of any regular-wave NRMSE of that layout under the alternative alignment. Per-probe complex
+errors and amplitudes are in `layer_b.json`. For the single floats the field is small, so absolute
+errors are the better measure: 0.025–0.17 of the incident amplitude against a measured field of
+0.04–0.23 (RMS over probes) and a repeatability of 0.015–0.07.
 
-* L0: 0.03–0.12 against a measured field of 0.04–0.19, with repeatability 0.014 (RSS4) and
-  0.049 (RSS2).
-* L7: 0.06–0.25 against a measured field of 0.14–0.40, with repeatability 0.018 / 0.069.
-
-Where it is reliable, the diffracted field is the dominant part of the error budget. For the
-arrays at T = 1.0–1.2 s, 0.2–0.35 is 2–4× the repeatability. At T = 0.8–0.9 s and with D5 in the
-layout (L5, L8), errors reach 0.6–1.3. The D5 field is the least well reproduced of the five.
-WP13, the only probe behind D5, and WP10 dominate there. The white-noise "repeatability" is poor
-for the single floats, whose diffracted field is ~0.05 of the incident amplitude.
+The diffracted field is the largest part of the error budget. For the multi-float layouts at
+T = 1.0–1.2 s the NRMSE is 0.19–0.67 (0.20–0.54 without D5), 1.5–5× the RSS4 repeatability; at
+T = 0.8–0.9 s and with D5 in the layout (L5, L8) it reaches 0.6–1.3. The D5 field is the least well
+reproduced; WP13, the only probe behind D5, and WP10 dominate there. The white-noise
+"repeatability" is poor for the single floats, whose diffracted field is ~0.05 of the incident
+amplitude.
 
 ### (c) Radiated field
 
-The measured radiated field is (η_Test3 − η_Test2), normalised as in (b). The model is
+The measured radiated field is (η_Test3 − η_Test2) at WP1–13, normalised as in (b). The model is
 Σ_j θ_j η_R,j, either with the **measured** θ_j (this tests the radiated-field model alone) or
 with the **predicted** θ_j from the coupled array model with the identified corrections.
 
 ![radiated](../assets/swell/layer_c_radiated_nrmse.png)
 
-| Layout | RSS1 | RSS2 | RSS3 | RSS4 | RSS5 | repeat RSS2 / RSS4 | white noise (repeat) |
-|---|---|---|---|---|---|---|---|
-| L0 D1 | 0.39 / 0.31 | 0.61 / 0.62 | 0.69 / 0.70 | 0.36 / 0.50 | 0.73 / 0.77 | 0.14 / 0.14 | 0.38 / 0.24 (0.60) |
-| L1 D1 D2 | 0.20 / 0.28 | 0.24 / 0.32 | 0.18 / 0.21 | 0.39 / 0.35 | 0.40 / 0.45 | 0.10 / 0.07 | 0.38 / 0.25 (0.15) |
-| L2 D1 D3 | 0.93 / 0.90 | 0.61 / 0.52 | 0.31 / 0.29 | 0.18 / 0.21 | 0.61 / 0.62 | 0.15 / 0.16 | 0.16 / 0.23 (0.16) |
-| L3 D1 D4 | 0.35 / 0.32 | 0.27 / 0.45 | 0.29 / 0.36 | 0.17 / 0.28 | 0.39 / 0.47 | 0.11 / 0.09 | 0.73 / 0.71 (0.27) |
-| L4 D1–D3 | 0.53 / 0.57 | 0.23 / 0.21 | 0.32 / 0.32 | 0.24 / 0.43 | 0.56 / 0.67 | 0.08 / 0.09 | 0.27 / 0.22 (0.10) |
-| L5 D1 D3 D5 | 0.67 / 0.60 | 0.50 / 0.98 | 0.41 / 0.45 | 0.15 / 0.16 | 0.42 / 0.45 | 0.15 / 0.06 | 0.46 / 0.40 (0.16) |
-| L6 D1–D4 | 0.24 / 0.34 | 0.25 / 0.48 | 0.14 / 0.18 | 0.19 / 0.20 | 0.45 / 0.52 | 0.11 / 0.06 | 0.32 / 0.36 (0.14) |
-| L7 D1–D5 | 0.29 / 0.31 | 0.34 / 0.65 | 0.18 / 0.33 | 0.14 / 0.22 | 0.38 / 0.45 | 0.10 / 0.04 | 0.36 / 0.33 (0.12) |
-| L8 D5 | 0.89 / 0.88 | 0.55 / 0.87 | 0.53 / 0.57 | 0.29 / 0.33 | 0.38 / 0.44 | 0.52 / 0.15 | 0.82 / 0.81 (0.25) |
+| Layout | RSS1 | RSS2 ×3 | RSS3 | RSS4 ×3 | RSS5 | alignment shift (max) | repeat RSS2 / RSS4 | white noise (repeat) |
+|---|---|---|---|---|---|---|---|---|
+| L0 D1 | 0.37 / 0.30 | 0.56–0.77 / 0.56–0.75 | 0.68 / 0.69 | 0.28–0.37 / 0.39–0.54 | 0.72 / 0.76 | 0.33 | 0.14 / 0.14 | 0.38 / 0.24 (0.58) |
+| L1 D1 D2 | 0.20 / 0.28 | 0.16–0.28 / 0.23–0.34 | 0.18 / 0.21 | 0.35–0.38 / 0.31–0.34 | 0.39 / 0.44 | 0.14 | 0.10 / 0.07 | 0.37 / 0.25 (0.15) |
+| L2 D1 D3 | 0.92 / 0.89 | 0.40–0.61 / 0.37–0.51 | 0.31 / 0.29 | 0.17–0.29 / 0.20–0.42 | 0.60 / 0.61 | 0.29 | 0.15 / 0.16 | 0.16 / 0.21 (0.16) |
+| L3 D1 D4 | 0.33 / 0.32 | 0.26–0.32 / 0.39–0.45 | 0.26 / 0.32 | 0.12–0.16 / 0.18–0.28 | 0.39 / 0.47 | 0.20 | 0.11 / 0.08 | 0.72 / 0.70 (0.27) |
+| L4 D1–D3 | 0.53 / 0.57 | 0.19–0.23 / 0.21–0.24 | 0.32 / 0.31 | 0.21–0.23 / 0.28–0.42 | 0.55 / 0.66 | 0.28 | 0.08 / 0.09 | 0.27 / 0.22 (0.10) |
+| L5 D1 D3 D5 | 0.66 / 0.60 | 0.27–0.49 / 0.62–0.97 | 0.41 / 0.45 | 0.14–0.16 / 0.15–0.16 | 0.41 / 0.44 | 0.16 | 0.15 / 0.05 | 0.46 / 0.39 (0.16) |
+| L6 D1–D4 | 0.24 / 0.34 | 0.25–0.29 / 0.36–0.49 | 0.14 / 0.18 | 0.14–0.19 / 0.20–0.21 | 0.44 / 0.51 | 0.20 | 0.11 / 0.06 | 0.31 / 0.36 (0.14) |
+| L7 D1–D5 | 0.28 / 0.30 | 0.27–0.38 / 0.49–0.67 | 0.18 / 0.33 | 0.12–0.14 / 0.17–0.22 | 0.37 / 0.44 | 0.15 | 0.10 / 0.04 | 0.35 / 0.33 (0.12) |
+| L8 D5 | 0.89 / 0.88 | 0.50–0.64 / 0.81–0.86 | 0.53 / 0.56 | 0.28–0.38 / 0.31–0.41 | 0.37 / 0.43 | 0.30 | 0.52 / 0.15 | 0.82 / 0.82 (0.23) |
 
-Each cell is NRMSE with measured motion / predicted motion.
+Each cell is NRMSE with measured motion / predicted motion; ranges cover the three realisations
+of RSS2 and RSS4. "Alignment shift" is as in (b), for the measured-motion model.
 
 ### Diffracted vs radiated error
 
-For the arrays at T = 1.0–1.2 s, the radiated-field model fed with measured motion
-(NRMSE 0.14–0.3) is about as accurate as the diffracted-field model (0.23–0.35). The radiated
-field is larger at those periods: 0.2–0.6 of the incident amplitude, against 0.1–0.35. In
-absolute terms its error is therefore similar or larger. Feeding the model its own *predicted*
-motion adds 0–0.4 to the radiated error near resonance (RSS2) and little elsewhere. **Motion
-prediction, not the radiated-wave model, is the weak link for the radiated field.** For the
-diffracted field the weak points are short waves (T ≤ 0.9 s) and the D5 surroundings. Both
-fields are reproduced worst for the single floats, whose scattered field is small compared with
-the basin's own non-uniformity (5–11 % between probes in the empty basin).
+At T = 1.0–1.2 s, the radiated-field model fed with measured motion (NRMSE 0.12–0.41 for the
+multi-float layouts) is somewhat more accurate than the diffracted-field model (0.19–0.67). At the
+other periods both reach ~0.9–1.3 for some layouts (radiated: L2 at RSS1 0.92; diffracted: L6 at
+RSS1 1.30). The radiated field is larger at those periods, 0.2–0.6 of the incident amplitude
+against 0.1–0.35, so in absolute terms its error is similar. Feeding the model its own
+*predicted* motion changes the radiated NRMSE by −0.10…+0.48, the increase concentrated near
+resonance (RSS2). **Motion prediction, not the radiated-wave model, is the weak link for the
+radiated field.** For the diffracted field the weak points are short waves (T ≤ 0.9 s) and the D5
+surroundings. Both fields are reproduced worst for the single floats, whose scattered field is
+small compared with the basin's own non-uniformity (5–11 % between probes in the empty basin).
+The probe-timing uncertainty (±0.3 at worst) is of the same order as the differences between
+layouts, so single-case comparisons should not be over-read.
 
 ### (d) Array interaction
 
@@ -376,11 +410,13 @@ over 4–9.5 rad/s, white noise, with WNSS2/WNSS3 giving the repeatability.
 | L6 | D1 / D2 / D3 / D4 | 1.06–1.21 / 1.00–1.37 / 1.01–1.37 / 1.00–1.17 | 0.019 / 0.012 / 0.015 / 0.040 (0.011–0.031) | 0.71–1.14 / 0.47–1.57 / 0.61–1.54 / 0.81–1.37 | 0.147 / 0.089 / 0.070 / 0.058 (0.018–0.028) |
 | L7 | D1 / D2 / D3 / D4 / D5 | 1.06–1.23 / 1.01–1.48 / 1.02–1.44 / 1.00–1.24 / 0.67–0.93 | 0.020 / 0.008 / 0.017 / 0.026 / 0.027 (0.014–0.043) | 0.66–1.26 / 0.47–1.63 / 0.57–1.59 / 0.79–1.38 / 0.11–1.07 | 0.132 / 0.100 / 0.055 / 0.051 / 0.055 (0.019–0.037) |
 
-The excitation interaction is captured within repeatability nearly everywhere. Examples are the
-+48 % shielding/enhancement on the inner floats of the 5-float row and the −33 % shadowing of D5
-behind D2. The motion interaction is captured in shape (see the L7 figure), with median errors of
-2–15 %, 2–5× the repeatability. The largest errors are on the end floats D1/D4 of the long rows
-above 8 rad/s. There, the model's resonance shift (identified on D1 alone) and the narrow trapped
+These are magnitude comparisons only (|q|); phases are not compared. The excitation interaction
+is captured to within 0.2–4.3× the repeatability: the error exceeds the repeatability in 14 of 21
+device cases, by 2–4× for L1 D2, L3 D4, L6 D4 and L7 D4. That is still small against the
+interaction itself, e.g. the +48 % enhancement on the inner floats of the 5-float row and the
+−33 % shadowing of D5 behind D2. The motion interaction is captured in shape (see the L7 figure),
+with median errors of 1.7–15 %, 1.2–8× the repeatability. The largest errors are on L6/L7 D1 (an
+end float) and on the inner float D2 of L4/L7, above 8 rad/s. There, the model's resonance shift (identified on D1 alone) and the narrow trapped
 response between closely spaced floats meet.
 
 ### (e) Controlled-PTO time series in irregular seas
@@ -393,13 +429,14 @@ model.
 * **Hinge.** Each float is held by a `Rotational PTO` joint at its point A, with the axis along
   the hinge. The body mass is the displaced mass, the CoG sits on the float axis 0.307 m below A,
   and the inertia is chosen so that I_A = 1.06 + 0.13 kg m². The 6-dof BEM projected onto the
-  hinge reproduces the 1-dof model: K 98.2 vs 98.9 Nm/rad, and A, B and F within 1 % at
-  4–8 rad/s.
+  hinge reproduces the 1-dof model (`checks.py`): K 98.2 vs 98.9 Nm/rad, and A, B and F within
+  1 % at 4–8 rad/s.
 * **PTO.** A `ForcePlugin` applies τ = −(φθ̇ + ψθ), the Table 5 gains (none in Test 3), plus the
   identified −(B_v θ̇ + ΔK θ).
 * **Waves.** `elevationImport` of the measured empty-basin elevation at WP15, the D1 centre and
   global origin. The excitation IRF carries the propagation to every float. ISS2-1 uses the same
-  run's WP14 instead, because of the mislabelled record.
+  run's WP14 instead, because of the mislabelled record, without timing correction; WP14 also
+  carries a weak scattered wave, which partly explains the lower ISS2-1 correlations.
 * **Runs and statistics.** 300 s per run at dt = 0.01 s (ode4; one 3-float run needed
   0.005 s). Statistics are taken from t = 20 s.
 
@@ -407,7 +444,7 @@ There are 54 runs (L0–L5 × ISS1-1/2-1/3-1 × Test 3, P, PI), plus 12 with a 0
 lag on the control torque (L0, L4). Values are pywecsim / measured, per device; correlation is
 of θ(t) over 20–300 s:
 
-| Sea | Mode | std(θ) ratio, median (range) | correlation of θ(t) | mean power ratio, median (range) |
+| Sea | Mode | std(θ) ratio, median (range) | correlation of θ(t) | "measured-power" ratio, median (range) |
 |---|---|---|---|---|
 | ISS1-1 (Tp 1.41 s) | Test 3 | 1.10 (1.06–1.17) | 0.95–0.97 | — |
 |  | P | 1.02 (1.00–1.09) | 0.97–0.99 | 1.07 (1.01–1.19) |
@@ -422,63 +459,83 @@ of θ(t) over 20–300 s:
 ![layer e scatter](../assets/swell/layer_e_scatter.png)
 ![layer e time series](../assets/swell/layer_e_timeseries_L4_ISS1_PI.png)
 
-SWELL repeats no irregular realisation, so there is no sample-by-sample repeatability. The
-std(θ) of the two phase realisations ISS*-1/ISS*-2 (Test 3) differ by 0.2–2 %. That is a lower
-bound on the statistical noise, far below the model errors.
+**What "measured power" means.** SWELL records the torque *reference* sent to the motor, not the
+delivered torque, so "measured power" here is −(torque reference) × (Kalman-filtered angular
+velocity). The motor tracks its force reference with a 34–54 % RMS error (IO chirps), so this is
+not the delivered power. Under passive control the reference is φθ̇ exactly, so the power ratio is
+just the squared velocity-std ratio and adds no independent information.
 
-* **Passive control is reproduced best.** The angle std is within 0–14 % and the correlation is
-  0.90–0.99. Absorbed power is 1–39 % high, 7 % (median) in the design sea ISS1.
-* **Reactive control is over-predicted.** Std is +1…+39 % and power +2…+95 %, worst for the
-  inner float D2 of L4, D3 of L5, and in ISS2. This is the regime where the identified
-  corrections matter most: ψ_PI removes a third of the hinge stiffness, so the closed-loop
-  resonance moves onto the wave spectrum. It is also where the real motor's tracking lag, stick-slip
-  friction (visible as flat spots in the measured θ(t)) and large-amplitude effects act.
+SWELL repeats no irregular realisation, so there is no sample-by-sample repeatability. The
+std(θ) of the two phase realisations ISS*-1/ISS*-2 (Test 3) differ by 0.3–4 %. That is a lower
+bound on the statistical noise, below the model errors.
+
+* **Passive control is reproduced best.** The angle std ratio is 1.00–1.15 and the correlation
+  0.90–0.99. The power ratio is 1.07 / 1.20 / 1.22 (median, ISS1 / ISS2 / ISS3; 1.16 overall,
+  range 1.01–1.39).
+* **Reactive control is over-predicted.** Std ratio 1.01–1.39 and power ratio 1.03–1.95 (median
+  1.31), worst for the inner float D2 of L4, D3 of L5, and in ISS2. This is the regime where the
+  identified corrections matter most: ψ_PI removes a third of the hinge stiffness, so the
+  closed-loop resonance moves onto the wave spectrum. It is also where the real motor's tracking
+  lag, stick-slip friction (visible as flat spots in the measured θ(t)) and large-amplitude
+  effects act.
 * **Tracking-lag sensitivity.** A 0.05 s lag on the control torque, matching the IO chirps
   (15–18° at 3–10 rad/s), reduces the reactive-control std ratio from 1.05–1.27 to 0.88–1.18
-  (L0, L4). It changes reactive-control power by only −6…+6 %, because the lag also shifts the
-  force-velocity phase; passive-control power drops by 5–11 %. So the reactive-control power
+  (L0, L4). It changes reactive-control power by only −5…+4 %, because the lag also shifts the
+  force-velocity phase; passive-control power drops by 4–11 %. So the reactive-control power
   excess is not a motor-lag artefact.
 * **Array power ratios.** For q_P = P_j^L / P_D1^L0 (Test 4), the measured interaction ranges
-  from 0.40 (D5 behind D2 in L5) to 1.29. The model error |Δq_P| is 0.064 median and 0.16 at the
-  90th percentile, against a median measured |q_P − 1| of 0.09. The model reproduces the strong D5
-  shadow (ISS3: 0.43/0.44 model vs 0.41/0.44 measured) and the inner-float reduction under reactive
-  control (L4 D2: 0.67 vs 0.54). It cannot reproduce the measured difference between mirror-image
-  floats such as L1 D1/D2 (1.00 vs 0.88, ISS1 P). The model feeds every float the WP15 wave, and
-  the empty basin is not uniform at that level: regular-wave amplitudes spread by 5–11 % across
-  the probes, which is 10–20 % in power.
+  from 0.40 (D5 behind D2 in L5) to 1.29, with a median |q_P − 1| of 0.09. The model error
+  |Δq_P| is 0.064 median and 0.16 at the 90th percentile: comparable to the typical interaction,
+  much smaller than the strong cases. The model reproduces the strong D5 shadow (ISS3: 0.43/0.44
+  model vs 0.41/0.44 measured) and the inner-float reduction under reactive control (L4 D2: 0.67 vs
+  0.54). It cannot reproduce the measured difference between mirror-image floats such as L1 D1/D2
+  (1.00 vs 0.88, ISS1 P). The model feeds every float the WP15 wave, and the empty basin is not
+  uniform at that level: regular-wave amplitudes spread by 5–11 % across the probes, which is
+  10–20 % in power.
 
 ## 4. Basin walls
 
-The side walls are 6.2 and 6.8 m from the array, 11–25 wavelengths at the test frequencies.
-Three questions were asked (`walls.py`).
+**Assumption.** The wall positions are taken from the active test area drawn in paper Fig. 2
+(13 m × 8 m, walls 6.21 m and 6.79 m from the array). The paper says Fig. 2 is not to scale and
+gives the whole basin as 19.3 × 14.6 m, so the side boundaries could be farther away or be
+absorbers rather than walls. At T = 0.8–1.5 s the side walls are 1.9–6.8 wavelengths from the
+array. The preprint (Sec. 4.1, Fig. 17) notes that in the *empty* basin, during ISS1-1, wave
+reflections arrive from one side (near WP8), so the side boundaries are not perfect absorbers
+either. Three questions were asked (`walls.py`).
 
 **Method of images and convergence.** For waves travelling parallel to the walls, the incident
 wave already satisfies the wall condition. The scattered field of the image array at a probe
 equals the real array's field at the mirrored probe (`field.py`), weighted by R per reflection.
-For rigid walls (R = 1) the image sum **does not converge**. It is a conditionally convergent
-sum of cylindrical waves that decay as 1/√r, and at the probes it keeps oscillating by
-±10–20 % of the single-float field out to 16 reflections. It resonates near the transverse basin
-modes kW = nπ (the spikes at 7.9 and 9.5 rad/s in the diffracted-field figure). A physically
-meaningful steady state needs either absorption (R < 1) or a finite time window: within a 60 s
-regular-wave record only 0–5 reflections can arrive.
+For rigid walls (R = 1) the image sum is a slowly (conditionally) convergent sum of cylindrical
+waves that decay as 1/√r. It converges except at the channel cut-off frequencies kW = nπ, where it
+resonates. At the probes it still oscillates by ±10–20 % of the single-float field after 16
+reflections. The cut-offs are ~0.15 rad/s apart at 8–10 rad/s, finer than the 0.25 rad/s BEM grid,
+so the spikes at 7.9 and 9.5 rad/s in the diffracted-field figure (and the peak values in the table
+below) are under-resolved. A physically meaningful steady state also needs either absorption
+(R < 1) or a finite time window: within a 60 s regular-wave record only 0–5 reflections can arrive.
 
 ![image convergence](../assets/swell/walls_image_convergence.png)
 
-**What the probes say.** Against the diffracted field:
+**What the probes say.** Against the diffracted field (WP1–13):
 
-* With the time-limited rigid-wall image sum, the error is *larger* than with absorbing walls in
-  **65 of 81** regular-wave cases.
+* With the time-limited rigid-wall image sum, the error is larger than with absorbing walls in
+  **66 of 81** regular-wave cases. This tally treats reflections that arrive part-way through the
+  15–45 s fit window as if they were steady, which biases it towards "absorbing".
 * In an *early* window that ends before any scattered wave can have returned from a side wall,
-  the absorbing-wall error for the arrays is 0.13–0.37 (L1, L4, L6, L7 at RSS3–RSS4).
-* In the *late* window it grows to 0.21–0.46. Adding the rigid-wall images does not reduce it
+  the absorbing-wall error for the arrays is 0.12–0.37 (L1, L4, L6, L7 at RSS3–RSS4).
+* In the *late* window it grows to 0.21–0.45. Adding the rigid-wall images does not reduce it
   (0.23–0.44).
 
-So the late-record degradation is not side-wall reflection. It is more likely the down-wave
-absorber, re-reflection from the wavemaker, or the basin non-uniformity already visible in the
-empty-basin probes. The probe data favour **absorbing side walls**, and that is the model used.
+So the late-record degradation is not explained by rigid side walls. It may come from the
+down-wave absorber, re-reflection from the wavemaker, partial side reflections, or the basin
+non-uniformity already visible in the empty-basin probes. The probe data mildly favour
+**absorbing side walls**, and that is the model used; the evidence is not strong enough to rule
+out partial reflection.
 
 **How much it matters.** Image floats were put inside the BEM, so the wall-mediated hydrodynamic
-interaction is included. Results over 4–10 rad/s, median (max), with the a priori impedance:
+interaction is included. Results over 4–10 rad/s, median (max), with the a priori impedance. With
+1–3 reflections these are indications, not bounds (the image sum is not converged), and the
+maxima are under-resolved in frequency:
 
 | Layout, reflections | Excitation change | Impedance change | Motion change |
 |---|---|---|---|
@@ -486,10 +543,10 @@ interaction is included. Results over 4–10 rad/s, median (max), with the a pri
 | L4, 1 / 2 | 1.8 (5.4) / 2.4 (9.0) % | 4.0 / 4.4 % | 1.8 (25) / 2.4 (65) % |
 | L7, 1 | 2.9 (21) % | 3.8 % | 6.3 (70) % |
 
-The wall treatment is a few-percent effect in the median. It is comparable to the excitation
-errors and smaller than the diffracted-field errors, but it reaches tens of percent at isolated
-frequencies near the transverse sloshing modes. For synthetic layout datasets in open water,
-the absorbing-wall (open-water) model is the relevant one anyway.
+The wall treatment is a few-percent effect in the median, comparable to the excitation errors and
+smaller than the diffracted-field errors, but it can reach tens of percent near the transverse
+sloshing modes. For synthetic layout datasets in open water, the absorbing-wall (open-water) model
+is the relevant one anyway.
 
 ## 5. Limitations
 
@@ -507,8 +564,9 @@ the absorbing-wall (open-water) model is the relevant one anyway.
   probes. The model is driven by a single incident reference: the elevation at each device
   centre for forces and motion, and at the first device's centre for the probe fields.
 * **Probe timing.** The Test 2–4 probe records had to be re-aligned to Test 1 with the control
-  probe WP14. WP14 sees a weak scattered wave of its own, so a few degrees of phase bias remain
-  for the large arrays.
+  probe WP14, which carries a 3–20 % scattered/radiated wave of its own. The two alignments
+  (raw WP14 vs model-corrected) differ by up to 0.30 (diffracted) and 0.33 (radiated) in NRMSE.
+* **Power.** The "measured" power uses the torque reference, not the delivered torque.
 * **Phase in white noise.** Excitation phases differ by up to 10–20° at 9–10 rad/s between the
   white-noise levels for some floats. That is the practical phase-repeatability limit at high
   frequency.
@@ -530,5 +588,7 @@ larger array.
 python examples/validation/swell/run_all.py --data /path/to/SWELL --jobs 10
 ```
 
-This runs the inventory, PTO checks, BEM of all nine layouts, layers (a)–(d), the wall study and
-the pywecsim time-domain runs. The raw files are read with `python -I` and never written to.
+`--data` (or `$SWELL_DATA`) is required. This runs the inventory, PTO checks, BEM of all nine
+layouts, layers (a)–(d), the wall study, the pywecsim time-domain runs, `checks.py` (SHA-256,
+timing, hinge projection, ISS2-1) and `summary.py` (the numbers quoted on this page). The raw files
+are read with `python -I` and never written to.

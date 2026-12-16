@@ -1,5 +1,5 @@
 """Layer (b): the diffracted wave field.  Test 2 (all floats locked) minus Test 1 (empty basin) at
-the 14 probes, per unit incident amplitude at the first device's centre (Test-1 probe WP15/WP19),
+probes WP1-13 (WP14 is the timing reference), per unit incident amplitude at the first device's centre (Test-1 probe WP15/WP19),
 against the BEM diffracted elevation ``eta_D`` at the probe positions.
 
 Probe records of the Test-2 run are put on the Test-1 time base with the control-probe lag
@@ -25,15 +25,16 @@ import swell_common as sc  # noqa: E402
 WIN = (15.0, 45.0)
 BAND = (3.0, 10.0)
 ORDER_MAX = 16
-P = np.array(field.PROBES)
+P = np.array([p for p in field.PROBES if p != sc.CONTROL_PROBE])   # WP1-13: WP14 is the alignment reference
+I14 = field.PROBES.index(sc.CONTROL_PROBE)                          # its column in the transfer functions
 
 
 def ref_probe(devices):
     return sc.CENTRE_PROBE[devices[0]]
 
 
-def meas_regular(L, s, diff_key="waveElevation_WE", base_key="waveElevation_UD"):
-    d = sc.load_aligned(L, s)
+def meas_regular(L, s, diff_key="waveElevation_WE", base_key="waveElevation_UD", expected=None):
+    d = sc.load_aligned(L, s, expected=expected)
     t = d["time"]
     om = 2 * np.pi / s.period
     devs = sc.LAYOUTS[L]
@@ -43,8 +44,8 @@ def meas_regular(L, s, diff_key="waveElevation_WE", base_key="waveElevation_UD")
     return om, X / ref, d
 
 
-def meas_wn(L, s, diff_key="waveElevation_WE", base_key="waveElevation_UD", nperseg=4096):
-    d = sc.load_aligned(L, s)
+def meas_wn(L, s, diff_key="waveElevation_WE", base_key="waveElevation_UD", nperseg=4096, expected=None):
+    d = sc.load_aligned(L, s, expected=expected)
     t = d["time"]
     sel = t > 10.0
     devs = sc.LAYOUTS[L]
@@ -58,13 +59,46 @@ def meas_wn(L, s, diff_key="waveElevation_WE", base_key="waveElevation_UD", nper
     return w, np.array(H).T, np.array(C).T, cref
 
 
-def model_at(tr, om, devices):
-    """Model diffracted elevation at ``om`` normalised to the incident at the reference device."""
+def model_at(tr, om, devices, probes=None):
+    """Model diffracted elevation at ``om`` (WP1-13 by default) normalised to the incident at the
+    reference device."""
     from bem import interp_c
     X = sc.DEVICE_XY[devices[0]][0]
     k = sc.wavenumber(om)
     eD = interp_c(om, tr["omega"], tr["eta_D"])
-    return eD * np.exp(-1j * np.outer(k, np.ones(1)) * X).reshape(-1, 1)
+    eD = eD * np.exp(-1j * np.outer(k, np.ones(1)) * X).reshape(-1, 1)
+    idx = [field.PROBES.index(p) for p in (P if probes is None else probes)]
+    return eD[:, idx]
+
+
+def wp14_expected_we(tr):
+    """Modelled eta_Test2 / eta_Test1 at WP14 (= 1 + eta_D / eta_I there; absorbing walls)."""
+    from bem import interp_c
+    return lambda w: 1.0 + interp_c(np.atleast_1d(w), tr["omega"], tr["eta_D"][:, I14]) / \
+        interp_c(np.atleast_1d(w), tr["omega"], tr["eta_I"][:, I14])
+
+
+def merge_json(name, res):
+    """Update ``layouts`` of an existing asset JSON (so a ``--layouts`` subset does not drop the rest)."""
+    import json
+    f = sc.ASSETS / name
+    if f.exists():
+        old = json.loads(f.read_text())
+        old.update({k: v for k, v in res.items() if k != "layouts"})
+        old.setdefault("layouts", {}).update(json.loads(json.dumps(res["layouts"], default=_conv)))
+        res = old
+    sc.save_json(res, name)
+    return res
+
+
+def _conv(o):
+    if isinstance(o, (np.floating, np.integer)):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    if isinstance(o, complex):
+        return [o.real, o.imag]
+    raise TypeError(type(o))
 
 
 def nrmse(model, meas):
@@ -83,7 +117,8 @@ def main():
     for li, L in enumerate(a.layouts):
         devs = sc.LAYOUTS[L]
         raw = field.raw_transfer(devs, ORDER_MAX)
-        variants = {"open (R=0)": field.transfer(raw, 0.0)}
+        tr0 = field.transfer(raw, 0.0)
+        exp_we = {"WE": wp14_expected_we(tr0)}
         out = {"regular": {}, "white_noise": {}, "repeatability": {}}
         meas_by = {}
         for s in sc.REGULAR:
@@ -99,6 +134,10 @@ def main():
             for k, v in mods.items():
                 row[k] = {"nrmse": nrmse(v, Dm), "rms_err": float(np.sqrt(np.mean(np.abs(v - Dm) ** 2))),
                           "abs_err_per_probe": np.abs(v - Dm), "model_abs": np.abs(v), "model": v}
+            # alignment sensitivity: WP14 lag after removing the modelled scattered-wave phase at WP14
+            _, Dm_alt, _ = meas_regular(L, s, expected=exp_we)
+            row["open (R=0)"]["nrmse_alt_alignment"] = nrmse(mods["open (R=0)"], Dm_alt)
+            row["open (R=0)"]["rms_err_alt_alignment"] = float(np.sqrt(np.mean(np.abs(mods["open (R=0)"] - Dm_alt) ** 2)))
             out["regular"][s.name] = row
         for fam in ("RSS2", "RSS4"):
             names = [s.name for s in sc.REGULAR if s.name.startswith(fam)]
@@ -108,10 +147,12 @@ def main():
             out["repeatability"][fam + "_rms"] = float(np.mean(
                 [np.sqrt(np.mean(np.abs(meas_by[names[i]] - meas_by[names[j]]) ** 2)) / np.sqrt(2) for i, j in pairs]))
         # white noise
-        wn = {}
+        wn, wn_alt = {}, {}
         for s in sc.WHITE:
             w, H, C, cref = meas_wn(L, s)
             wn[s.name] = (w, H, C)
+            if s.name != "WNSS1_1":
+                wn_alt[s.name] = meas_wn(L, s, expected=exp_we)[1]
         w = wn["WNSS2_1"][0]
         m = (w >= BAND[0]) & (w <= BAND[1])
         # WNSS1 (Hs = 1 cm) is too weak for the diffracted field: model vs the mean of WNSS2 and WNSS3,
@@ -126,13 +167,19 @@ def main():
                              for wi, n in zip(w[m], nt)])
         e_open = np.sqrt(np.sum(np.abs(mod_open - Hbar) ** 2, 1) / np.sum(np.abs(Hbar) ** 2, 1))
         e_wall = np.sqrt(np.sum(np.abs(mod_wall - Hbar) ** 2, 1) / np.sum(np.abs(Hbar) ** 2, 1))
+        Hbar_alt = 0.5 * (wn_alt["WNSS2_1"][m] + wn_alt["WNSS3_1"][m])
+        e_open_alt = np.sqrt(np.sum(np.abs(mod_open - Hbar_alt) ** 2, 1) / np.sum(np.abs(Hbar_alt) ** 2, 1))
         out["white_noise"] = {"omega": w[m], "nrmse_open": e_open, "nrmse_walls": e_wall, "repeat_nrmse": rep_w,
                               "per_probe_err_open": np.sqrt(np.mean(np.abs(mod_open - Hbar) ** 2, 0)),
                               "per_probe_meas_rms": np.sqrt(np.mean(np.abs(Hbar) ** 2, 0)),
+                              "nrmse_open_alt_alignment": e_open_alt,
                               "median_nrmse_open": float(np.median(e_open)),
+                              "median_nrmse_open_alt_alignment": float(np.median(e_open_alt)),
                               "median_nrmse_walls": float(np.median(e_wall)),
                               "median_repeat": float(np.median(rep_w))}
         ax = axw.ravel()[li]
+        ax.fill_between(w[m], np.minimum(e_open, e_open_alt), np.maximum(e_open, e_open_alt), color="C0",
+                        alpha=0.25, lw=0, label="alignment sensitivity")
         ax.plot(w[m], e_open, "C0-", label="model, absorbing walls")
         ax.plot(w[m], e_wall, "C3-", label="model, rigid side walls")
         ax.plot(w[m], rep_w, "k:", label="repeatability (WNSS2 vs WNSS3)")
@@ -152,11 +199,11 @@ def main():
     for a_ in axw[-1]:
         a_.set_xlabel("omega (rad/s)")
     for a_ in axw[:, 0]:
-        a_.set_ylabel("NRMSE over probes 1-14")
+        a_.set_ylabel("NRMSE over probes 1-13")
     figw.suptitle("Diffracted field (Test 2 - Test 1): model error vs repeatability; markers = regular waves")
     figw.tight_layout()
     figw.savefig(sc.ASSETS / "layer_b_diffracted_nrmse.png", dpi=110)
-    sc.save_json(res, "layer_b.json")
+    res = merge_json("layer_b.json", res)
     per_probe_figure(res)
 
 

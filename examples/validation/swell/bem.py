@@ -9,7 +9,7 @@ axis through A, which lifts the float for heading 0; ``rotated_z`` turns the axi
 so for every device a positive dof value lifts the float.  Basin side walls are modelled
 with mirror-image devices (``images``): an image moves exactly like its parent device, so its
 radiation problem is the parent's.  Finite-depth problems are solved without mesh symmetry
-(Capytaine fails every finite-depth problem with symmetric meshes).
+(in our runs Capytaine failed every finite-depth problem with symmetric meshes).
 
     python bem.py [--layouts L0 L7 ...] [--images 0 1 2] [--jobs 8]
 """

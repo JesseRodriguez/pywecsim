@@ -22,7 +22,15 @@ if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 ASSETS = REPO / "docs" / "assets" / "swell"
 CACHE = HERE / "_cache"
-DATA = Path(os.environ.get("SWELL_DATA", "/Users/scsl/Documents/WECStuff/data/swell/SWELL"))
+_data = os.environ.get("SWELL_DATA")
+DATA = Path(_data) if _data else None          # set $SWELL_DATA (or run_all.py --data) to the SWELL folder
+
+
+def _data_dir() -> Path:
+    if DATA is None:
+        raise RuntimeError("set the environment variable SWELL_DATA to the extracted SWELL folder "
+                           "(the one holding 'Tests' and 'Linear motors'), or use run_all.py --data")
+    return DATA
 
 RHO, G, DEPTH = 1000.0, 9.81, 0.9
 FS = 200.0                                     # Hz, all channels (paper Sec. 2.2)
@@ -126,7 +134,7 @@ def load(layout: str, sea: str | SeaState) -> dict:
     """One SWELL file as a dict of float arrays (``time`` 1-D; device channels ``(n_dev, n_t)``)."""
     import scipy.io as sio
     s = SS[sea] if isinstance(sea, str) else sea
-    d = sio.loadmat(DATA / "Tests" / layout / s.file)
+    d = sio.loadmat(_data_dir() / "Tests" / layout / s.file)
     out = {k: np.asarray(v, float) for k, v in d.items() if not k.startswith("__")}
     out["time"] = out["time"].ravel()
     out["devices"] = LAYOUTS[layout]
@@ -135,7 +143,7 @@ def load(layout: str, sea: str | SeaState) -> dict:
 
 def load_motor(dev: int, name: str) -> dict:
     import scipy.io as sio
-    d = sio.loadmat(DATA / "Linear motors" / f"D{dev}" / f"{name}.mat")
+    d = sio.loadmat(_data_dir() / "Linear motors" / f"D{dev}" / f"{name}.mat")
     return {k: np.asarray(v, float).ravel() for k, v in d.items() if not k.startswith("__")}
 
 
@@ -197,13 +205,19 @@ RUNS = ("WE", "UM", "CM_P", "CM_PI")       # Test 2, Test 3, Test 4 passive, Tes
 CONTROL_PROBE = 14                          # WP14: away from the devices, on the device row (X = 0)
 
 
-def run_delays(d, sea: SeaState, probe: int = CONTROL_PROBE, band=(3.0, 9.0)):
+def run_delays(d, sea: SeaState, probe: int = CONTROL_PROBE, band=(3.0, 9.0), expected=None):
     """Time offset (s) of each run relative to the Test-1 run, from the control probe WP14.
 
     The tests of one file are separate runs synchronised on the wavemaker trigger, but the waves at
-    WP14 (which sees almost no scattered wave) arrive tens of ms apart from run to run.  Regular
-    waves: phase difference of the fitted first harmonic; others: slope of the cross-spectrum phase
-    over ``band`` (coherence > 0.95).  ``y_run(t) ~ y_T1(t - tau)``.
+    WP14 arrive -93...+91 ms apart from run to run (the offset grows with wave amplitude: about
+    -15 ms in WNSS1, -80 ms in WNSS3).  Regular waves: phase difference of the fitted first harmonic;
+    others: slope of the cross-spectrum phase over ``band`` (coherence > 0.95).
+    ``y_run(t) ~ y_T1(t - tau)``.
+
+    WP14 is not free of scattered waves: the BEM puts a diffracted field of 3-10 % and a radiated
+    field of up to ~20 % of the incident amplitude there.  ``expected`` (optional) maps a run name to
+    a callable ``f(omega) -> complex`` giving the modelled ratio eta_run / eta_T1 at WP14; its phase
+    is removed before the delay is estimated (used for the alignment-sensitivity band).
     """
     t = d["time"]
     ref = d["waveElevation_UD"][probe - 1]
@@ -213,11 +227,15 @@ def run_delays(d, sea: SeaState, probe: int = CONTROL_PROBE, band=(3.0, 9.0)):
         if key not in d:
             continue
         y = d[key][probe - 1]
+        ex = None if expected is None else expected.get(r)
         if sea.kind == "regular":
             om = 2 * np.pi / sea.period
             t0, t1 = 15.0, min(45.0, t[-1] - 1)
             X = harmonic_fit(t, np.vstack([ref, y]), om, t0, t1)[:, 0]
-            out[r] = float(np.angle(X[1] / X[0]) / om)
+            ph = np.angle(X[1] / X[0])
+            if ex is not None:
+                ph = np.angle(np.exp(1j * ph) / ex(np.array([om]))[0])
+            out[r] = float(ph / om)
         else:
             sel = t > 10.0
             w, H, C = cross_tf(ref[sel], y[sel])
@@ -225,7 +243,8 @@ def run_delays(d, sea: SeaState, probe: int = CONTROL_PROBE, band=(3.0, 9.0)):
             if m.sum() < 5:
                 out[r] = 0.0
                 continue
-            ph = np.unwrap(np.angle(H[m]))
+            Hm = H[m] if ex is None else H[m] / ex(w[m])
+            ph = np.unwrap(np.angle(Hm))
             out[r] = float(np.polyfit(w[m], ph, 1)[0])
     return out
 
@@ -239,17 +258,18 @@ def shift(x, tau, fs=FS):
     return np.fft.irfft(X * np.exp(2j * np.pi * f * tau), nf, axis=-1)[..., :n]
 
 
-def load_aligned(layout: str, sea: str | SeaState) -> dict:
+def load_aligned(layout: str, sea: str | SeaState, expected=None) -> dict:
     """:func:`load` with the wave-probe channels of the Test-2/3/4 runs shifted onto the Test-1
-    probe time base (lag at the control probe WP14, :func:`run_delays`).
+    probe time base (lag at the control probe WP14, :func:`run_delays`; ``expected`` as there).
 
     Only the probe channels are shifted: the device channels (torque, motion) are already
     consistent with the Test-1 probes (the phase of torque / Test-1 elevation agrees within 1-6 deg
-    between WNSS1-3), whereas the Test-2/3/4 probe records lag the Test-1 record by -90...+60 ms at
-    WP14, which would swamp the diffracted/radiated differences (see swell.md, "Timing")."""
+    between WNSS1-3), whereas the Test-2/3/4 probe records are offset from the Test-1 record by
+    -93...+91 ms at WP14, which would swamp the diffracted/radiated differences (swell.md, "Timing").
+    WP14 itself is therefore excluded from the probe-field error metrics."""
     s = SS[sea] if isinstance(sea, str) else sea
     d = load(layout, s)
-    tau = run_delays(d, s)
+    tau = run_delays(d, s, expected=expected)
     for r in RUNS:
         k = f"waveElevation_{r}"
         if k in d:

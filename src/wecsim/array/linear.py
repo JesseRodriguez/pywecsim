@@ -630,6 +630,9 @@ class ArrayBEM:
     def isolated(self, device_index: int | None = None) -> "ArrayBEM":
         """The same device alone at the origin (same frequencies, directions, depth); with
         ``device_index``, oriented as that device of the array (default: heading 0)."""
+        if device_index is None and np.any(self.orientations % 360.0):
+            raise ValueError("the array has rotated devices: pass device_index to isolated() so the isolated "
+                             "device has the same heading (a q-factor against a heading-0 device is wrong)")
         yaw = 0.0 if device_index is None else float(self.orientations[device_index])
         a = ArrayBEM(self.device, [[0.0, 0.0]], self.omega, np.degrees(self.wave_directions),
                      water_depth=self.water_depth, rho=self.rho, g=self.g, lid=self.lid,

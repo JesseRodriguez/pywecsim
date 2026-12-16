@@ -171,6 +171,8 @@ def simulate(layout, sea, mode="UM", dt=0.01, t_end=None, T_lag=0.0, kind="ident
     t = d["time"]
     eta = d["waveElevation_UD"][elev_probe - 1]
     if s.name in BAD_TEST1:
+        # NB: WP14 of the same Test-3/4 run, used without any timing correction; WP14 also carries a
+        # weak scattered/radiated wave and the basin non-uniformity (lower ISS2-1 correlations)
         run = {"UM": "UM", "P": "CM_P", "PI": "CM_PI"}[mode]
         eta = d[f"waveElevation_{run}"][sc.CONTROL_PROBE - 1]
     if t_end is None:

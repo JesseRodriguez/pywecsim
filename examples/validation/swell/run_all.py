@@ -12,9 +12,11 @@
 7. layer_d.py     array interaction ratios (excitation, motion)       -> layer_d.{json,png}
 8. walls.py       image convergence, wall-mediated interaction, early/late windows -> walls.{json,png}
 9. layer_e.py     pywecsim time-domain runs of Tests 3/4 (irregular)  -> layer_e.{json,png}
+10. checks.py     SHA-256, timing, hinge-projection and ISS2-1 checks  -> checks.json
+11. summary.py    headline numbers quoted in swell.md                  -> summary.json
 
 The raw data (Mendeley doi:10.17632/n34wcksmts.2, CC BY 4.0) are read from ``--data`` (default:
-``$SWELL_DATA`` or /Users/scsl/Documents/WECStuff/data/swell/SWELL) and never written to.  BEM
+``$SWELL_DATA``; one of the two is required) and never written to.  BEM
 files, probe transfer functions and simulations go to ``_cache/`` (git-ignored).  Scripts that read
 the raw files run with ``python -I``.
 """
@@ -31,10 +33,13 @@ HERE = Path(__file__).resolve().parent
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--data", default=os.environ.get("SWELL_DATA", "/Users/scsl/Documents/WECStuff/data/swell/SWELL"))
+    ap.add_argument("--data", default=os.environ.get("SWELL_DATA"),
+                    help="extracted SWELL folder (holding 'Tests' and 'Linear motors'); default $SWELL_DATA")
     ap.add_argument("--jobs", type=int, default=10)
     ap.add_argument("--skip-td", action="store_true", help="skip the pywecsim time-domain runs (layer e)")
     a = ap.parse_args()
+    if not a.data:
+        ap.error("give --data or set SWELL_DATA")
     env = dict(os.environ)
     env["SWELL_DATA"] = a.data
     env.setdefault("OMP_NUM_THREADS", "1")
@@ -55,6 +60,8 @@ def main():
     run("walls.py")
     if not a.skip_td:
         run("layer_e.py", "--jobs", a.jobs)
+        run("checks.py")
+        run("summary.py")
 
 
 if __name__ == "__main__":

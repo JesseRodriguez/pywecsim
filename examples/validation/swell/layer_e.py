@@ -4,7 +4,9 @@ empty-basin elevation at the D1 centre (Test 1, WP15), against the measured moti
 * Test 3 (zero PTO force reference) and Test 4 (passive P / reactive PI control, Table 5 gains) in
   ISS1-1, ISS2-1, ISS3-1, layouts L0-L5 (Test 4 exists for L0-L5 only).
 * Per device: standard deviation of the angle, mean absorbed power ``P = phi <dtheta^2> + psi <theta dtheta>``
-  (from the recorded torque reference and angular velocity), time-series NRMSE and correlation of the
+  (the "measured" power is -(recorded torque *reference*) x (Kalman-filtered angular velocity), not the
+  power the motor delivered: its force tracking error is 34-54 % RMS in the IO chirps; under passive
+  control the power ratio is simply the squared velocity-std ratio), time-series NRMSE and correlation of the
   angle on t = 20 s ... end, and the array power ratio ``P_j^L / P_D1^L0``.
 * Repeatability: SWELL repeats no irregular realisation; ISS*_2 is a different phase realisation of
   the same spectrum, so the realisation-to-realisation scatter of std/power (Test 3 only) is
@@ -110,7 +112,7 @@ def main():
             for r in ("1", "2"):
                 t, th, om, tq = measured(L, f"{fam}_{r}", "UM")
                 v.append(stats(t, th, om, tq)["theta_std"])
-            scat[f"{L}_{fam}"] = float(np.mean(np.abs(v[0] - v[1]) / (0.5 * (v[0] + v[1]))) / 2)
+            scat[f"{L}_{fam}"] = float(np.mean(np.abs(v[0] - v[1]) / (0.5 * (v[0] + v[1]))))  # relative difference
     res["realisation_scatter_theta_std"] = scat
     # array power ratios (Test 4): P_j^L / P_D1^L0
     q = {}

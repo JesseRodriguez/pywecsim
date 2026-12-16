@@ -268,3 +268,36 @@ def test_device_orientation_flipped_hinge():
     fb = plain.free_surface_transfer(-pts)       # rotate the points with the device
     np.testing.assert_allclose(fa.eta_radiation.values, fb.eta_radiation.values, rtol=1e-6, atol=1e-10)
     assert flipped.isolated(0).orientations[0] == 180.0
+
+
+def test_device_orientation_two_devices_finite_depth_mirror():
+    """Two copies of a non-axisymmetric, off-centre hinged body at headings 0 and 180 in finite depth:
+    the layout is its own mirror image (x -> -x), so head-sea and following-sea results swap between
+    the devices; the eigen-expansion field equals the solver Green-function field."""
+    from wecsim.bem import BodySpec
+    import capytaine as cpt
+    box = cpt.mesh_parallelepiped(size=(0.8, 0.5, 0.6), center=(0.35, 0.0, -0.3), resolution=(6, 4, 4),
+                                  name="box").immersed_part()
+    dev = L.DeviceSpec([BodySpec(mesh=box, name="f", dofs=["Pitch"], rotation_center=(1.2, 0.0, 0.5),
+                                 cg=(0.35, 0.0, -0.3), mass=100.0, inertia=np.array([[200.0]]), lid=False)])
+    arr = L.ArrayBEM(dev, [[-2.0, 0.0], [2.0, 0.0]], [1.6, 2.4], [0.0, 180.0], water_depth=3.0,
+                     orientations=[0.0, 180.0], lid=False)
+    ds = arr.solve(n_jobs=1)
+    F = ds.excitation_force.transpose("omega", "wave_direction", "influenced_dof").values
+    A = ds.added_mass.transpose("omega", "radiating_dof", "influenced_dof").values
+    np.testing.assert_allclose(F[:, 0, 0], F[:, 1, 1], rtol=1e-5)
+    np.testing.assert_allclose(F[:, 0, 1], F[:, 1, 0], rtol=1e-5)
+    np.testing.assert_allclose(A[:, 0, 0], A[:, 1, 1], rtol=1e-5)
+    np.testing.assert_allclose(A[:, 0, 1], A[:, 1, 0], rtol=1e-5)
+    pts = np.array([[0.0, 1.5], [3.5, -2.0], [-6.0, 4.0], [8.0, 1.0]])
+    fe = arr.free_surface_transfer(pts, field_method="eigen")
+    fb = arr.free_surface_transfer(pts, field_method="bem")
+    for v in ("eta_diffraction", "eta_radiation"):
+        err = np.nanmax(np.abs(fe[v].values - fb[v].values)) / np.nanmax(np.abs(fb[v].values))
+        assert err < 0.02, (v, err)      # the tabulated finite-depth Green function is good to ~1 %
+    fm = arr.free_surface_transfer(pts * np.array([-1.0, 1.0]), field_method="eigen")
+    np.testing.assert_allclose(fe.eta_diffraction.values[:, 0], fm.eta_diffraction.values[:, 1], rtol=1e-4, atol=1e-8)
+    np.testing.assert_allclose(fe.eta_radiation.values[:, 0], fm.eta_radiation.values[:, 1], rtol=1e-4, atol=1e-8)
+    with pytest.raises(ValueError):
+        arr.isolated()
+    assert arr.isolated(1).orientations[0] == 180.0

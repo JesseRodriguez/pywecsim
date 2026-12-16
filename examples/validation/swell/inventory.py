@@ -35,6 +35,9 @@ def sync_check():
                 c = np.concatenate([c[-(len(x) - 1):], c[:len(x)]]) / np.sqrt((x * x).sum() * (y * y).sum())
                 i = int(np.argmax(c))
                 row[r] = {"peak_corr": float(c[i]), "lag_s": float((i - (len(x) - 1)) / sc.FS)}
+            if s.name not in ("ISS2_1",):
+                for r, v in sc.run_delays(d, s).items():
+                    row[r]["wp14_delay_s"] = v
             out[f"{L}/{s.name}"] = row
     return out
 
@@ -45,7 +48,7 @@ def main():
     for L, devs in sc.LAYOUTS.items():
         rows = {}
         for s in sc.SEA_STATES:
-            f = sc.DATA / "Tests" / L / s.file
+            f = sc._data_dir() / "Tests" / L / s.file
             info = sio.whosmat(f)
             names = sorted(n for n, *_ in info)
             shp = {n: list(sh) for n, sh, _ in info}
@@ -74,6 +77,13 @@ def main():
     inv["sync_check_WP14"] = sync_check()
     bad = {k: v for k, v in inv["sync_check_WP14"].items() if any(r["peak_corr"] < 0.9 for r in v.values())}
     inv["sync_anomalies"] = bad
+    dl = [(r["wp14_delay_s"], k) for k, v in inv["sync_check_WP14"].items() for r in v.values() if "wp14_delay_s" in r]
+    by_wn = {s.name: float(np.median([r["wp14_delay_s"] for k, v in inv["sync_check_WP14"].items()
+                                      if k.endswith(s.name) for r in v.values() if "wp14_delay_s" in r]))
+             for s in sc.WHITE}
+    inv["wp14_delays"] = {"min_s": min(dl)[0], "max_s": max(dl)[0], "min_case": min(dl)[1], "max_case": max(dl)[1],
+                          "median_by_white_noise_level_s": by_wn}
+    print("WP14 run offsets", inv["wp14_delays"])
     print("records whose Test-1 run does not match the other runs:", sorted(bad))
     sc.save_json(inv, "inventory.json")
     for L, v in inv["layouts"].items():
