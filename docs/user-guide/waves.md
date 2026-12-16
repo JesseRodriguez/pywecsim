@@ -49,6 +49,57 @@ only the summation order of the vectorised elevation loops differs.
 The ramp \(R(t) = \tfrac12\bigl(1-\cos(\pi t/T_r)\bigr)\) for \(t < T_r\) (`simu.rampTime`)
 multiplies the excitation and the stored elevation `waves.waveAmpTime`.
 
+## Nonlinear regular waves: Stokes 2nd–5th order (pywecsim extension)
+
+ProteusDS offers Airy, Stokes 2nd- and Stokes 5th-order regular waves. pywecsim implements
+Fenton's (1985) Stokes theory of **any order 1–5** and, as the high-accuracy option, the Fourier
+stream-function solution of Rienecker & Fenton (1981):
+
+```python
+waves = waveClass('stokes')            # = 'regular' with waves.stokes = {} (5th order defaults)
+waves.height, waves.period = 4.0, 8.0
+waves.stokes = {'order': 5,            # 1..5
+                'criterion': 1,        # 1: Eulerian mean current, 2: mass-transport velocity
+                'current': 0.0}        # value of that current [m/s] along the wave direction
+# or, for steep/long waves (any non-breaking steady wave):
+waves.stokes = {'theory': 'fourier', 'nFourier': 24}
+```
+
+| option | default | meaning |
+|---|---|---|
+| `theory` | `'stokes'` | `'stokes'` (Fenton 1985) or `'fourier'` (stream function) |
+| `order` | 5 | Stokes order 1–5 (order 1 is exactly the linear Airy wave) |
+| `criterion` | 1 | mean-flow definition: 1 = Eulerian current \(c_E\) (Stokes' 1st definition), 2 = depth-averaged mass transport \(c_S\) (2nd definition; `current = 0` is a closed wave tank) |
+| `current` | 0.0 | \(c_E\) or \(c_S\) [m/s]; Doppler-shifts the dispersion relation |
+| `includeMeanFlow` | True | include the Eulerian mean flow \(c_E\) in the kinematics (do **not** also set `waves.current` to the same current) |
+| `nFourier` | 24 | number of Fourier modes for `theory='fourier'` |
+| `allowBreaking` | False | breaking limit \(H > 0.142\,L\tanh kd\) is an error unless True (then a warning), as ProteusDS' `$AllowExceedWaveBreakingLimit` |
+| `warnings` | True | emit the validity warnings (Ursell number \(HL^2/d^3 > 30\), \(L/d > 10\), poorly convergent series) |
+
+**What becomes nonlinear.** The wave elevation (`waveAmpTime`, markers, `waveElevationGrid`) and the
+incident-wave kinematics/pressure used by Morison elements, panel drag (the kinematics are evaluated
+up to the instantaneous Stokes surface instead of being held constant above \(z = 0\)), the
+`windLoad` wet/dry split and the nonlinear Froude–Krylov force of `nonlinearHydro` (full Bernoulli
+pressure on the instantaneous wetted panels minus the linear first-harmonic FK on the mean
+panels). **The linear BEM excitation, radiation and wave power remain linear** (first harmonic of
+amplitude `height/2` at `omega`, linear wavenumber in `waves.wavenumber`); the nonlinear wavenumber
+is `waves.nonlinearWave.k`.
+
+Truncation: at order \(N\) the elevation and potential keep \(\varepsilon^i, i \le N\)
+(\(\varepsilon = kH/2\)); the wave speed keeps \(\varepsilon^p\) with \(p+1 \le N\), so orders 1–2
+use the linear dispersion relation (as ProteusDS); the free-surface residuals are then
+\(O(\varepsilon^{N+1})\). The wave object is also usable standalone:
+
+```python
+from wecsim.stokes import StokesWave, StreamFunctionWave
+s = StokesWave(H=4.0, T=8.0, d=30.0, order=5)
+u, dudt, eta = s.kinematics(points, t)        # (N,3), (N,3), (N,)
+p = s.pressure(points, t, rho=1025.0)         # total gauge pressure
+print(s.k, s.c, s.validity())
+```
+
+Validation: [Stokes waves parity note](../validation/parity/stokes_waves.md).
+
 ## Property reference
 
 | Property | Default | Units | Description |

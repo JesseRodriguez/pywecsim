@@ -146,6 +146,10 @@ exclude_docs: |
   /tutorials/README.md
   /tutorials/*.py
 
+# ProteusDS-parity validation notes (catalogue pages, linked from the user guide)
+not_in_nav: |
+  /validation/parity/*.md
+
 validation:
   omitted_files: warn
   absolute_links: info

@@ -75,6 +75,10 @@ class bodyClass:
         #                    wetted='instantaneous'|'mean', max_panels=None, update='step'|'continuous',
         #                    side='both'|'upstream')
         self.panelDrag = None
+        # wind drag on the dry panels of the mesh (pywecsim extension, see core.wind_loads.WindLoadPlugin):
+        # None (off) or dict(wind=windFieldClass, cd=[cdx, cdy, cdz], rho=None, mesh=None,
+        #                    dry='instantaneous'|'mean', side='upstream'|'both', relative=True, max_panels=None)
+        self.windLoad = None
         self.quadDrag = {"drag": np.zeros((6, 6)), "cd": np.zeros(6), "area": np.zeros(6)}
         self.QTFs = 0
         self.paraview = 1
