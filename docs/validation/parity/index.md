@@ -1,0 +1,46 @@
+# ProteusDS parity: capability catalogue
+
+pywecsim began as a port of WEC-Sim. The modules below add the ProteusDS (DSA Ltd.)
+capabilities most relevant to wave-energy and WEC-array work, following the ProteusDS 2015
+manual. Every module is opt-in: with its switch off, results are bit-identical to the WEC-Sim
+port. Each module has at least one **external validation target** (an analytic solution, a
+published table or dataset, or an independent numerical method), catalogued with its citation,
+metric and achieved agreement on the linked page.
+
+| Capability | ProteusDS feature | pywecsim | Validation target (type) | Agreement | Page |
+|---|---|---|---|---|---|
+| WAMIT radiation/diffraction, hydrostatics | RadDiff hydrodynamic model | WEC-Sim port (`bemio`, `core`) | WEC-Sim regression outputs; WAMIT | 0.03–0.1 % RMS | [Validation](../../validation.md) |
+| Nonlinear Froude–Krylov on the instantaneous wetted surface | mesh buoyancy/FK | `nonlinearHydro` | WEC-Sim regression | as WEC-Sim | [Validation](../../validation.md) |
+| Panel-wise relative-velocity drag | mesh drag (Zou et al. Eq. 12) | `body.panelDrag` | frequency-domain intercepted power (via the array pipeline) | 0.3 % | [Arrays](../../user-guide/arrays.md) |
+| Re-, KC- and seabed-proximity-dependent Cd/Ca | `FluidCoefficientReynolds/KC/SeabedProximity` | `wecsim.core.coefficients` | Keulegan & Carpenter (1958), J. Res. NBS 60:423, Tables 3–4 (published experiment); ProteusDS default Cd(Re) table | Cm/Cd RMS 0.15/0.21 vs 57 runs (leave-one-out 0.19/0.25); Re table exact | [Coefficients](coefficients.md) |
+| Panel-wise Morison inertia (FK + added mass) | mesh Morison inertia (manual §6.3) | `body.panelInertia` | analytic sphere/cylinder added mass; Capytaine; buoyant-sphere pendulum (DSA AT035 analogue) | Ca 0.4989 vs 0.5; excitation 0.99 of BEM; period +0.05 % | [Coefficients](coefficients.md) |
+| Current profiles: uniform, step, shear, power law, custom, time-varying | `$CurrentProfile` 1–8 | `wecsim.currents` | analytic drag integrals | O(n⁻²), 5e-7 at 480 elements | [Currents](currents.md) |
+| Current on mooring lines | current loads on cables | `mooring.moorDynCurrent` | independent shooting solution of the extensible cable in current | 1 mm / 0.016 % (N = 80), 2nd-order convergence | [Currents](currents.md) |
+| Wave–current interaction (Doppler shift, blocking) | `$WaveReferenceCurrentSpeed/Heading` | `waves.waveCurrentInteraction` | analytic dispersion (Peregrine 1976); exact constant-vorticity dispersion (Thompson 1949) | 1e-13; 0.07 % with the weighted reference current | [Currents](currents.md) |
+| Rigid-body seabed contact and Coulomb friction, bathymetry | seabed contact (manual §3.6) | `body.seabedContact` | analytic sliding block, stick–slip threshold, spring–dashpot bounce | 1e-13 to 2e-4 | [Seabed & cables](seabed_cables.md) |
+| Cable bending stiffness | cubic-spline cable FE (bending) | `mooring.moorDynPatch` (MoorDyn EI) | exact large-deflection elastica (Mattiasson 1981 problem) | tip deflection +0.13–0.26 % (20 segments) | [Seabed & cables](seabed_cables.md) |
+| Cable–seabed friction | cable seabed friction | `mooring.moorDynPatch` | Jonkman (2007) grounded catenary with friction | fairlead tension 0.1 %, RMS 0.3–0.5 % of H | [Seabed & cables](seabed_cables.md) |
+| Higher-order Stokes waves (2nd–5th) and stream-function waves | higher-order Stokes waves (manual ch. 3) | `waveClass('stokes')` | Fenton (1985) Tables 2–3 (published); Rienecker & Fenton (1981) stream-function solution | coefficients to 6 decimals; error O(ε⁶) | [Stokes waves](stokes_waves.md) |
+| Wind loads on hulls; wind profiles and spectra | mesh wind loading, wind profiles/spectra | `body.windLoad`, `wecsim.windfield` | analytic drag (DSA AT062, AT072–74 analogues); Kaimal / API spectra | 1e-6; variance +0.8 % | [Wind](wind.md) |
+| Directional spectra, array wave field (SWAN coupling) | ProteusDS + SWAN workflow (Zou et al. 2024) | `wecsim.array` | Capytaine full-array BEM; SWAN energy budget | see page | [Arrays](../../user-guide/arrays.md) |
+
+## Not (yet) at parity
+
+| ProteusDS feature | Status in pywecsim |
+|---|---|
+| Cable **torsion**; cubic-spline FE cables | MoorDyn lumped-mass lines with axial stiffness and bending (EI); no torsion |
+| 2.5-D/3-D spatially varying currents, seabed boundary layer | horizontally uniform currents only |
+| Winches, payout and tension controllers | not implemented |
+| Thrusters, foils, waypoint control | not implemented (not used for WECs) |
+| Nets (wake and self-shielding) | not implemented (aquaculture) |
+| True static friction ("sticking") | regularised Coulomb (creep below the threshold) in both MoorDyn and the rigid-body contact |
+
+## Validation targets still to run
+
+| Target | What it tests | Access |
+|---|---|---|
+| Triton 1:30 tank tests, Mundon & Rosenberg, MHKDR submission 302, doi:10.15473/1513777 | end-to-end moored multi-mode WEC (the device Zou et al. modelled in ProteusDS) | open data |
+| Zou et al. (2024) RM3 mooring layout in MoorDyn | the paper's moored RM3, three catenary lines | open (paper geometry) |
+| Hall & Goupee (2015), Ocean Eng. 104:590, doi:10.1016/j.oceaneng.2015.05.035 | MoorDyn coupled-mooring dynamics vs DeepCwind tank tests | paywalled (OSTI record may be free) |
+| Pode (1951), DTMB Report 687 | tabulated equilibrium of a flexible cable in a uniform stream (external target for currents on cables) | to be fetched |
+| Yamamoto, Nath & Slotta (1974), J. Waterways Harbors Coastal Eng. Div. ASCE 100(4) | seabed-proximity Cd/Cm (citation to be verified) | to be fetched |

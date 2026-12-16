@@ -191,7 +191,9 @@ nav:
       - Coverage & reproduced quirks: migrating/coverage.md
   - Applications:
       - applications/index.md
-  - Validation: validation.md
+  - Validation:
+      - validation.md
+      - ProteusDS parity: validation/parity/index.md
   - Theory:
       - theory/index.md
       - Simulink library mapping: theory/simulink-mapping.md
