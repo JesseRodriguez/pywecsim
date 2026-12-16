@@ -233,6 +233,116 @@ The drag is also included (with WEC-Sim's minus sign) in `forceMorisonAndViscous
 * Panels are wetted when their centroid is below the free surface; there is no waterline
   clipping, so use a mesh fine enough near the waterline (or `wetted='mean'`).
 
+## Re, KC and seabed-proximity coefficient laws (pywecsim extension)
+
+By default Morison elements and panel drag use constant coefficients (bit-identical to the
+behaviour without this feature). Adding a `coefficients` dict to `body.morisonElement` or
+`body.panelDrag` makes Cd (and, for Morison elements, Ca) a function of the Reynolds number, the
+Keulegan–Carpenter number and the gap to the seabed, like ProteusDS's `FluidCoefficientReynolds`,
+`FluidCoefficientKC` and `FluidCoefficientSeabedProximity` features.
+
+```python
+b.morisonElement["coefficients"] = {
+    "D": 0.5,                          # characteristic diameter/width [m], scalar or one per element
+    "nu": 1.0e-6,                      # kinematic viscosity [m^2/s]
+    "cd": {"kc": "kc1958_cylinder",    # built-in law (absolute Cd(KC))
+           "re": [[1e4, 1.0], [3e5, 1.0], [5e5, 0.4]]},   # table = scaling factors (ProteusDS style)
+    "ca": {"kc": "kc1958_cylinder",    # absolute Cm(KC) -> Ca = Cm - 1
+           "seabed": {"table": [[0.0, 2.3], [0.5, 1.3], [2.0, 1.0]], "mode": "factor"}},
+    "kc": {"method": "running", "window": None},   # or "sea_state", or {"method": "fixed", "value": 12}
+    "seabed_z": None,                  # default: -waves.waterDepth
+    "axes": None,                      # option 1 / panel drag: body axes the laws act on, e.g. [1, 1, 0]
+}
+body[0].panelDrag = {"cd": [1.0, 1.0, 1.0],
+                     "coefficients": {"D": 10.0, "cd": {"re": "proteusds_cylinder_re"}}}
+```
+
+**Laws.** Each entry is a built-in name, an `(n, 2)` table `[[x, y], ...]` (scaling factors on the
+base coefficient, linear interpolation, clamped at the ends — the ProteusDS convention) or a dict
+`{"table": ..., "mode": "factor" | "absolute", "interp": "linear" | "log", "quantity": "cm"}`. An
+`absolute` law replaces the base coefficient (at most one per coefficient); the other laws
+multiply it. `quantity="cm"` marks an inertia-coefficient table (Ca = Cm − 1).
+
+| Built-in | Variable | Meaning |
+|---|---|---|
+| `kc1958_cylinder` | KC | Keulegan & Carpenter (1958) cylinders: absolute Cd(KC) for `cd`, Cm(KC) for `ca`. Gaussian-kernel smoothing in ln KC (bandwidth 0.15) of their Table 3 (57 runs), KC = 2.7–120 |
+| `kc1958_plate` | KC | the same for flat plates (Table 4, 36 runs, KC = 1.7–118) |
+| `proteusds_cylinder_re` | Re | ProteusDS 2015 default `$CDcRe` cylinder curve (scaling factor, log-Re interpolation), Re = 0.1–10⁷ |
+
+**Dimensionless numbers.**
+
+* **Re** = |u_rel,⊥| D/ν, instantaneous, from the relative velocity in the plane of the law (option 2:
+  normal to the element axis; option 1 and panel drag: the `axes` components, body frame).
+* **KC** = U_m T/D. With `method="running"` (default) pywecsim keeps, per element/panel,
+  exponentially weighted running means (time constant `window`, default 3 wave periods, 20 s
+  without waves) of |u_rel,⊥|² and |du_rel,⊥/dt|² (finite differences between time steps), and uses
+  U_m = √2 σ_u, T = 2π σ_u/σ_a. For a sinusoidal relative flow this is exactly the amplitude and
+  period; for irregular seas it is the significant velocity amplitude and the mean zero-crossing
+  period of the relative velocity. The running means start from the `sea_state` estimate — the same
+  formula with the spectral moments of the undisturbed incident-wave velocity at the element (body
+  fixed) plus the current — which `method="sea_state"` keeps for the whole run. A steady flow gives
+  KC = ∞ (last table value). The relative velocity includes the body motion, so a body oscillating
+  in still water gets the right KC.
+* **gap/D**: Morison elements (z_element − D/2 − seabed_z)/D, i.e. the clearance under the cylinder;
+  panels (z_panel − seabed_z)/D.
+
+Option 2 elements apply the laws to the normal coefficients only; option 1 elements to the `axes`
+columns (default all). With laws active, option-1 Ca keeps its sign (Cm < 1 occurs near KC ≈ 15)
+— WEC-Sim's `|Ca·RotMax|` is replaced by the diagonal of R diag(Ca) Rᵀ. Extra outputs:
+`kcMorison`, `reynoldsMorison`, `gapRatioMorison` (nt, n_el), `cdMorison`, `caMorison`
+(nt, n_el, 3); for panel drag `cdPanelDragMean` and `reynoldsPanelDragMean` / `kcPanelDragMean`
+(wetted-area weighted means). Validation:
+[coefficient laws and panel inertia](../validation/parity/coefficients.md).
+
+## Panel-wise Morison inertia (pywecsim extension)
+
+`body.panelInertia` gives a body **without BEM data** (`bodyClass()` with no h5, `nonHydro`) the
+wave inertia loads of the ProteusDS mesh model (manual §6.3.3 and §6.3.5):
+
+* **Froude–Krylov**: the linear incident-wave dynamic pressure integrated over the wetted panels,
+  F = −Σ p(c_j) A_j n_j (`froude_krylov="pressure"`, default), or ρ V_j du/dt at the tetrahedron
+  centroids (`"volume"`). Hydrostatics stay with the body's constant buoyancy (`volume`).
+* **added mass**: each panel and an apex form a tetrahedron (volume V_j, centroid C_j). The fluid
+  acceleration part Σ ρ V_j diag(Ca) du/dt(C_j) is applied as excitation; the body-acceleration
+  part is a constant body-frame 6×6 matrix — ρ V diag(Ca) in translation, first moments
+  Σ ρ V_j C_j in the coupling blocks and the integral of −ρ [r]× diag(Ca) [r]× over the
+  tetrahedra (exact tetrahedron second moments) in rotation — rotated with the body and added to
+  the body mass by the solver (implicit, no transport delay).
+
+```python
+sphere = bodyClass()                         # no BEM data
+sphere.mass = 4.3e3; sphere.volume = 4.29; sphere.inertia = [1.7e3] * 3
+sphere.centerGravity = [0, 0, -10]
+sphere.geometryFile = "geometry/sphere.stl"  # closed mesh, outward normals, about the CG
+sphere.panelInertia = {
+    "ca": 0.5,                    # body-frame Ca (scalar or [Cax, Cay, Caz])
+    "froude_krylov": "pressure",  # 'volume' | 'none'
+    "rotation": "full",           # rigid lever arm; 'normal': CI = |C x n|/|C| scaling (ProteusDS Eq. 6.38); 'none'
+    "wetted": "instantaneous",    # FK panels below the incident free surface; 'mean': below z = 0
+    "apex": "auto",               # CG if fully submerged, else the mean-waterplane point above/below the CG
+    "mesh": None,                 # STL path; None = body.geometryFile / body.geometry
+}
+```
+
+Outputs: `forcePanelInertia` (FK + added-mass excitation, World axes, + = applied; also in
+`forceExcitation`) and `forcePanelAddedMass` (−M a; also in `forceAddedMass`).
+
+* `rotation="full"` (default) treats the added mass as rigidly attached fluid: with an
+  anisotropic Ca (e.g. `[0, 1, 1]` for a cylinder along x) the pitch added inertia equals strip
+  theory, but a body of revolution spinning about its own axis gets a spurious added inertia
+  (Ca ρ ∫(x² + y²) dV). `rotation="normal"` scales each tetrahedron's lever arm by
+  CI = |C × n|/|C| (ProteusDS Eq. 6.38): the sphere spin inertia vanishes (DSA validation test
+  AT063), but the end caps of elongated bodies lose most of their contribution (pitch of a
+  L/D = 5 cylinder drops to ~46 % of strip theory, see the validation page). Use `"normal"` for
+  near-spherical bodies, `"full"` otherwise. ProteusDS lumps each tetrahedron at its centroid
+  (Eq. 6.35, 9/16 instead of 3/5 of the second moment); pywecsim uses the exact moments.
+  ProteusDS's normal-projected force variant (Eq. 6.36) is *not* implemented: for a closed convex
+  body it gives only one third of ρ V Ca in translation.
+* The tetrahedra are built once from the panels wetted at the initial position, so the added mass
+  does not follow large draft changes. Surface-piercing bodies get no free-surface (radiation)
+  damping or frequency dependence — this is a Morison (small-body, long-wave) model; use BEM data
+  when diffraction matters (see the excitation comparison in the validation page).
+
 ## Nonlinear hydrodynamics
 
 `nonlinearHydro = 1` (mean free surface) or `2` (instantaneous free surface) replaces the linear

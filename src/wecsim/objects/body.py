@@ -75,6 +75,9 @@ class bodyClass:
         #                    wetted='instantaneous'|'mean', max_panels=None, update='step'|'continuous',
         #                    side='both'|'upstream')
         self.panelDrag = None
+        # panel-wise Morison inertia (Froude-Krylov + added mass) for bodies without BEM data
+        # (pywecsim extension, see core.advanced.PanelInertiaPlugin): None (off) or dict(ca=...)
+        self.panelInertia = None
         self.quadDrag = {"drag": np.zeros((6, 6)), "cd": np.zeros(6), "area": np.zeros(6)}
         self.QTFs = 0
         self.paraview = 1

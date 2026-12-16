@@ -10,6 +10,10 @@ Implemented (spec section / WEC-Sim source mirrored):
   ``simu.morisonDt`` for the wave variants.
 * :class:`PanelDragPlugin`       -- panel-wise Morison drag on the STL mesh with relative fluid
   velocity (``body.panelDrag``; ProteusDS / Zou et al. 2024 Eq. 12). Not a WEC-Sim feature.
+* :class:`PanelInertiaPlugin`    -- panel-wise Froude-Krylov + added-mass inertia for bodies
+  without BEM data (``body.panelInertia``; ProteusDS manual 6.3.3/6.3.5). Not a WEC-Sim feature.
+  Morison elements and panel drag accept Re/KC/seabed-gap coefficient laws
+  (:mod:`wecsim.core.coefficients`).
 * :class:`NonlinearHydroPlugin`  -- nonlinear buoyancy + Froude-Krylov on STL panels
   (``nonLinearBuoyancy.m``, ``nonFKForce.m``, ``waveElevation.m``; spec 2.3.7 / 2.4), held at
   ``simu.nonlinearDt``; cell pressures when ``simu.pressure == 1``.
@@ -310,16 +314,22 @@ def morison_wave_constants(wv):
 # ==========================================================================================
 # Morison elements
 # ==========================================================================================
-def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, rampTime):
+def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, rampTime, coef=None):
     """Total Morison wrench (6,) on the body, about the CG, World axes.
 
     Vectorised transcription of ``regWaveMorison.m`` / ``irregWaveMorison.m`` /
     ``noWaveMorison.m``. ``me`` holds (n_el, 3) arrays ``rgME``, ``z``, ``cd``, ``ca``, ``area``
     and (n_el,) ``VME``. ``wave`` is a dict of wave constants; ``current`` = (speed, direction,
     depth, option). ``acc`` is the (transport-delayed) body acceleration.
+
+    ``coef`` (optional) is a callable ``coef(t, disp, vel) -> (cd, ca)`` returning the (n_el, 3)
+    coefficient arrays to use instead of ``me['cd']``/``me['ca']`` (Re/KC/seabed laws, see
+    :mod:`wecsim.core.coefficients`); ``None`` keeps the constant WEC-Sim coefficients.
     """
     r, zax = me["rgME"], me["z"]
     Cd, Ca, Area, Vol = me["cd"], me["ca"], me["area"], me["VME"]
+    if coef is not None:
+        Cd, Ca = coef(t, disp, vel)
     ne = r.shape[0]
     RotMax = _rotmax(disp)
     rRot = r @ RotMax.T                       # RotMax * r_i
@@ -361,7 +371,9 @@ def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, ra
         else:
             areaRot = np.abs(Area @ RotMax)
             CdRot = np.abs(Cd) @ RotMax
-            CaRot = np.abs(Ca @ RotMax)
+            # WEC-Sim: |Ca RotMax|. With coefficient laws Ca may be negative (Cm < 1, Keulegan &
+            # Carpenter 1958), so the row is rotated as the diagonal of R diag(Ca) R^T instead
+            CaRot = np.abs(Ca @ RotMax) if coef is None else Ca @ (RotMax * RotMax)
             dv = fV - V_b
             da = fA - A_b
             Fe = 0.5 * np.abs(dv) * dv * rho * CdRot * areaRot + da * rho * Vol[:, None] * CaRot
@@ -372,6 +384,94 @@ def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, ra
     F = F * wet[:, None]
     M = np.cross(rRot, F)
     return np.concatenate([F.sum(0), M.sum(0)])
+
+
+def morison_relative_velocity(kind, t, disp, vel, me, wave, current, g, rampTime):
+    """(pos, zRot, RotMax, u - V_b) at the Morison elements (World axes, current counted once)."""
+    r = me["rgME"]
+    RotMax = _rotmax(disp)
+    pos = disp[:3][None, :] + r @ RotMax.T
+    zRot = me["z"] @ RotMax.T
+    V_b = vel[None, :3] + np.cross(vel[3:6][None, :], r)
+    u = current_velocity(pos[:, 2], t, current, rampTime)
+    if kind in ("regular", "irregular"):
+        for fV, _ in wave_kinematics(kind, t, pos, wave, g, rampTime):
+            u = u + fV
+    return pos, zRot, RotMax, u - V_b
+
+
+def _coef_wave_context(wv, kind):
+    """(finite water depth or None, wave period or None) for the coefficient laws."""
+    h = wv.waterDepth
+    h = float(h) if h is not None and not isinstance(h, str) and np.isfinite(float(h)) else None
+    T = None
+    if kind != "noWave":
+        try:
+            T = float(np.atleast_1d(wv.period)[0])
+        except (TypeError, ValueError, IndexError):
+            T = None
+        T = T if T and np.isfinite(T) and T > 0 else None
+    return h, T
+
+
+class MorisonCoefficients:
+    """Re/KC/seabed-dependent Cd, Ca for Morison elements (``morisonElement['coefficients']``).
+
+    Option 2: the laws act on the normal coefficients (column 0) with the relative velocity
+    normal to the element axis; option 1: on the body-frame axes ``coefficients['axes']``
+    (default all three, one scalar factor per element) with the relative velocity components on
+    those axes. See :mod:`wecsim.core.coefficients`.
+    """
+
+    def __init__(self, cfg, option, me, kind, wave, current, g, rampTime, disp0, waterDepth, period):
+        from .coefficients import CoefficientModel, sea_state_moments
+        self.option = option
+        self.me = me
+        self.kind, self.wave, self.current, self.g, self.rampTime = kind, wave, current, g, rampTime
+        ne = me["rgME"].shape[0]
+        self.axes = np.ones(3) if cfg.get("axes") is None else np.asarray(cfg["axes"], float).ravel()
+        if self.axes.size != 3:
+            raise ValueError("morisonElement['coefficients']['axes'] must have 3 entries")
+
+        def kc_init():
+            pos, zRot, RotMax, _ = morison_relative_velocity(kind, 0.0, disp0, np.zeros(6), me, wave,
+                                                             current, g, rampTime)
+            return sea_state_moments(pos, self._projector(zRot, RotMax), kind, wave, current, g)
+
+        self.model = CoefficientModel(cfg, ne, waterDepth, period, allow_ca=True, kc_init=kc_init)
+
+    def _projector(self, zRot, RotMax):
+        ne = zRot.shape[0]
+        if self.option == 2:
+            n = zRot / np.linalg.norm(zRot, axis=1)[:, None]
+            return np.eye(3)[None, :, :] - n[:, :, None] * n[:, None, :]
+        Pb = np.diag(self.axes)
+        return np.broadcast_to(RotMax.T @ Pb @ RotMax, (ne, 3, 3))
+
+    def _perp(self, dv, zRot, RotMax):
+        return np.einsum("nij,nj->ni", self._projector(zRot, RotMax), dv)
+
+    def update(self, t, disp, vel):
+        if self.model.kc_est is None:
+            return
+        _, zRot, RotMax, dv = morison_relative_velocity(self.kind, t, disp, vel, self.me, self.wave,
+                                                        self.current, self.g, self.rampTime)
+        self.model.kc_est.update(t, self._perp(dv, zRot, RotMax))
+
+    def numbers(self, t, disp, vel):
+        pos, zRot, RotMax, dv = morison_relative_velocity(self.kind, t, disp, vel, self.me, self.wave,
+                                                          self.current, self.g, self.rampTime)
+        return self.model.numbers(self._perp(dv, zRot, RotMax), z_gap=pos[:, 2] - 0.5 * self.model.D)
+
+    def __call__(self, t, disp, vel):
+        nums = self.numbers(t, disp, vel)
+        cd = np.array(self.me["cd"], float, copy=True)
+        ca = np.array(self.me["ca"], float, copy=True)
+        cols = [0] if self.option == 2 else [j for j in range(3) if self.axes[j] != 0]
+        for j in cols:
+            cd[:, j] = self.model.apply("cd", cd[:, j], nums)
+            ca[:, j] = self.model.apply("ca", ca[:, j], nums)
+        return cd, ca
 
 
 class MorisonPlugin(ForcePlugin):
@@ -414,13 +514,25 @@ class MorisonPlugin(ForcePlugin):
         self.rho, self.g, self.rampTime = simu.rho, simu.gravity, simu.rampTime
         self.dt_s, self.t0, self.dt = simu.morisonDt, simu.startTime, simu.dt
         self.held = np.zeros(6)
+        self.coef = None
+        ccfg = me.get("coefficients") if hasattr(me, "get") else None
+        if ccfg:
+            disp0 = np.zeros(6)
+            disp0[:3] = np.asarray(b.centerGravity, float).ravel() + np.asarray(b.initial["displacement"], float)
+            h, T = _coef_wave_context(wv, self.kind)
+            self.coef = MorisonCoefficients(ccfg, self.option, self.me, self.kind, self.wave, self.current,
+                                            self.g, self.rampTime, disp0, h, T)
+            if not self.coef.model.active:
+                self.coef = None
 
     def _compute(self, model, ctx):
         acc = model.delayed_acc(ctx.t)[self.bi]
         return morison_force(self.option, self.kind, ctx.t, ctx.disp[self.bi], ctx.vel[self.bi], acc,
-                             self.me, self.wave, self.current, self.rho, self.g, self.rampTime)
+                             self.me, self.wave, self.current, self.rho, self.g, self.rampTime, self.coef)
 
     def major_update(self, model, ctx):
+        if self.coef is not None:
+            self.coef.update(ctx.t, ctx.disp[self.bi], ctx.vel[self.bi])
         if self.kind != "noWave" and _hit(ctx.t, self.t0, self.dt_s, self.dt):
             self.held = self._compute(model, ctx)
 
@@ -430,14 +542,44 @@ class MorisonPlugin(ForcePlugin):
 
     def outputs(self, model, ctx):
         F = self._compute(model, ctx) if self.kind == "noWave" else self.held
-        return {f"body{self.bi + 1}_forceMorison": F.copy()}
+        out = {f"body{self.bi + 1}_forceMorison": F.copy()}
+        if self.coef is not None:
+            p = f"body{self.bi + 1}_"
+            nums = self.coef.numbers(ctx.t, ctx.disp[self.bi], ctx.vel[self.bi])
+            cd, ca = self.coef(ctx.t, ctx.disp[self.bi], ctx.vel[self.bi])
+            for key, val in nums.items():
+                out[p + {"re": "reynoldsMorison", "kc": "kcMorison", "seabed": "gapRatioMorison"}[key]] = val.copy()
+            out[p + "cdMorison"] = cd.copy()
+            out[p + "caMorison"] = ca.copy()
+        return out
 
 
 # ==========================================================================================
 # Panel-wise Morison drag (ProteusDS / Zou et al. 2024, Eq. 12)
 # ==========================================================================================
 PANEL_DRAG_DEFAULTS = {"cd": None, "formulation": "relative", "mesh": None, "wetted": "instantaneous",
-                       "max_panels": None, "update": "step", "side": "both"}
+                       "max_panels": None, "update": "step", "side": "both", "coefficients": None}
+
+
+def body_panels(b, mesh=None, what="panel model"):
+    """(center, unit normal, area) of the body's panels (body frame, about the CG).
+
+    ``mesh``: STL path; ``None`` uses ``b.geometry`` if already read, else ``b.geometryFile``.
+    """
+    from ..io.stl import read_stl
+    if mesh is None and b.geometry.center is not None:
+        return (np.asarray(b.geometry.center, float), np.asarray(b.geometry.norm, float),
+                np.asarray(b.geometry.area, float).ravel())
+    path = mesh if mesh is not None else b.geometryFile
+    if path in (None, "", "NONE"):
+        raise ValueError(f"body {b.name}: {what} needs a 'mesh' or body.geometryFile (STL)")
+    V, F = read_stl(path)
+    c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    nn = np.linalg.norm(c, axis=1)
+    area = 0.5 * nn
+    with np.errstate(invalid="ignore", divide="ignore"):
+        norm = np.where(nn[:, None] > 0, c / nn[:, None], 0.0)
+    return V[F].mean(axis=1), norm, area
 
 
 def merge_panels(center, norm, area, max_panels):
@@ -538,13 +680,17 @@ class PanelDragPlugin(ForcePlugin):
     ``update='step'`` (default) evaluates the wave kinematics and wetted set once per major step
     and extrapolates u linearly with the local acceleration inside the step (the body velocity is
     used continuously); ``update='continuous'`` re-evaluates everything at every force call.
+
+    ``coefficients`` (optional dict, :mod:`wecsim.core.coefficients`) makes Cd_k a function of the
+    panel Reynolds number, a running Keulegan-Carpenter estimate (per panel) and the panel gap to
+    the seabed; extra outputs ``cdPanelDragMean`` (nt,3: wetted-area weighted mean Cd) and
+    ``reynoldsPanelDragMean`` / ``kcPanelDragMean`` when those laws are used.
     """
 
     def __init__(self, bi):
         self.bi = bi
 
     def setup(self, model):
-        from ..io.stl import read_stl
         b = model.bodies[self.bi]
         cfg = dict(PANEL_DRAG_DEFAULTS)
         cfg.update(b.panelDrag or {})
@@ -560,21 +706,7 @@ class PanelDragPlugin(ForcePlugin):
         self.update = str(cfg["update"]).lower()
         if self.update not in ("step", "continuous"):
             raise ValueError("panelDrag['update'] must be 'step' or 'continuous'")
-        mesh = cfg["mesh"]
-        if mesh is None and b.geometry.center is not None:
-            center, norm, area = (np.asarray(b.geometry.center, float), np.asarray(b.geometry.norm, float),
-                                  np.asarray(b.geometry.area, float).ravel())
-        else:
-            path = mesh if mesh is not None else b.geometryFile
-            if path in (None, "", "NONE"):
-                raise ValueError(f"body {b.name}: panelDrag needs panelDrag['mesh'] or body.geometryFile (STL)")
-            V, F = read_stl(path)
-            c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-            nn = np.linalg.norm(c, axis=1)
-            area = 0.5 * nn
-            with np.errstate(invalid="ignore", divide="ignore"):
-                norm = np.where(nn[:, None] > 0, c / nn[:, None], 0.0)
-            center = V[F].mean(axis=1)
+        center, norm, area = body_panels(b, cfg["mesh"], "panelDrag")
         self.side = str(cfg["side"]).lower()
         if self.side not in ("both", "upstream"):
             raise ValueError("panelDrag['side'] must be 'both' or 'upstream'")
@@ -591,8 +723,38 @@ class PanelDragPlugin(ForcePlugin):
                                       "(noWave, regular and irregular only)")
         self.held = None
         self.F6 = np.zeros(6)
+        self.cd = cd
+        self.Aproj = Aproj
+        self.coef = None
+        if cfg["coefficients"]:
+            from .coefficients import CoefficientModel, sea_state_moments
+            ccfg = cfg["coefficients"]
+            self.axes = np.ones(3) if ccfg.get("axes") is None else np.asarray(ccfg["axes"], float).ravel()
+            h, T = _coef_wave_context(wv, self.kind)
+            cg0 = np.asarray(b.centerGravity, float).ravel() + np.asarray(b.initial["displacement"], float)
+            P = np.broadcast_to(np.diag(self.axes), (self.npanel, 3, 3))
+            self.coef = CoefficientModel(
+                ccfg, self.npanel, h, T, allow_ca=False,
+                kc_init=lambda: sea_state_moments(self.r + cg0[None, :], P, self.kind, self.wave,
+                                                  self.current, self.g))
+            if not self.coef.active:
+                self.coef = None
 
     # ----------------------------------------------------------------------------------
+    def _rel_perp(self, R, rc, v, w, u):
+        """Body-frame relative velocity u - v_p of every panel, masked by the law axes."""
+        dv = (u - v[None, :] - np.cross(w[None, :], self.r @ R.T)) @ R
+        return dv * self.axes[None, :]
+
+    def _cda(self, R, rc, v, w, u):
+        """Panel 0.5 rho Cd A (N,3) with the coefficient laws, plus the numbers dict."""
+        nums = self.coef.numbers(self._rel_perp(R, rc, v, w, u), z_gap=(self.r @ R.T + rc[None, :])[:, 2])
+        cd = np.empty((self.npanel, 3))
+        for j in range(3):
+            base = np.full(self.npanel, self.cd[j])
+            cd[:, j] = self.coef.apply("cd", base, nums) if self.axes[j] != 0 else base
+        return 0.5 * self.rho * cd * self.Aproj, cd, nums
+
     def _kin(self, ctx):
         kin = ctx.kin
         return kin.R[self.bi], np.asarray(kin.r[self.bi], float), np.asarray(kin.v[self.bi], float), \
@@ -615,15 +777,19 @@ class PanelDragPlugin(ForcePlugin):
         else:
             th, uh, ah, wet = self.held
             u = uh + (ctx.t - th) * ah
-        F6, _ = panel_drag_force(R, rc, v, w, self.r, self.CdA, u, wet, self.formulation,
+        CdA = self.CdA if self.coef is None else self._cda(R, rc, v, w, u)[0]
+        F6, _ = panel_drag_force(R, rc, v, w, self.r, CdA, u, wet, self.formulation,
                                  self.n if self.side == "upstream" else None)
         return F6, wet
 
     def major_update(self, model, ctx):
-        if self.update == "step":
-            R, rc, _, _ = self._kin(ctx)
+        if self.update == "step" or (self.coef is not None and self.coef.kc_est is not None):
+            R, rc, v, w = self._kin(ctx)
             u, a, wet = self._fluid(ctx.t, R, rc)
-            self.held = (ctx.t, u, a, wet)
+            if self.update == "step":
+                self.held = (ctx.t, u, a, wet)
+            if self.coef is not None and self.coef.kc_est is not None:
+                self.coef.kc_est.update(ctx.t, self._rel_perp(R, rc, v, w, u))
 
     def forces(self, model, ctx):
         F6, _ = self._compute(ctx)
@@ -636,11 +802,258 @@ class PanelDragPlugin(ForcePlugin):
         ucg, _, _ = fluid_kinematics(q[None, :], ctx.t, self.kind, self.wave, self.current, self.g, self.rampTime)
         ucg = ucg[0]
         p = f"body{self.bi + 1}_"
-        return {p + "forcePanelDrag": F6.copy(),
-                p + "powerPanelDrag": float(F6[:3] @ (v - ucg)),
-                p + "powerPanelDragBody": float(F6[:3] @ v + F6[3:] @ w),
-                p + "fluidVelocityPanelDragCG": ucg.copy(),
-                p + "wettedPanelsPanelDrag": int(np.count_nonzero(wet))}
+        out = {p + "forcePanelDrag": F6.copy(),
+               p + "powerPanelDrag": float(F6[:3] @ (v - ucg)),
+               p + "powerPanelDragBody": float(F6[:3] @ v + F6[3:] @ w),
+               p + "fluidVelocityPanelDragCG": ucg.copy(),
+               p + "wettedPanelsPanelDrag": int(np.count_nonzero(wet))}
+        if self.coef is not None:
+            u, _, _ = self._fluid(ctx.t, R, rc)
+            _, cd, nums = self._cda(R, rc, v, w, u)
+            wa = np.asarray(wet, float)[:, None] * self.Aproj
+            sw = np.where(wa.sum(0) > 0, wa.sum(0), 1.0)
+            out[p + "cdPanelDragMean"] = (cd * wa).sum(0) / sw
+            aw = wa.sum(1)
+            for key in ("re", "kc"):
+                if key in nums:
+                    val = np.where(np.isfinite(nums[key]), nums[key], 0.0)
+                    out[p + {"re": "reynoldsPanelDragMean", "kc": "kcPanelDragMean"}[key]] = \
+                        float((val * aw).sum() / aw.sum()) if aw.sum() > 0 else 0.0
+        return out
+
+
+# ==========================================================================================
+# Panel-wise Morison inertia: Froude-Krylov + added mass (ProteusDS manual Sec. 6.3.3, 6.3.5)
+# ==========================================================================================
+PANEL_INERTIA_DEFAULTS = {"ca": None, "mesh": None, "froude_krylov": "pressure", "rotation": "full",
+                          "wetted": "instantaneous", "apex": "auto", "added_mass": True}
+
+
+def dynamic_pressure(points, t, kind, wave, rho, g, rampTime):
+    """Linear (Airy) dynamic pressure of the incident waves at ``points`` (N,3), ramped.
+
+    p = rho g sum_i a_i Z_i(z) cos(w_i t - k_i x.e_i + phi_i), Z = cosh(k(z+h))/cosh(kh) (exp(kz)
+    when kh > pi); same amplitudes/phases as :func:`fluid_kinematics`, so that -grad p = rho du/dt.
+    """
+    pos = np.asarray(points, float).reshape(-1, 3)
+    n = pos.shape[0]
+    p = np.zeros(n)
+    if kind == "noWave":
+        return p
+    rr = ramp(t, rampTime)
+    if kind == "regular":
+        A, w, k, h = wave["A"], wave["w"], wave["k"], wave["h"]
+        beta = np.deg2rad(wave["dir"][0])
+        kh, kz = k * h, k * pos[:, 2]
+        ch = np.exp(kz) if kh > np.pi else np.cosh(kz + kh) / np.cosh(kh)
+        ph = w * t - k * (pos[:, 0] * np.cos(beta) + pos[:, 1] * np.sin(beta))
+        return rho * g * A * rr * ch * np.cos(ph)
+    if kind not in ("irregular", "fullDir"):
+        raise NotImplementedError(f"dynamic pressure is not available for wave kind {kind!r}")
+    w, k, h, dw, phase = wave["w"], wave["k"], wave["h"], wave["dw"], wave["phase"]
+    kh = k * h
+    kz = k[None, :] * pos[:, 2:3]
+    deep = (kh > np.pi)[None, :]
+    with np.errstate(over="ignore", invalid="ignore"):
+        ch = np.where(deep, np.exp(kz), np.cosh(kz + kh[None, :]) / np.cosh(kh)[None, :])
+    for d_i, d in enumerate(wave["dir"]):
+        b = np.deg2rad(d)
+        ph0 = phase[:, min(d_i, phase.shape[1] - 1)]
+        if "A2d" in wave:
+            amp = np.sqrt(wave["A2d"][:, d_i] * dw * wave["dTheta"][d_i]) * rr
+        else:
+            amp = np.sqrt(wave["spread"][d_i] * wave["A"] * dw) * rr
+        ph = w[None, :] * t + ph0[None, :] - k[None, :] * (pos[:, 0:1] * np.cos(b) + pos[:, 1:2] * np.sin(b))
+        p += rho * g * (ch * np.cos(ph)) @ amp
+    return p
+
+
+def _skew(v):
+    v = np.asarray(v, float)
+    S = np.zeros(v.shape[:-1] + (3, 3))
+    S[..., 0, 1], S[..., 0, 2] = -v[..., 2], v[..., 1]
+    S[..., 1, 0], S[..., 1, 2] = v[..., 2], -v[..., 0]
+    S[..., 2, 0], S[..., 2, 1] = -v[..., 1], v[..., 0]
+    return S
+
+
+def panel_added_mass(center, norm, area, ca, rho, apex=(0.0, 0.0, 0.0), rotation="full"):
+    """Panel-wise Morison added-mass matrix (ProteusDS manual Eq. 6.31-6.38), body frame, about the CG.
+
+    Every panel j defines a tetrahedron with the ``apex`` (volume V_j = A_j n_j.(c_j - apex)/3,
+    centroid C_j = apex + 3/4 (c_j - apex)) filled with added mass rho V_j diag(Ca): the
+    translational block is exactly rho V diag(Ca) (V = enclosed volume), the coupling blocks use
+    the first moments rho V_j C_j and the rotational block the tetrahedron second moments
+    S_j = V_j/20 (p p^T + 3 c c^T + (p + 3c)(p + 3c)^T) (p apex, c panel centroid; exact up to
+    the in-panel spread), i.e. -rho sum_j [r]x diag(Ca) [r]x integrated over the volume.
+    (ProteusDS Eq. 6.35 lumps each tetrahedron at its centroid, which under-estimates the
+    rotational inertia by the factor 9/16 : 3/5.)
+    ``rotation='full'`` (default) keeps the rigid lever arm; ``'normal'`` scales the moment arm
+    of panel j by CI_j = |C_j x n_j| / |C_j| (ProteusDS Eq. 6.38), which removes the added inertia
+    of bodies of revolution about their axis but also most of the end-cap contribution of
+    elongated bodies; ``'none'`` drops the rotational added mass. Returns
+    ``(M (6,6), V (N,), C (N,3), CI (N,))``.
+    """
+    c = np.asarray(center, float)
+    n = np.asarray(norm, float)
+    A = np.asarray(area, float).ravel()
+    ap = np.asarray(apex, float).ravel()
+    V = A * np.einsum("ij,ij->i", n, c - ap[None, :]) / 3.0
+    C = ap[None, :] + 0.75 * (c - ap[None, :])
+    if rotation == "full":
+        CI = np.ones(len(A))
+    elif rotation == "normal":
+        cn = np.linalg.norm(C, axis=1)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            CI = np.where(cn > 0, np.linalg.norm(np.cross(C, n), axis=1) / np.where(cn > 0, cn, 1.0), 0.0)
+    elif rotation == "none":
+        CI = np.zeros(len(A))
+    else:
+        raise ValueError("panelInertia['rotation'] must be 'normal', 'full' or 'none'")
+    D = np.diag(np.broadcast_to(np.asarray(ca, float).ravel(), (3,)))
+    w = rho * V
+    M = np.zeros((6, 6))
+    M[:3, :3] = w.sum() * D
+    S = _skew((w * CI) @ C)
+    M[:3, 3:] = -D @ S
+    M[3:, :3] = S @ D
+    q = ap[None, :] + 3.0 * c
+    wc = w * CI / 20.0
+    S2 = (wc.sum() * np.outer(ap, ap) + 3.0 * np.einsum("n,ni,nj->ij", wc, c, c)
+          + np.einsum("n,ni,nj->ij", wc, q, q))                       # rho sum CI_j int r r^T dV
+    eps = np.zeros((3, 3, 3))
+    eps[0, 1, 2] = eps[1, 2, 0] = eps[2, 0, 1] = 1.0
+    eps[0, 2, 1] = eps[2, 1, 0] = eps[1, 0, 2] = -1.0
+    M[3:, 3:] = -np.einsum("ijm,kln,jk,mn->il", eps, eps, D, S2)
+    return M, V, C, CI
+
+
+class PanelInertiaPlugin(ForcePlugin):
+    """Panel-wise Morison inertia (``body.panelInertia``): Froude-Krylov + added mass on the mesh.
+
+    For bodies without BEM data (``nonHydro`` bodies), following the ProteusDS mesh model:
+
+    * Froude-Krylov force of the undisturbed incident waves: ``froude_krylov='pressure'``
+      (default, ProteusDS Eq. 6.22) integrates the linear dynamic pressure over the wetted panels,
+      F = -sum p(c_j) A_j n_j; ``'volume'`` uses rho V_j du/dt at the tetrahedron centroids;
+      ``'none'`` switches it off. (Hydrostatics stay with the body's constant buoyancy.)
+    * added-mass (fluid-acceleration) force sum rho V_j diag(Ca) du/dt(C_j) (Eq. 6.34) -- logged
+      with the excitation -- and the body-acceleration part as a constant body-frame 6x6 added-mass
+      matrix (Eq. 6.33/6.35, :func:`panel_added_mass`) that the solver adds to the body mass
+      (implicit, no transport delay; logged in ``forceAddedMass``).
+
+    The tetrahedra are built from the panels wetted at the initial (mean) position with apex
+    ``'auto'``: the CG for a fully submerged body, the point of the mean waterplane above/below
+    the CG for a surface-piercing one (no initial rotation assumed), so that sum V_j is the
+    submerged volume. Ca is given in body axes (scalar or 3 values). Outputs:
+    ``forcePanelInertia`` (excitation wrench, + applied) and ``forcePanelAddedMass`` (-M a).
+    """
+
+    def __init__(self, bi):
+        self.bi = bi
+
+    def setup(self, model):
+        b = model.bodies[self.bi]
+        cfg = dict(PANEL_INERTIA_DEFAULTS)
+        cfg.update(b.panelInertia or {})
+        unknown = set(cfg) - set(PANEL_INERTIA_DEFAULTS)
+        if unknown:
+            raise ValueError(f"body {b.name}: unknown panelInertia keys {sorted(unknown)}")
+        if cfg["ca"] is None:
+            raise ValueError(f"body {b.name}: panelInertia['ca'] is required")
+        if b.nonHydro == 0:
+            warnings.warn(f"body {b.name}: panelInertia on a body with BEM data double-counts the "
+                          "Froude-Krylov force and the added mass")
+        self.ca = np.broadcast_to(np.asarray(cfg["ca"], float).ravel(), (3,)).astype(float)
+        self.fk = str(cfg["froude_krylov"]).lower()
+        if self.fk not in ("pressure", "volume", "none"):
+            raise ValueError("panelInertia['froude_krylov'] must be 'pressure', 'volume' or 'none'")
+        self.wetted = str(cfg["wetted"]).lower()
+        if self.wetted not in ("instantaneous", "mean"):
+            raise ValueError("panelInertia['wetted'] must be 'instantaneous' or 'mean'")
+        center, norm, area = body_panels(b, cfg["mesh"], "panelInertia")
+        keep = area > 0
+        self.c, self.n, self.A = center[keep], norm[keep], area[keep]
+        simu = model.simu
+        self.rho, self.g, self.rampTime = simu.rho, simu.gravity, simu.rampTime
+        cg0 = np.asarray(b.centerGravity, float).ravel() + np.asarray(b.initial["displacement"], float)
+        wet0 = self.c[:, 2] + cg0[2] <= 0.0
+        if not wet0.any():
+            raise ValueError(f"body {b.name}: panelInertia: no panel is below z = 0 at the initial position")
+        apex = cfg["apex"]
+        if isinstance(apex, str):
+            if apex != "auto":
+                raise ValueError("panelInertia['apex'] must be 'auto' or a body-frame point")
+            apex = np.zeros(3) if wet0.all() else np.array([0.0, 0.0, -cg0[2]])
+        self.apex = np.asarray(apex, float).ravel()
+        self.wet0 = wet0
+        M, V, C, CI = panel_added_mass(self.c[wet0], self.n[wet0], self.A[wet0], self.ca, self.rho,
+                                       self.apex, str(cfg["rotation"]).lower())
+        if V.sum() <= 0:
+            raise ValueError(f"body {b.name}: panelInertia: the wetted tetrahedra have a non-positive total "
+                             "volume (outward panel normals required)")
+        self.Mb = M if cfg["added_mass"] else np.zeros((6, 6))
+        self.V, self.Ct, self.CI = V, C, CI
+        self.volume = float(V.sum())
+        wv = model.waves_list[0]
+        self.kind, self.wave, self.current = morison_wave_constants(wv)
+        if self.kind not in ("noWave", "regular", "irregular", "fullDir"):
+            raise NotImplementedError(f"panelInertia: wave type {wv.type!r} not supported")
+
+    def mass_matrix(self, model, ctx):
+        """Added-mass matrix (World axes, about the CG) to add to the body mass (solver hook)."""
+        R = ctx.kin.R[self.bi]
+        T = np.zeros((6, 6))
+        T[:3, :3] = R
+        T[3:, 3:] = R
+        return [(self.bi, T @ self.Mb @ T.T)]
+
+    def excitation(self, t, R, rc):
+        """Froude-Krylov + added-mass fluid-acceleration wrench (6,), World axes, about the CG."""
+        if self.kind == "noWave":
+            return np.zeros(6)
+        rc = np.asarray(rc, float)
+        F = np.zeros(3)
+        M = np.zeros(3)
+        Cw = self.Ct @ R.T                     # tetrahedron centroids (World, relative to the CG)
+        q = Cw + rc[None, :]
+        q[:, 2] = np.minimum(q[:, 2], 0.0)
+        _, a, _ = fluid_kinematics(q, t, self.kind, self.wave, self.current, self.g, self.rampTime, ref=rc)
+        Dw = R @ np.diag(self.ca) @ R.T
+        fam = self.rho * self.V[:, None] * (a @ Dw.T)
+        F += fam.sum(0)
+        M += np.cross(Cw * self.CI[:, None], fam).sum(0)
+        if self.fk == "volume":
+            ffk = self.rho * self.V[:, None] * a
+            F += ffk.sum(0)
+            M += np.cross(Cw, ffk).sum(0)
+        elif self.fk == "pressure":
+            cw = self.c @ R.T
+            pts = cw + rc[None, :]
+            if self.wetted == "instantaneous":
+                _, _, eta = fluid_kinematics(pts, t, self.kind, self.wave, self.current, self.g,
+                                             self.rampTime, ref=rc)
+                wet = pts[:, 2] <= eta
+            else:
+                wet = pts[:, 2] <= 0.0
+            pz = pts.copy()
+            pz[:, 2] = np.minimum(pz[:, 2], 0.0)
+            pdyn = dynamic_pressure(pz, t, self.kind, self.wave, self.rho, self.g, self.rampTime)
+            f = -(pdyn * self.A * wet)[:, None] * (self.n @ R.T)
+            F += f.sum(0)
+            M += np.cross(cw, f).sum(0)
+        return np.concatenate([F, M])
+
+    def forces(self, model, ctx):
+        return [(self.bi, "exc", self.excitation(ctx.t, ctx.kin.R[self.bi], ctx.kin.r[self.bi]))]
+
+    def outputs(self, model, ctx):
+        p = f"body{self.bi + 1}_"
+        acc = np.asarray(ctx.extra.get("acc", np.zeros(6 * (self.bi + 1))), float).ravel()
+        a6 = acc[6 * self.bi:6 * self.bi + 6]
+        Mw = self.mass_matrix(model, ctx)[0][1]
+        return {p + "forcePanelInertia": self.excitation(ctx.t, ctx.kin.R[self.bi], ctx.kin.r[self.bi]),
+                p + "forcePanelAddedMass": -(Mw @ a6)}
 
 
 # ==========================================================================================
@@ -1256,6 +1669,8 @@ def auto_plugins(simu, waves_list, bodies):
             out.append(MorisonPlugin(i))
         if getattr(b, "panelDrag", None):
             out.append(PanelDragPlugin(i))
+        if getattr(b, "panelInertia", None):
+            out.append(PanelInertiaPlugin(i))
         if b.nonHydro == 0:
             if int(b.nonlinearHydro or 0) > 0:
                 out.append(NonlinearHydroPlugin(i))

@@ -1,0 +1,104 @@
+{
+ "kc1958": {
+  "n_runs": 57,
+  "kc_estimate_max_rel_error": 0.0028546195219516513,
+  "recovery_vs_model_max_abs": {
+   "Cm": 0.06693085456756664,
+   "Cd": 0.0481922418265508
+  },
+  "simulated_vs_table_rms": {
+   "Cm": 0.15335292584795274,
+   "Cd": 0.2109202320988241
+  },
+  "simulated_vs_table_median_abs": {
+   "Cm": 0.06745645566392122,
+   "Cd": 0.11430224269759837
+  },
+  "leave_one_out_vs_table_rms": {
+   "Cm": 0.18469642321411986,
+   "Cd": 0.24468372374161465
+  },
+  "constant_baseline_vs_table_rms": {
+   "Cm": 0.7135898866406316,
+   "Cd": 0.4959219661309913
+  },
+  "table_spread_std": {
+   "Cm": 0.5311935954884675,
+   "Cd": 0.3895978938969013
+  }
+ },
+ "reynolds": {
+  "max_rel_error": 2.220446049250313e-16,
+  "n": 12
+ },
+ "panel_inertia": {
+  "sphere": {
+   "n_panels": 5120,
+   "mesh_volume_rel_error": -0.002160828389401903,
+   "panel_Ca": 0.4989195858052991,
+   "analytic_Ca": 0.5,
+   "panel_spin_inertia_normal": 2.6602874377441,
+   "panel_spin_inertia_full": 855.200342143243,
+   "capytaine_Ca_surge_omega0": 0.5138466653412945,
+   "capytaine_Ca_heave_omega0": 0.5146189170203769,
+   "capytaine_pitch_inertia_omega0": 0.006548467779803231,
+   "capytaine_Ca_surge_omegaInf": 0.5123045993191493,
+   "capytaine_Ca_heave_omegaInf": 0.511534782710062,
+   "capytaine_pitch_inertia_omegaInf": 0.006548467779737889,
+   "capytaine_time_s": 1.2846915828995407
+  },
+  "cylinder": {
+   "n_panels": 3936,
+   "panel_Ca_heave": 0.9971466573496369,
+   "strip_theory_Ca": 1.0,
+   "panel_pitch_added_inertia_full": 267534.0976020987,
+   "panel_pitch_added_inertia_normal": 123279.40065123752,
+   "strip_theory_pitch_added_inertia": 268344.3724941281,
+   "capytaine_Ca_sway_omega0": 0.9067093927383463,
+   "capytaine_Ca_heave_omega0": 0.9123341744169291,
+   "capytaine_pitch_inertia_omega0": 192781.7624564695,
+   "capytaine_Ca_sway_omegaInf": 0.8913295399323483,
+   "capytaine_Ca_heave_omegaInf": 0.8858461012372405,
+   "capytaine_pitch_inertia_omegaInf": 190891.058858965
+  },
+  "sphere_excitation": {
+   "kR": [
+    0.2515189704660896,
+    0.16097214109829736,
+    0.11178620909603983,
+    0.0628797426165224,
+    0.04024303527457434,
+    0.020532160854374662
+   ],
+   "ratio_surge": [
+    0.9945062029445852,
+    0.9937404649005278,
+    0.993657679475572,
+    0.993889051593598,
+    0.9940762829766968,
+    0.9942345586053631
+   ],
+   "ratio_heave": [
+    0.9941628713027247,
+    0.9926210839402162,
+    0.9924504175247248,
+    0.9929208431647488,
+    0.9932792129719387,
+    0.993594824017476
+   ]
+  }
+ },
+ "pendulum": {
+  "ca0.5": {
+   "T_sim": 8.984701772202868,
+   "T_analytic": 8.980369852642317,
+   "rel_error": 0.00048237652030302947
+  },
+  "no_added_mass": {
+   "T_sim": 6.359441532946691,
+   "T_analytic": 6.356414666749853,
+   "rel_error": 0.00047619080181648954
+  }
+ },
+ "runtime_s": 344.64422054216266
+}
