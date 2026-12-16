@@ -121,6 +121,7 @@ def test_fulldir_fluid_kinematics_consistent_with_elevation(tmp_path):
     d = DirectionalSpectrum.parametric(2.0, 9.0, 20.0, 2.0, f=np.arange(10, 150) / 300.0,
                                        theta=np.arange(-67.5, 110, 5.0))
     w = d.to_waves(tmp_path / "s.mat")
+    w.phaseSeed = 1                       # deterministic phases (phaseSeed 0 = arbitrary random)
     t = np.arange(0, 300, 0.5)
     w.setup(np.linspace(0.02, 5.2, 260), np.inf, 0.0, 0.5, len(t) - 1, t, 9.81, 1025.0)
     kind, wave, cur = morison_wave_constants(w)
