@@ -233,6 +233,47 @@ The drag is also included (with WEC-Sim's minus sign) in `forceMorisonAndViscous
 * Panels are wetted when their centroid is below the free surface; there is no waterline
   clipping, so use a mesh fine enough near the waterline (or `wetted='mean'`).
 
+## Wind loads on the hull (pywecsim extension)
+
+Quadratic wind drag on the **dry** (above-water) panels of the body mesh, as ProteusDS'
+mesh-feature `$WindLoading`. The wind field (mean profile + optional turbulence) is a
+`windFieldClass`:
+
+```python
+from wecsim.windfield import windFieldClass
+wind = windFieldClass(speed=15.0,            # U_ref [m/s] at refHeight (default 10 m)
+                      direction=30.0,        # deg, direction the wind blows TOWARDS (as waves.direction)
+                      profile='log', z0=1e-3,          # 'uniform' | 'log' | 'power' (alpha) | 'npd'
+                      spectrum='kaimal', turbulenceIntensity=0.12,   # None | 'kaimal' | 'api' | 'ochi-shin' | 'froya' | callable
+                      nFreq=2000, fMin=1e-3, fMax=1.0, seed=1, rho=1.225)
+body.windLoad = {'wind': wind, 'cd': [1.2, 1.2, 1.0]}
+```
+
+Each dry panel (centroid above the instantaneous incident-wave surface; `dry='mean'`: above
+\(z = 0\)) gets \(F_k = \tfrac12\rho_{air} C_{d,k} |n_k| A\,(u_w - v_p)_k |u_w - v_p|\) (body-frame
+coefficients, panel velocity \(v_p = v + \omega\times r\)), the same formula and machinery as
+[panel drag](#panel-wise-morison-drag-pywecsim-extension) with air instead of water. With
+`side='upstream'` (default) only panels facing the relative wind are loaded, so a closed body gives
+\(\tfrac12\rho C_d A_{frontal} U^2\) with a classical drag coefficient; `'both'` loads every dry panel.
+Turbulence is a single-point longitudinal gust at `refHeight` scaled by the profile shape,
+\(U(z,t) = [U_{ref} + u'(t)]\,U(z)/U_{ref}\) (ProteusDS convention), synthesised from the spectrum with
+random phases. The wind is ramped with `simu.rampTime` (`ramp=False` to disable).
+
+| `windLoad` key | default | meaning |
+|---|---|---|
+| `wind` | – | `windFieldClass` (required) |
+| `cd` | – | `[cdx, cdy, cdz]` body-frame drag coefficients (required) |
+| `rho` | `wind.rho` | air density |
+| `mesh` | `geometryFile` | STL of the hull (or `body.geometry` arrays) |
+| `dry` | `'instantaneous'` | `'instantaneous'` or `'mean'` wet/dry split |
+| `side` | `'upstream'` | `'upstream'` or `'both'` |
+| `relative` | True | use the wind velocity relative to the panel velocity |
+| `max_panels` | None | cluster panels (`merge_panels`) for speed |
+
+The wrench is applied as an external force (not part of the hydrodynamic force totals) and logged
+as `output.bodies[i].forceWind` (nt×6) with `dryPanelsWind`. Validation:
+[wind parity note](../validation/parity/wind.md).
+
 ## Nonlinear hydrodynamics
 
 `nonlinearHydro = 1` (mean free surface) or `2` (instantaneous free surface) replaces the linear

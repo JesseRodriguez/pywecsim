@@ -19,7 +19,22 @@ Differences from MATLAB (all intentional, numerically equivalent):
   are MATLAB-identical for the common ``phaseSeed = 1`` / one direction / ``bem.count <=
   500`` case; otherwise reproducible but not MATLAB-identical (a warning is issued).
   Users can also supply phases directly by assigning ``waves.phase`` before ``setup``.
-* Python-only additions: ``rngMode``, ``phaseMatlabExact``.
+* Python-only additions: ``rngMode``, ``phaseMatlabExact``, ``stokes`` (nonlinear regular waves,
+  see below).
+
+Nonlinear regular waves (pywecsim / ProteusDS extension)
+--------------------------------------------------------
+``waveClass('stokes')`` (alias of ``'regular'`` with ``waves.stokes = {}``), or
+``waves.stokes = dict(...)`` on a ``'regular'``/``'regularCIC'`` wave, selects Fenton's (1985)
+Stokes theory of order 1..5 (or the Fourier stream-function solution, ``theory='fourier'``) for
+the wave elevation (``waveAmpTime``, markers, ``waveElevationGrid``) and for the incident-wave
+kinematics/pressure used by Morison elements, panel drag, wind-load wetting and the nonlinear
+Froude-Krylov force (see :mod:`wecsim.stokes`).  Options (defaults in
+:data:`wecsim.stokes.STOKES_DEFAULTS`): ``theory`` ('stokes'|'fourier'), ``order`` (1-5),
+``criterion`` (1: Eulerian current, 2: mass transport), ``current`` [m/s], ``includeMeanFlow``,
+``nFourier``, ``allowBreaking``, ``warnings``.  The linear BEM excitation, radiation and wave
+power are unchanged (first harmonic of amplitude ``height/2`` at ``omega`` and the linear
+wavenumber): only the forces computed from the incident-wave kinematics become nonlinear.
 * ``fullDirectionalSpectrum.directions`` is converted to float (MATLAB keeps the file's
   integer class, which would round ``directions*pi/180`` in ``waveElevationGrid``).
 """
@@ -274,7 +289,14 @@ class waveClass:
         self.waveAmpTime = None
         self.waveAmpTimeViz = None
         self.wavenumber = None
+        #: Python-only: nonlinear regular-wave options (None = linear Airy wave), see module docs
+        self.stokes = None
+        #: the nonlinear wave object built in setup (wecsim.stokes.StokesWave/StreamFunctionWave)
+        self.nonlinearWave = None
 
+        if isinstance(type, str) and type in ("stokes", "stokesCIC"):
+            self.stokes = {}
+            type = "regular" if type == "stokes" else "regularCIC"
         try:
             t = waveType(type.value if isinstance(type, waveType) else str(type))
         except ValueError:
@@ -361,6 +383,15 @@ class waveClass:
                 raise ValueError('"waves.period" and "waves.height" need to be defined for "irregular" wave types')
         if self.rngMode not in self._RNG_MODES:
             raise ValueError(f"waves.rngMode must be one of {self._RNG_MODES}")
+        if self.stokes is not None:
+            from wecsim.stokes import STOKES_DEFAULTS
+            if self.type not in ("regular", "regularCIC"):
+                raise ValueError('"waves.stokes" (nonlinear regular waves) requires the "regular" or "regularCIC" wave type')
+            if not isinstance(self.stokes, dict):
+                raise ValueError('"waves.stokes" must be a dict (or None)')
+            bad = set(self.stokes) - set(STOKES_DEFAULTS)
+            if bad:
+                raise ValueError(f'unknown "waves.stokes" option(s) {sorted(bad)}; valid: {sorted(STOKES_DEFAULTS)}')
 
     # ------------------------------------------------------------------ setup
     def setup(self, bemFreq, bemWaterDepth, rampTime, dt, maxIt, time, g, rho):
@@ -400,6 +431,12 @@ class waveClass:
                 self.height = 0
             self.amplitude = float(self.height) / 2
             self.wavenumber = float(calc_wave_number(self.omega, self.waterDepth, g, self.deepWater))
+            self.nonlinearWave = None
+            if self.stokes is not None and self.type in ("regular", "regularCIC"):
+                from wecsim.stokes import make_nonlinear_wave
+                depth = np.inf if self.deepWater == 1 else float(self.waterDepth)
+                self.nonlinearWave = make_nonlinear_wave(self.stokes, float(self.height), float(self.period),
+                                                         depth, g, float(np.atleast_1d(self.direction)[0]))
             if self.type in ("noWave", "noWaveCIC"):
                 self._waveElevNowave(time)
             else:
@@ -561,6 +598,12 @@ class waveClass:
         elif t == "elevationImport":
             print("\tWave Type                           = Waves with imported wave elevation time-history")
             print(f"\tWave Elevation Time-Series File    \t= {self.elevationFile}  ")
+        nw = getattr(self, "nonlinearWave", None)
+        if nw is not None:
+            name = (f"Stokes order {nw.order} (Fenton 1985)" if hasattr(nw, "order")
+                    else f"Fourier stream function, N = {nw.N}")
+            print(f"\tNonlinear kinematics                 = {name}, criterion {nw.criterion}, "
+                  f"L = {nw.wavelength:G} m, c = {nw.c:G} m/s")
 
     def calculateElevation(self, rampTime, timeseries):
         """Recompute ``waveAmpTime`` on ``timeseries`` (used by postProcessWecSim)."""
@@ -584,6 +627,8 @@ class waveClass:
         if typ in ("noWave", "noWaveCIC"):
             return np.zeros(X.shape)
         if typ in ("regular", "regularCIC"):
+            if self.nonlinearWave is not None:
+                return self.nonlinearWave.elevation(X, Y, t)
             d = float(np.atleast_1d(self.direction)[0])
             Xt = X * np.cos(d * np.pi / 180) + Y * np.sin(d * np.pi / 180)
             return self.amplitude * np.cos(-1 * self.wavenumber * Xt + self.omega * t)
@@ -742,7 +787,11 @@ class waveClass:
         r = _ramp(timeseries, rampTime)
         self.waveAmpTime = np.zeros((len(timeseries), 2))
         self.waveAmpTime[:, 0] = timeseries
-        self.waveAmpTime[:, 1] = r * (self.amplitude * np.cos(self.omega * timeseries))
+        nw = self.nonlinearWave
+        if nw is not None:
+            self.waveAmpTime[:, 1] = r * nw.elevation(0.0, 0.0, timeseries)
+        else:
+            self.waveAmpTime[:, 1] = r * (self.amplitude * np.cos(self.omega * timeseries))
         self._checkMarker()
         if not _isempty(self.marker.location):
             loc = self.marker.location
@@ -750,6 +799,9 @@ class waveClass:
             self.waveAmpTimeViz = np.zeros((len(timeseries), loc.shape[0] + 1))
             self.waveAmpTimeViz[:, 0] = timeseries
             for j in range(loc.shape[0]):
+                if nw is not None:
+                    self.waveAmpTimeViz[:, j + 1] = r * nw.elevation(loc[j, 0], loc[j, 1], timeseries)
+                    continue
                 self.waveAmpTimeViz[:, j + 1] = r * self.amplitude * np.cos(
                     self.omega * timeseries
                     - self.wavenumber * (loc[j, 0] * np.cos(d * np.pi / 180) + loc[j, 1] * np.sin(d * np.pi / 180))

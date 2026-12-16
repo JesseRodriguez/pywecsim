@@ -100,6 +100,9 @@ def wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=False, with_e
     ``wave`` the constants dict built by :func:`morison_wave_constants`. Deep-water formulas are
     used when ``k h > pi`` (as ``regWaveMorison.m``/``irregWaveMorison.m``).
 
+    If ``wave['nl']`` holds a nonlinear regular wave (``waves.stokes``, :mod:`wecsim.stokes`) its
+    series kinematics (including the wave-induced Eulerian mean flow) replace the Airy formulas.
+
     ``per_dir_phase=False`` reproduces WEC-Sim's Morison quirk of using only the first phase
     column for every direction; ``True`` uses ``phase[:, a]`` for direction ``a`` (consistent with
     ``waveElevation.m``). With ``with_eta=True`` returns ``(list, eta)`` where ``eta`` (N,) is the
@@ -109,7 +112,13 @@ def wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=False, with_e
     rr = ramp(t, rampTime)
     fl = []
     eta = np.zeros(pos.shape[0]) if with_eta else None
-    if kind == "regular":
+    if kind == "regular" and wave.get("nl") is not None:
+        # nonlinear regular wave (Stokes / stream function, wecsim.stokes): exact series kinematics
+        fV, fA, eta_nl = wave["nl"].kinematics(pos, t, ramp=rr)
+        fl.append((fV, fA))
+        if with_eta:
+            eta = eta + eta_nl
+    elif kind == "regular":
         A, w, k, h, beta = wave["A"], wave["w"], wave["k"], wave["h"], np.deg2rad(wave["dir"][0])
         ph = w * t - k * (pos[:, 0] * np.cos(beta) + pos[:, 1] * np.sin(beta))
         kh, kz = k * h, k * pz
@@ -263,6 +272,8 @@ def morison_wave_constants(wv):
     if kind == "regular":
         wave.update(A=float(np.atleast_1d(wv.amplitude)[0]), w=float(np.atleast_1d(wv.omega)[0]),
                     k=float(np.atleast_1d(wv.wavenumber)[0]))
+        if getattr(wv, "nonlinearWave", None) is not None:
+            wave["nl"] = wv.nonlinearWave
     elif kind == "irregular":
         ph = np.asarray(wv.phase, float)
         ph = ph[:, None] if ph.ndim == 1 else ph
@@ -587,7 +598,12 @@ class PanelDragPlugin(ForcePlugin):
         p = self.r @ R.T + rc[None, :]
         z = p[:, 2]
         q = p.copy()
-        q[:, 2] = np.minimum(z, 0.0)
+        nl = self.wave.get("nl")
+        if nl is not None and self.wetted == "instantaneous":
+            # nonlinear wave: the series is valid up to the instantaneous surface -> clip there
+            q[:, 2] = np.minimum(z, nl.elevation(p[:, 0], p[:, 1], t, ramp(t, self.rampTime)))
+        else:
+            q[:, 2] = np.minimum(z, 0.0)
         u, a, eta = fluid_kinematics(q, t, self.kind, self.wave, self.current, self.g, self.rampTime, ref=rc)
         wet = z <= (eta if self.wetted == "instantaneous" else 0.0)
         return u, a, wet
@@ -702,14 +718,47 @@ def _fk(center, instcg, av, wp):
     return f
 
 
+def _stokes_pressures(c, cMean, elv, wave, t, rho, g, shift=(0.0, 0.0)):
+    """Nonlinear-wave FK pressures (unramped): full series dynamic pressure on the instantaneous
+    wetted panels (centroid below ``elv``) and the linear first-harmonic pressure (the part already
+    in the linear BEM excitation) on the mean wetted panels.  The linear term is evaluated with the
+    wave phase at the body's current horizontal position (``shift`` = horizontal displacement), so
+    that a slow surge/sway drift does not turn the phase difference between the two terms into a
+    spurious first-order force (WEC-Sim's linear variant does the same implicitly by using the
+    elevation at the moved panels)."""
+    nl = wave["nl"]
+    wp = nl.dynamic_pressure(c, t, rho)
+    elv = np.broadcast_to(np.asarray(elv, float), (c.shape[0],))
+    wp = np.where(c[:, 2] > elv, 0.0, wp)
+    a, k, w, h = 0.5 * nl.H, wave["k"][0], wave["w"][0], wave["h"]
+    b = np.deg2rad(nl.direction)
+    xs, ys = cMean[:, 0] + shift[0], cMean[:, 1] + shift[1]
+    ph = k * (xs * np.cos(b) + ys * np.sin(b)) - w * t
+    zm = np.minimum(cMean[:, 2], 0.0)
+    if wave["deep"] or not np.isfinite(h):
+        K = np.exp(k * zm)
+    else:
+        K = np.cosh(k * (zm + h)) / np.cosh(k * h)
+    wpMean = np.where(cMean[:, 2] > 0, 0.0, rho * g * a * np.cos(ph) * K)
+    return wp, wpMean
+
+
 def nonlinear_fk(x, elv, center, norm, area, rho, g, cg, wave, t):
-    """``nonFKForce.m``: returns (F_nlFK correction (6,), wp, wpMeanFS)."""
+    """``nonFKForce.m``: returns (F_nlFK correction (6,), wp, wpMeanFS).
+
+    With a nonlinear regular wave (``wave['nl']``) the instantaneous pressure is the full Stokes /
+    stream-function dynamic pressure on the panels below the (nonlinear) surface ``elv`` and the
+    subtracted mean-surface term is the linear first-harmonic Froude-Krylov pressure, so that
+    linear BEM excitation + this correction = nonlinear FK + linear diffraction."""
     cMean = center + cg[None, :]
     avMean = norm * area[:, None]
     c, n = panel_pose(center, norm, x, cg)
     av = n * area[:, None]
-    wpMean = _pdis(cMean, elv, 0, wave, t, rho, g)
-    wp = _pdis(c, elv, 1, wave, t, rho, g)
+    if wave.get("nl") is not None:
+        wp, wpMean = _stokes_pressures(c, cMean, elv, wave, t, rho, g, shift=(x[0], x[1]))
+    else:
+        wpMean = _pdis(cMean, elv, 0, wave, t, rho, g)
+        wp = _pdis(c, elv, 1, wave, t, rho, g)
     f = _fk(c, np.asarray(x[:3]) + cg, av, wp) - _fk(cMean, cg, avMean, wpMean)
     return f, wp, wpMean
 
@@ -724,6 +773,8 @@ def wave_elevation_panels(x, center, cg, wave, t, rampTime):
         X = c[:, 0] * np.cos(np.deg2rad(d)) + c[:, 1] * np.sin(np.deg2rad(d))
         if tn < 10:
             fk = np.zeros_like(X)
+        elif tn < 20 and wave.get("nl") is not None:
+            fk = wave["nl"].elevation(c[:, 0], c[:, 1], t) if kk == 0 else np.zeros_like(X)
         elif tn < 20:
             fk = wave["A"][0] * np.cos(wave["k"][0] * X - wave["w"][0] * t)
         elif tn < 30:
@@ -774,6 +825,8 @@ class NonlinearHydroPlugin(ForcePlugin):
                          k=np.atleast_1d(np.asarray(wv.wavenumber, float)).ravel() if wv.wavenumber is not None else np.zeros_like(w),
                          phase=ph, dir=_wrap_dir(wv.direction),
                          spread=np.atleast_1d(np.asarray(wv.spread, float)).ravel())
+        if getattr(wv, "nonlinearWave", None) is not None and 10 <= self.wave["typeNum"] < 20:
+            self.wave["nl"] = wv.nonlinearWave
         if self.wave["typeNum"] >= 30:
             raise NotImplementedError("nonlinear hydro is only defined for noWave/regular/irregular waves")
         self.pressure = int(getattr(simu, "pressure", 0)) == 1
@@ -1240,6 +1293,9 @@ def auto_plugins(simu, waves_list, bodies):
             out.append(MorisonPlugin(i))
         if getattr(b, "panelDrag", None):
             out.append(PanelDragPlugin(i))
+        if getattr(b, "windLoad", None):
+            from .wind_loads import WindLoadPlugin
+            out.append(WindLoadPlugin(i))
         if b.nonHydro == 0:
             if int(b.nonlinearHydro or 0) > 0:
                 out.append(NonlinearHydroPlugin(i))
