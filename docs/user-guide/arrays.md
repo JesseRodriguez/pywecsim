@@ -134,6 +134,18 @@ independent of $K_t$), see `tests/test_array_swan.py`.
   obstacle-free solution diverged to Hs of tens of metres, while dx between L/12 and L/6 was
   stable. `ArrayStudy` therefore defaults to dx = L_p/10 and refuses to continue if the
   obstacle-free SWAN run does not reproduce the incident Hs at the devices to 5 %.
+* **Scaling the smoothing does not fix fine grids.** Keeping dx = 10 m and scaling SWAN's
+  diffraction smoothing (`smnum`) with the wavelength removes most of the divergence but still
+  leaves local spikes of 10-33 m Hs in long-period seas; dx ~ L/10 with the default smoothing
+  was the only setting with diffraction that was stable in all four Zou sea states.
+  Switching diffraction off is stable at any resolution and, behind an RM3 array, was as close
+  to the linear reference as the best diffraction setting
+  (`examples/arrays/swan_vs_linear.py`).
+* **Phase-averaged limits.** Against the linear potential-flow reference (same absorbed power,
+  full array hydrodynamics) SWAN reproduces the far field to ~1 % but underestimates the near
+  wake (Hs ratio 0.93 vs 0.83 20 m behind an RM3 at Tp = 8.8 s) and misses the 2-4 %
+  diffraction focusing the linear solution shows at the second row 240 m downstream,
+  consistent with McNatt et al. (2020).
 * **Obstacles narrower than a mesh** (an RM3 is 20 m wide) act over one grid link; the
   width correction above keeps the removed energy right, but the wake is then one mesh wide.
 * Convergence: `NUMERIC STOPC` with 50 iterations; SWAN errors are raised as exceptions.

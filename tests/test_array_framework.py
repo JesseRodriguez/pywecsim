@@ -50,7 +50,7 @@ class _SyntheticDevice(Device):
         self.frac, self.fc = frac, fc
 
     def simulate(self, spectrum, position=(0.0, 0.0), base_phase=None, depth=np.inf, g=9.81,
-                 workdir=None):
+                 workdir=None, quantiles=None):
         J = spectrum.flux(self.fc, depth)
         Jn = (J * np.clip(np.cos(np.deg2rad(spectrum.theta)), 0, None)[None, :]).sum(axis=1)
         P = self.frac * Jn * self.width
@@ -131,3 +131,16 @@ def test_fulldir_fluid_kinematics_consistent_with_elevation(tmp_path):
     # deep-water surface velocity magnitude ~ omega * eta
     u = np.array([fluid_kinematics(np.array([[0, 0, -0.01]]), ti, kind, wave, cur, 9.81, 0.0)[0][0] for ti in t])
     assert np.std(u[:, 2]) == pytest.approx(np.std(np.gradient(eta, t)), rel=0.1)
+
+
+def test_single_summation_preserves_omni_and_distribution():
+    d = DirectionalSpectrum.parametric(2.0, 9.0, 0.0, 2.0, f=np.arange(10, 300) / 600.0,
+                                       theta=np.arange(-87.5, 90, 5.0))
+    u = np.random.default_rng(0).random(d.f.size)
+    s = d.single_summation(u)
+    assert np.allclose(s.omni, d.omni)
+    assert np.all((s.S > 0).sum(axis=1) <= 1)
+    # directions follow D(theta): mean |theta| over components ~ that of cos^2 (32.7 deg)
+    j = np.argmax(s.S, axis=1)[d.omni > 0]
+    D = (d.S * d.dtheta).sum(0)
+    assert np.mean(np.abs(d.theta[j])) == pytest.approx(np.sum(np.abs(d.theta) * D) / D.sum(), abs=5)

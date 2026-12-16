@@ -158,6 +158,31 @@ class DirectionalSpectrum:
                                     spectrum=om[:, None], spread=spread))
         return Path(path)
 
+    def single_summation(self, quantiles) -> "DirectionalSpectrum":
+        """One direction per frequency ("single-summation" discretisation).
+
+        For frequency ``k`` the direction bin is the ``quantiles[k]`` quantile of
+        ``S(f_k, theta)``, and it carries the full omnidirectional density, so every frequency
+        component is a single plane wave.  Unlike the double summation (all directions at every
+        frequency), this gives a spatially homogeneous, ergodic sea: with frequencies on the FFT
+        grid of the record, the mean energy is the same at every location.  Sharing the
+        ``quantiles`` (and phases) between devices keeps their wave fields coherent.
+        """
+        u = np.asarray(quantiles, float).ravel()
+        if u.size != self.f.size:
+            raise ValueError("need one quantile per frequency")
+        dth = self.dtheta
+        W = self.S * dth[None, :]
+        cdf = np.cumsum(W, axis=1)
+        tot = cdf[:, -1]
+        S = np.zeros_like(self.S)
+        for k in range(self.f.size):
+            if tot[k] <= 0:
+                continue
+            j = min(int(np.searchsorted(cdf[k] / tot[k], u[k], side="right")), self.theta.size - 1)
+            S[k, j] = tot[k] / dth[j]
+        return DirectionalSpectrum(self.f, self.theta, S)
+
     def to_waves(self, path, phase=None):
         """A pywecsim ``waveClass('spectrumImportFullDir')`` for this spectrum."""
         from ..waves import waveClass
@@ -231,21 +256,23 @@ class Device:
     dt: float = 0.1
 
     def simulate(self, spectrum: DirectionalSpectrum, position=(0.0, 0.0), base_phase=None,
-                 depth=np.inf, g=9.81, workdir=None) -> DeviceRun:
-        from ..bemio.wavenumber import calc_wave_number
+                 depth=np.inf, g=9.81, workdir=None, quantiles=None) -> DeviceRun:
+        """Run the device in ``spectrum`` at ``position``.  ``base_phase`` (nf, nd) are the
+        phases at the origin (shifted by ``-k.x``); ``quantiles`` (nf,) select one direction per
+        frequency (:meth:`DirectionalSpectrum.single_summation`), else all directions are used."""
         from ..run import wecSim
 
         wd = Path(workdir or tempfile.mkdtemp(prefix="pywecsim_dev_"))
         wd.mkdir(parents=True, exist_ok=True)
         phase = None
         if base_phase is not None:
-            k = np.asarray(calc_wave_number(2 * np.pi * spectrum.f, depth if np.isfinite(depth) else 1e9,
-                                            g, 0 if np.isfinite(depth) else 1), float).ravel()
+            k = sp.wavenumber(2 * np.pi * spectrum.f, depth, g)
             a = np.deg2rad(spectrum.theta)
             x, y = position
             phase = base_phase - k[:, None] * (x * np.cos(a)[None, :] + y * np.sin(a)[None, :])
         tag = f"{self.name}_{position[0]:.1f}_{position[1]:.1f}".replace("-", "m")
-        waves = spectrum.to_waves(wd / f"spec_{tag}.mat", phase=phase)
+        wave_spec = spectrum.single_summation(quantiles) if quantiles is not None else spectrum
+        waves = wave_spec.to_waves(wd / f"spec_{tag}.mat", phase=phase)
         kw = self.builder(waves)
         kw.setdefault("waves", waves)
         simu = kw["simu"]
@@ -344,6 +371,11 @@ class ArrayStudy:
         SWAN's discretised obstacle width, so that SWAN removes exactly the intercepted power
         (verified in ``tests/test_array_swan.py``).  False reproduces the Luczko/Zou convention
         (omnidirectional flux, nominal width).
+    directional_method : ``'single'`` (default) gives each wave frequency one direction drawn
+        from the directional distribution (homogeneous sea: the mean energy is the same at every
+        device); ``'double'`` uses every direction at every frequency, which produces a fixed
+        spatial interference pattern -- device mean powers in the *same* undisturbed sea then
+        differ by tens of percent depending on position.
     seed : random-phase seed shared by all devices.
     dx : grid spacing of the automatic SWAN grid [m]; default one tenth of the peak wavelength.
         SWAN's phase-decoupled diffraction becomes unstable on grids much finer than the
@@ -365,6 +397,7 @@ class ArrayStudy:
     device_directions: np.ndarray | None = None
     kt_method: str = "proportional"
     energy_conserving: bool = True
+    directional_method: str = "single"
     seed: int = 1
     dx: float | None = None
     rho: float = 1025.0
@@ -401,6 +434,7 @@ class ArrayStudy:
         self.workdir.mkdir(parents=True, exist_ok=True)
         rng = np.random.default_rng(self.seed)
         self.base_phase = 2 * np.pi * rng.random((len(self.device_frequencies), len(self.device_directions)))
+        self.base_quantiles = rng.random(len(self.device_frequencies))
         self._cache: dict = {}
 
     # ---------------------------------------------------------------------------------------
@@ -437,8 +471,9 @@ class ArrayStudy:
 
     def _simulate(self, i, spec: DirectionalSpectrum) -> DeviceRun:
         spec = spec.resample(self.device_frequencies, self.device_directions)
+        q = self.base_quantiles if self.directional_method == "single" else None
         run = self.device.simulate(spec, tuple(self.positions[i]), self.base_phase, self.depth,
-                                   self.g, workdir=self.workdir / "devices")
+                                   self.g, workdir=self.workdir / "devices", quantiles=q)
         self._log(f"device {i} at {tuple(self.positions[i])}: Hs_in = {spec.hs:.2f} m, "
                   f"P = {run.mean_power / 1e3:.1f} kW, P_icp = {run.intercepted.total_mean / 1e3:.1f} kW "
                   f"({run.wall_time:.1f} s)")
