@@ -76,6 +76,7 @@ file. `name`, `centerGravity`, `centerBuoyancy`, `volume` and `dof` are filled f
 | `initial` | `{"displacement": [0,0,0], "axis": [0,1,0], "angle": 0}` | dict | Initial pose offset (m, axis, rad) |
 | `morisonElement` | `{"option": 0, "cd": zeros((1,3)), "ca": zeros((1,3)), "area": zeros((1,3)), "VME": 0, "rgME": zeros((1,3)), "z": [[0,0,1]]}` | dict | Morison elements |
 | `nonlinearHydro` | `0` | 0/1/2 | Nonlinear buoyancy and Froude–Krylov |
+| `panelDrag` | `None` | dict | Panel-wise Morison drag on the STL mesh (pywecsim extension, see below) |
 | `yaw` | `{"option": 0, "threshold": 1.0}` | dict, deg | Passive yaw |
 | `variableHydro` | `{"option": 0, "hydroForceIndexInitial": 1, "radiationIrfSurface": None, "mass": None, "inertia": None, "inertiaProducts": None}` | dict | Variable hydrodynamics |
 | `QTFs` | `0` | 0/1/2 | Second-order excitation (1 full QTF, 2 Newman) |
@@ -170,6 +171,67 @@ simu.morisonDt = 0.1      # sample time of the Morison block (>= simu.dt)
 * Currents come from `waves.current` (`option` 0 uniform, 1 1/7-power law, 2 linear, 3 none;
   `speed`, `direction` [deg], `depth`), see [Waves](waves.md).
 * The Morison force is reported (with a minus sign) inside `forceMorisonAndViscous`.
+
+## Panel-wise Morison drag (pywecsim extension)
+
+`body.panelDrag` applies quadratic viscous drag panel by panel on the body's STL mesh, using the
+velocity of each panel *relative to the undisturbed fluid* (incident waves + current), as in
+ProteusDS and Zou et al. (2024, *Renewable Energy* 229:120719, Eq. 12). It is not a WEC-Sim
+feature and is off by default.
+
+For every wetted panel *i* with centroid **r**ᵢ (relative to the CG), area *A*ᵢ and unit normal
+**n**ᵢ — all in the body frame — the projected areas are *A*ᵢ,ₖ = |*n*ᵢ,ₖ| *A*ᵢ (k = x, y, z) and
+
+$$
+F_{i,k} = \tfrac12 \rho\, C_{d,k}\, A_{i,k}\, (u_k - v_{p,k})\, \lVert \mathbf u - \mathbf v_p \rVert ,
+\qquad \mathbf v_p = \mathbf v_b + \boldsymbol\omega_b \times \mathbf r_i
+$$
+
+(`formulation='relative'`, default). `formulation='paper'` reproduces Eq. 12 literally, with
+separate translational and rotational terms:
+
+$$
+F_{i,k} = \tfrac12 \rho\, C_{d,k} A_{i,k} \big[ (u_k - v_{b,k}) \lVert \mathbf u - \mathbf v_b \rVert
+ - (\boldsymbol\omega_b \times \mathbf r_i)_k \lVert \boldsymbol\omega_b \times \mathbf r_i \rVert \big]
+$$
+
+The two coincide for pure translation. **u** is the linear-theory fluid velocity at the panel
+centroid (`noWave`, `regular`, `irregular`, all directions and `waves.current`; kinematics are
+held constant above z = 0). Components are taken in the body frame and rotated to World axes; the
+body receives **F** = Σ **F**ᵢ and **M** = Σ **r**ᵢ × **F**ᵢ about the CG.
+
+```python
+body[0].geometryFile = "geometry/float.stl"     # STL defined about the CG (WEC-Sim convention)
+body[0].panelDrag = {
+    "cd": [1.0, 1.0, 2.0],          # body-frame Cd_x, Cd_y, Cd_z (scalar = same for all)
+    "formulation": "relative",      # or 'paper' (Zou et al. Eq. 12)
+    "mesh": None,                   # STL path; None = body.geometryFile
+    "wetted": "instantaneous",      # panel centroid below the incident free surface; 'mean': below z = 0
+    "max_panels": None,             # merge panels on a voxel grid to at most this many
+    "side": "both",                 # 'upstream': only panels moving into the fluid
+    "update": "step",               # 'continuous': re-evaluate wave kinematics at every force call
+}
+```
+
+| Output (`output.bodies[i].…`) | Shape | Meaning |
+|---|---|---|
+| `forcePanelDrag` | (nt, 6) | drag wrench applied to the body (World axes, about the CG, + = applied) |
+| `powerPanelDrag` | (nt,) | **F** · (**v**_cg − **u**_cg) (Zou et al. Eq. 16); ≤ 0 means dissipated |
+| `powerPanelDragBody` | (nt,) | **F** · **v**_b + **M** · **ω**_b (power done on the body) |
+| `fluidVelocityPanelDragCG` | (nt, 3) | **u** at the CG (z clipped to 0) |
+| `wettedPanelsPanelDrag` | (nt,) | number of wetted panels |
+
+The drag is also included (with WEC-Sim's minus sign) in `forceMorisonAndViscous`, so
+`forceMorisonAndViscous = quadDrag term − forcePanelDrag`.
+
+* With `side='both'` (Eq. 12 as published) a closed body counts its projected area on both the
+  upstream and the downstream face, i.e. twice the frontal area: use roughly half a classical
+  Cd, or `side='upstream'` to recover ½ ρ Cd A_frontal v|v|.
+* `update='step'` evaluates the wave kinematics and the wetted set once per time step and
+  extrapolates **u** inside the step with the local fluid acceleration; the body velocity is
+  always current. This keeps the cost at one (panels × frequencies) evaluation per step.
+* Panels are wetted when their centroid is below the free surface; there is no waterline
+  clipping, so use a mesh fine enough near the waterline (or `wetted='mean'`).
 
 ## Nonlinear hydrodynamics
 

@@ -173,6 +173,7 @@ nav:
       - MOST floating wind: user-guide/most.md
       - Outputs & visualisation: user-guide/outputs.md
       - MCR & parallel runs: user-guide/mcr.md
+      - WEC arrays & SWAN: user-guide/arrays.md
       - Plugins & extending: user-guide/plugins.md
   - BEM:
       - bem/index.md
@@ -201,6 +202,7 @@ nav:
       - Moorings: reference/mooring.md
       - Controls & PTO-Sim: reference/ptosim.md
       - MOST: reference/most.md
+      - Arrays & SWAN: reference/array.md
       - Utilities: reference/utilities.md
   - Help:
       - FAQ & limitations: faq.md

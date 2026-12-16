@@ -70,6 +70,11 @@ class bodyClass:
         self.name = ""
         self.nonHydro = 0
         self.nonlinearHydro = 0
+        # panel-wise Morison drag on the STL mesh (pywecsim extension, see core.advanced.PanelDragPlugin):
+        # None (off) or dict(cd=[cdx, cdy, cdz], formulation='relative'|'paper', mesh=None (geometryFile),
+        #                    wetted='instantaneous'|'mean', max_panels=None, update='step'|'continuous',
+        #                    side='both'|'upstream')
+        self.panelDrag = None
         self.quadDrag = {"drag": np.zeros((6, 6)), "cd": np.zeros(6), "area": np.zeros(6)}
         self.QTFs = 0
         self.paraview = 1

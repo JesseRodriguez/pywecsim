@@ -16,3 +16,9 @@ examples/bem/hydroData/
 # documentation build
 site/
 .cache/
+
+# array studies: generated BEM data and results
+examples/arrays/hydroData/
+examples/arrays/bem_*.log
+results/
+examples/arrays/linear_rm3_out/

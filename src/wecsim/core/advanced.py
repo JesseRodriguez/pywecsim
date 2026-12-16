@@ -8,6 +8,8 @@ Implemented (spec section / WEC-Sim source mirrored):
 * :class:`MorisonPlugin`         -- Morison elements option 1/2 (``regWaveMorison.m``,
   ``irregWaveMorison.m``, ``noWaveMorison.m``; spec 2.7), current profiles, zero-order hold at
   ``simu.morisonDt`` for the wave variants.
+* :class:`PanelDragPlugin`       -- panel-wise Morison drag on the STL mesh with relative fluid
+  velocity (``body.panelDrag``; ProteusDS / Zou et al. 2024 Eq. 12). Not a WEC-Sim feature.
 * :class:`NonlinearHydroPlugin`  -- nonlinear buoyancy + Froude-Krylov on STL panels
   (``nonLinearBuoyancy.m``, ``nonFKForce.m``, ``waveElevation.m``; spec 2.3.7 / 2.4), held at
   ``simu.nonlinearDt``; cell pressures when ``simu.pressure == 1``.
@@ -87,6 +89,225 @@ def _wave_kind(wv):
 
 
 # ==========================================================================================
+# Fluid kinematics (shared by Morison elements and panel drag)
+# ==========================================================================================
+def current_velocity(pz, t, current, rampTime):
+    """Ramped current velocity (N,3) at depths ``pz`` (N,), World axes.
+
+    ``current`` = (speed, direction [deg], depth, option) as in ``waves.current`` (option 0 uniform,
+    1 1/7-power law, 2 linear, 3 none).
+    """
+    cs, cdir, cdep, copt = current
+    ne = pz.shape[0]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        rel = 1 + pz / cdep if cdep else np.full(ne, np.inf)
+        if copt == 0:
+            usp = np.full(ne, float(cs))
+        elif copt == 1:
+            usp = np.where(pz > -cdep, cs * np.abs(rel) ** (1 / 7), 0.0)
+        elif copt == 2:
+            usp = np.where(pz > -cdep, cs * rel, 0.0)
+        else:
+            usp = np.zeros(ne)
+    rr = ramp(t, rampTime)
+    return (usp * rr)[:, None] * np.array([np.cos(np.deg2rad(cdir)), np.sin(np.deg2rad(cdir)), 0.0])[None, :]
+
+
+def wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=False, with_eta=False):
+    """Linear (Airy) incident-wave kinematics at points ``pos`` (N,3), World axes.
+
+    Returns a list over wave directions of ``(fluidV, fluidA)`` (each (N,3); ``fluidA`` is the
+    local acceleration du/dt at a fixed point). ``kind`` is ``'regular'`` or ``'irregular'``,
+    ``wave`` the constants dict built by :func:`morison_wave_constants`. Deep-water formulas are
+    used when ``k h > pi`` (as ``regWaveMorison.m``/``irregWaveMorison.m``).
+
+    ``per_dir_phase=False`` reproduces WEC-Sim's Morison quirk of using only the first phase
+    column for every direction; ``True`` uses ``phase[:, a]`` for direction ``a`` (consistent with
+    ``waveElevation.m``). With ``with_eta=True`` returns ``(list, eta)`` where ``eta`` (N,) is the
+    total ramped free-surface elevation at the points' (x, y).
+    """
+    pz = pos[:, 2]
+    rr = ramp(t, rampTime)
+    fl = []
+    eta = np.zeros(pos.shape[0]) if with_eta else None
+    if kind == "regular":
+        A, w, k, h, beta = wave["A"], wave["w"], wave["k"], wave["h"], np.deg2rad(wave["dir"][0])
+        ph = w * t - k * (pos[:, 0] * np.cos(beta) + pos[:, 1] * np.sin(beta))
+        kh, kz = k * h, k * pz
+        if kh > np.pi:
+            ch = cv = np.exp(kz)
+        else:
+            ch = np.cosh(kz + kh) / np.cosh(kh)
+            cv = np.sinh(kz + kh) / np.cosh(kh)
+        ra = A * rr
+        uh = ra * ch * np.cos(ph) * g * k / w
+        fV = np.stack([uh * np.cos(beta), uh * np.sin(beta), -ra * cv * np.sin(ph) * g * k / w], 1)
+        ah = -ra * ch * np.sin(ph) * g * k
+        fA = np.stack([ah * np.cos(beta), ah * np.sin(beta), -ra * cv * np.cos(ph) * g * k], 1)
+        fl.append((fV, fA))
+        if with_eta:
+            eta = eta + ra * np.cos(ph)
+    elif kind == "irregular":
+        A, w, k, h, dw = wave["A"], wave["w"], wave["k"], wave["h"], wave["dw"]
+        phase = wave["phase"]
+        ph0 = phase[:, 0]                         # only the first direction's phase column (quirk)
+        kh = k * h
+        kz = k[None, :] * pz[:, None]             # (ne, nw)
+        deep = (kh > np.pi)[None, :]
+        with np.errstate(over="ignore", invalid="ignore"):
+            ch = np.where(deep, np.exp(kz), np.cosh(kz + kh[None, :]) / np.cosh(kh)[None, :])
+            cv = np.where(deep, np.exp(kz), np.sinh(kz + kh[None, :]) / np.cosh(kh)[None, :])
+        for a, d in enumerate(wave["dir"]):
+            beta = np.deg2rad(d)
+            if per_dir_phase:
+                ph0 = phase[:, min(a, phase.shape[1] - 1)]
+            amp = np.sqrt(wave["spread"][a] * A * dw) * rr                    # (nw,)
+            ph = w[None, :] * t - k[None, :] * (pos[:, 0:1] * np.cos(beta) + pos[:, 1:2] * np.sin(beta)) + ph0[None, :]
+            uh = (amp * g * k / w)[None, :] * ch * np.cos(ph)
+            fV = np.stack([uh.sum(1) * np.cos(beta), uh.sum(1) * np.sin(beta),
+                           (-(amp * g * k / w)[None, :] * cv * np.sin(ph)).sum(1)], 1)
+            ah = (-(amp * g * k)[None, :] * ch * np.sin(ph)).sum(1)
+            fA = np.stack([ah * np.cos(beta), ah * np.sin(beta), (-(amp * g * k)[None, :] * cv * np.cos(ph)).sum(1)], 1)
+            fl.append((fV, fA))
+            if with_eta:
+                eta = eta + np.cos(ph) @ amp
+    else:
+        raise ValueError(f"wave_kinematics: unsupported wave kind {kind!r}")
+    return (fl, eta) if with_eta else fl
+
+
+def _irregular_kinematics_fast(t, pos, wave, g, rampTime, ref=None):
+    """Irregular-wave velocity, local acceleration and elevation summed over directions.
+
+    Same physics as :func:`wave_kinematics` (``per_dir_phase=True``) but vectorised for many
+    points x many frequencies: the phase is split as (w t + phi - k ref.e) - k (x - ref).e with the
+    first (per-frequency) part in double precision and the small per-point remainder evaluated in
+    single precision (angle-sum identity), and the frequency sums are mat-mat products. Relative
+    error vs. the double-precision sum ~1e-6. ``ref`` (3,) defaults to the mean of the points.
+    """
+    A, w, k, h, dw = wave.get("A"), wave["w"], wave["k"], wave["h"], wave["dw"]
+    phase = wave["phase"]
+    n = pos.shape[0]
+    ref = pos.mean(0) if ref is None else np.asarray(ref, float)
+    rel = (pos - ref[None, :]).astype(np.float32)
+    rr = ramp(t, rampTime)
+    k32 = k.astype(np.float32)
+    kh = k * h
+    deep = kh > np.pi
+    kz = k32[None, :] * pos[:, 2].astype(np.float32)[:, None]
+    if deep.all():
+        ch = np.exp(kz)
+        cv = None
+    else:
+        ch = np.empty_like(kz)
+        cv = np.empty_like(kz)
+        ch[:, deep] = np.exp(kz[:, deep])
+        cv[:, deep] = ch[:, deep]
+        sh = ~deep
+        with np.errstate(over="ignore", invalid="ignore"):
+            arg = kz[:, sh] + kh[None, sh].astype(np.float32)
+            den = np.cosh(kh[sh]).astype(np.float32)[None, :]
+            ch[:, sh] = np.cosh(arg) / den
+            cv[:, sh] = np.sinh(arg) / den
+    u = np.zeros((n, 3)); a = np.zeros((n, 3)); eta = np.zeros(n)
+    for d_i, d in enumerate(wave["dir"]):
+        beta = np.deg2rad(d)
+        cb, sb = np.cos(beta), np.sin(beta)
+        ph0 = phase[:, min(d_i, phase.shape[1] - 1)]
+        if "A2d" in wave:
+            amp = np.sqrt(wave["A2d"][:, d_i] * dw * wave["dTheta"][d_i]) * rr
+        else:
+            amp = np.sqrt(wave["spread"][d_i] * A * dw) * rr
+        ap = w * t + ph0 - k * (ref[0] * cb + ref[1] * sb)                  # (nw,) float64
+        ca, sa = np.cos(ap), np.sin(ap)
+        # e^{i(ap - k s)} = (ca + i sa)(C - i S)
+        ks = k32[None, :] * (rel[:, 0] * np.float32(cb) + rel[:, 1] * np.float32(sb))[:, None]
+        C, S = np.cos(ks), np.sin(ks)
+        c1, c2 = amp * g * k / w, amp * g * k
+        # columns: weights giving Re/Im of sum c e^{i ph}:  Re = X@[c ca] + Y@[c sa], Im = X@[c sa] - Y@[c ca]
+        W = np.stack([c1 * ca, c1 * sa, c2 * ca, c2 * sa, amp * ca, amp * sa], 1).astype(np.float32)
+        E = (C @ W[:, 4:]).astype(float); F = (S @ W[:, 4:]).astype(float)
+        eta += E[:, 0] + F[:, 1]
+        X = (ch * C) @ W[:, :4]
+        Y = (ch * S) @ W[:, :4]
+        reP = X[:, 0] + Y[:, 1]; reQ_im = X[:, 3] - Y[:, 2]          # Re sum c1.., Im sum c2..
+        if cv is None:
+            imP = X[:, 1] - Y[:, 0]; reQ = X[:, 2] + Y[:, 3]
+        else:
+            Xv = (cv * C) @ W[:, :4]
+            Yv = (cv * S) @ W[:, :4]
+            imP = Xv[:, 1] - Yv[:, 0]; reQ = Xv[:, 2] + Yv[:, 3]
+        u[:, 0] += reP * cb; u[:, 1] += reP * sb; u[:, 2] -= imP
+        a[:, 0] -= reQ_im * cb; a[:, 1] -= reQ_im * sb; a[:, 2] -= reQ
+    return u, a, eta
+
+
+def fluid_kinematics(points, t, kind, wave, current, g, rampTime, ref=None):
+    """Total undisturbed fluid velocity, local acceleration and free-surface elevation at ``points``.
+
+    ``points`` (N,3) World coordinates. Returns ``(u, dudt, eta)`` with ``u``/``dudt`` (N,3) summed
+    over all wave directions (each direction with its own phase column) plus the current, and
+    ``eta`` (N,) the ramped incident-wave elevation at the points' horizontal positions. ``kind``
+    is ``'noWave'``, ``'regular'`` or ``'irregular'``; for irregular waves the per-point phase is
+    evaluated in single precision relative to ``ref`` (default: centroid of the points), relative
+    error ~1e-6 (see :func:`_irregular_kinematics_fast`). Points above z = 0 are evaluated as given
+    (linear-theory extrapolation); callers wanting constant extrapolation should clip z first.
+    """
+    pos = np.asarray(points, float).reshape(-1, 3)
+    n = pos.shape[0]
+    u = current_velocity(pos[:, 2], t, current, rampTime)
+    a = np.zeros((n, 3))
+    eta = np.zeros(n)
+    if kind == "regular":
+        fl, eta = wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=True, with_eta=True)
+        for fV, fA in fl:
+            u = u + fV
+            a = a + fA
+    elif kind in ("irregular", "fullDir"):
+        du, da, eta = _irregular_kinematics_fast(t, pos, wave, g, rampTime, ref)
+        u = u + du
+        a = a + da
+    elif kind != "noWave":
+        raise NotImplementedError(f"fluid kinematics are not available for wave kind {kind!r}")
+    return u, a, eta
+
+
+def morison_wave_constants(wv):
+    """(kind, wave constants dict, current tuple) of a :class:`waveClass` for the kinematics functions."""
+    kind = _wave_kind(wv)
+    cur = wv.current
+    current = (float(cur["speed"]), float(cur["direction"]), float(cur["depth"]), int(cur["option"]))
+    wdepth = wv.waterDepth
+    h = float(wdepth) if wdepth is not None and not isinstance(wdepth, str) else np.inf
+    wave = dict(dir=np.atleast_1d(np.asarray(wv.direction, float)).ravel(), h=h)
+    if kind == "regular":
+        wave.update(A=float(np.atleast_1d(wv.amplitude)[0]), w=float(np.atleast_1d(wv.omega)[0]),
+                    k=float(np.atleast_1d(wv.wavenumber)[0]))
+    elif kind == "irregular":
+        ph = np.asarray(wv.phase, float)
+        ph = ph[:, None] if ph.ndim == 1 else ph
+        w = np.asarray(wv.omega, float).ravel()
+        dw = np.asarray(wv.dOmega, float).ravel()
+        wave.update(A=np.asarray(wv.amplitude, float).ravel(), w=w,
+                    dw=dw if dw.size == w.size else np.full_like(w, dw[0]),
+                    k=np.asarray(wv.wavenumber, float).ravel(), phase=ph,
+                    spread=np.atleast_1d(np.asarray(wv.spread, float)).ravel())
+    elif kind == "fullDir":
+        # spectrumImportFullDir: per-direction amplitudes A(w, theta), component amplitude
+        # sqrt(A dw dTheta) as in the wave elevation (waveClass._waveElevFullDir)
+        ph = np.asarray(wv.phase, float)
+        ph = ph[:, None] if ph.ndim == 1 else ph
+        w = np.asarray(wv.omega, float).ravel()
+        dw = np.asarray(wv.dOmega, float).ravel()
+        wave.update(dir=np.asarray(wv.fullDirectionalSpectrum.directions, float).ravel(),
+                    A2d=np.asarray(wv.amplitude, float).reshape(w.size, -1), w=w,
+                    dw=dw if dw.size == w.size else np.full_like(w, dw[0]),
+                    dTheta=np.asarray(wv.dTheta, float).ravel(),
+                    k=np.asarray(wv.wavenumber, float).ravel(), phase=ph)
+    return kind, wave, current
+
+
+# ==========================================================================================
 # Morison elements
 # ==========================================================================================
 def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, rampTime):
@@ -108,60 +329,13 @@ def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, ra
     wxr = np.cross(om[None, :], r)            # NOTE: unrotated r (as in WEC-Sim)
     V_b = vel[None, :3] + wxr
     A_b = acc[None, :3] + np.cross(acc[3:6][None, :], r) + np.cross(om[None, :], wxr)
-    # ---- current
-    cs, cdir, cdep, copt = current
     pz = pos[:, 2]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        rel = 1 + pz / cdep if cdep else np.full(ne, np.inf)
-        if copt == 0:
-            usp = np.full(ne, float(cs))
-        elif copt == 1:
-            usp = np.where(pz > -cdep, cs * np.abs(rel) ** (1 / 7), 0.0)
-        elif copt == 2:
-            usp = np.where(pz > -cdep, cs * rel, 0.0)
-        else:
-            usp = np.zeros(ne)
-    rr = ramp(t, rampTime)
-    curr = (usp * rr)[:, None] * np.array([np.cos(np.deg2rad(cdir)), np.sin(np.deg2rad(cdir)), 0.0])[None, :]
-
+    curr = current_velocity(pz, t, current, rampTime)
     # ---- fluid kinematics: list over directions of (fluidV, fluidA) each (ne,3)
-    fl = []
-    if kind == "regular":
-        A, w, k, h, beta = wave["A"], wave["w"], wave["k"], wave["h"], np.deg2rad(wave["dir"][0])
-        ph = w * t - k * (pos[:, 0] * np.cos(beta) + pos[:, 1] * np.sin(beta))
-        kh, kz = k * h, k * pz
-        if kh > np.pi:
-            ch = cv = np.exp(kz)
-        else:
-            ch = np.cosh(kz + kh) / np.cosh(kh)
-            cv = np.sinh(kz + kh) / np.cosh(kh)
-        ra = A * rr
-        uh = ra * ch * np.cos(ph) * g * k / w
-        fV = np.stack([uh * np.cos(beta), uh * np.sin(beta), -ra * cv * np.sin(ph) * g * k / w], 1)
-        ah = -ra * ch * np.sin(ph) * g * k
-        fA = np.stack([ah * np.cos(beta), ah * np.sin(beta), -ra * cv * np.cos(ph) * g * k], 1)
-        fl.append((fV + curr, fA))
-    elif kind == "irregular":
-        A, w, k, h, dw = wave["A"], wave["w"], wave["k"], wave["h"], wave["dw"]
-        ph0 = wave["phase"][:, 0]                 # only the first direction's phase column (quirk)
-        kh = k * h
-        kz = k[None, :] * pz[:, None]             # (ne, nw)
-        deep = (kh > np.pi)[None, :]
-        with np.errstate(over="ignore", invalid="ignore"):
-            ch = np.where(deep, np.exp(kz), np.cosh(kz + kh[None, :]) / np.cosh(kh)[None, :])
-            cv = np.where(deep, np.exp(kz), np.sinh(kz + kh[None, :]) / np.cosh(kh)[None, :])
-        for a, d in enumerate(wave["dir"]):
-            beta = np.deg2rad(d)
-            amp = np.sqrt(wave["spread"][a] * A * dw) * rr                    # (nw,)
-            ph = w[None, :] * t - k[None, :] * (pos[:, 0:1] * np.cos(beta) + pos[:, 1:2] * np.sin(beta)) + ph0[None, :]
-            uh = (amp * g * k / w)[None, :] * ch * np.cos(ph)
-            fV = np.stack([uh.sum(1) * np.cos(beta), uh.sum(1) * np.sin(beta),
-                           (-(amp * g * k / w)[None, :] * cv * np.sin(ph)).sum(1)], 1)
-            ah = (-(amp * g * k)[None, :] * ch * np.sin(ph)).sum(1)
-            fA = np.stack([ah * np.cos(beta), ah * np.sin(beta), (-(amp * g * k)[None, :] * cv * np.cos(ph)).sum(1)], 1)
-            fl.append((fV + curr, fA))
+    if kind in ("regular", "irregular"):
+        fl = [(fV + curr, fA) for fV, fA in wave_kinematics(kind, t, pos, wave, g, rampTime)]
     else:  # no wave
-        fl.append((curr, np.zeros((ne, 3))))
+        fl = [(curr, np.zeros((ne, 3)))]
 
     F = np.zeros((ne, 3))
     for fV, fA in fl:
@@ -230,29 +404,13 @@ class MorisonPlugin(ForcePlugin):
         simu = model.simu
         wv = model.waves_list[0]
         self.kind = _wave_kind(wv)
-        if self.kind not in ("noWave", "regular", "irregular"):
+        if self.kind not in ("noWave", "regular", "irregular", "fullDir"):
             raise NotImplementedError(f"Morison elements are not available for wave type {wv.type!r} "
                                       "(WEC-Sim has no Morison variant for it)")
         if b.yaw["option"] == 1 and self.kind != "noWave":
             warnings.warn("WEC-Sim's Morison variants are disabled when passive yaw is on "
                           "(sv_regular/irregularWaves_b<i> require yaw==0); pywecsim still applies them.")
-        cur = wv.current
-        self.current = (float(cur["speed"]), float(cur["direction"]), float(cur["depth"]), int(cur["option"]))
-        wdepth = wv.waterDepth
-        h = float(wdepth) if wdepth is not None and not isinstance(wdepth, str) else np.inf
-        self.wave = dict(dir=np.atleast_1d(np.asarray(wv.direction, float)).ravel(), h=h)
-        if self.kind == "regular":
-            self.wave.update(A=float(np.atleast_1d(wv.amplitude)[0]), w=float(np.atleast_1d(wv.omega)[0]),
-                             k=float(np.atleast_1d(wv.wavenumber)[0]))
-        elif self.kind == "irregular":
-            ph = np.asarray(wv.phase, float)
-            ph = ph[:, None] if ph.ndim == 1 else ph
-            w = np.asarray(wv.omega, float).ravel()
-            dw = np.asarray(wv.dOmega, float).ravel()
-            self.wave.update(A=np.asarray(wv.amplitude, float).ravel(), w=w,
-                             dw=dw if dw.size == w.size else np.full_like(w, dw[0]),
-                             k=np.asarray(wv.wavenumber, float).ravel(), phase=ph,
-                             spread=np.atleast_1d(np.asarray(wv.spread, float)).ravel())
+        _, self.wave, self.current = morison_wave_constants(wv)
         self.rho, self.g, self.rampTime = simu.rho, simu.gravity, simu.rampTime
         self.dt_s, self.t0, self.dt = simu.morisonDt, simu.startTime, simu.dt
         self.held = np.zeros(6)
@@ -273,6 +431,216 @@ class MorisonPlugin(ForcePlugin):
     def outputs(self, model, ctx):
         F = self._compute(model, ctx) if self.kind == "noWave" else self.held
         return {f"body{self.bi + 1}_forceMorison": F.copy()}
+
+
+# ==========================================================================================
+# Panel-wise Morison drag (ProteusDS / Zou et al. 2024, Eq. 12)
+# ==========================================================================================
+PANEL_DRAG_DEFAULTS = {"cd": None, "formulation": "relative", "mesh": None, "wetted": "instantaneous",
+                       "max_panels": None, "update": "step", "side": "both"}
+
+
+def merge_panels(center, norm, area, max_panels):
+    """Cluster panels on a voxel grid (separately per normal octant) until <= ``max_panels`` remain.
+
+    Returns ``(center, norm, area_proj)``: projected areas ``|n_k| A`` (N,3) are summed per cluster
+    (the total projected area is preserved exactly), centroids are projected-area weighted and the
+    normal is the area-weighted mean normal.
+    """
+    area_proj = np.abs(norm) * area[:, None]
+    n = center.shape[0]
+    if max_panels is None or n <= int(max_panels):
+        return center, norm, area_proj
+    max_panels = int(max_panels)
+    wgt = area_proj.sum(1)
+    lo, hi = center.min(0), center.max(0)
+    ext = hi - lo
+    span = np.sort(ext)[::-1]
+    h = np.sqrt(max(span[0] * span[1], 1e-12) * 2.0 / max_panels)       # surface-like estimate
+    octant = (norm > 0).astype(np.int64)
+    for _ in range(200):
+        keys = np.c_[np.floor((center - lo[None, :]) / h).astype(np.int64), octant]
+        _, inv = np.unique(keys, axis=0, return_inverse=True)
+        inv = inv.ravel()
+        m = inv.max() + 1
+        if m <= max_panels:
+            break
+        h *= 1.1
+    W = np.bincount(inv, wgt, m)
+    c = np.stack([np.bincount(inv, wgt * center[:, k], m) for k in range(3)], 1) / np.where(W > 0, W, 1)[:, None]
+    A = np.stack([np.bincount(inv, area_proj[:, k], m) for k in range(3)], 1)
+    nv = np.stack([np.bincount(inv, area * norm[:, k], m) for k in range(3)], 1)
+    nn = np.linalg.norm(nv, axis=1)
+    nv = np.where(nn[:, None] > 0, nv / np.where(nn > 0, nn, 1)[:, None], 0.0)
+    return c, nv, A
+
+
+def panel_drag_force(R, rc, v, w, r_body, CdA, u, wet, formulation="relative", norm=None):
+    """Panel-wise quadratic drag wrench (6,) about the CG, World axes.
+
+    ``R`` body->World rotation, ``rc`` CG position, ``v``/``w`` CG translational/angular velocity
+    (World), ``r_body`` (N,3) panel centroids relative to the CG (body frame), ``CdA`` (N,3)
+    ``0.5 rho Cd_k |n_k| A`` (body frame), ``u`` (N,3) fluid velocity at the panels (World),
+    ``wet`` (N,) bool/float mask. If ``norm`` (N,3, body frame outward normals) is given, only
+    upstream panels (moving into the fluid, n . (v_p - u) > 0) contribute. Returns
+    ``(F6, F_panels_world (N,3))``.
+
+    ``formulation='relative'``: F_i = CdA_i * dv |dv| with dv = R^T (u - v - w x r) (full panel
+    velocity relative to the fluid). ``'paper'``: Zou et al. (2024) Eq. 12,
+    F_i = CdA_i * [(u - v)|u - v| - (w x r)|w x r|] (body-frame components).
+    """
+    rw = r_body @ R.T
+    wxr = np.cross(w[None, :], rw)
+    if norm is not None:
+        dvp = (u - v[None, :] - wxr) @ R
+        wet = np.asarray(wet, bool) & (np.einsum("ij,ij->i", norm, dvp) < 0)
+    if formulation == "relative":
+        dv = (u - v[None, :] - wxr) @ R                  # R^T (.) row-wise -> body frame
+        Fb = CdA * dv * np.sqrt(np.einsum("ij,ij->i", dv, dv))[:, None]
+    elif formulation == "paper":
+        dv = (u - v[None, :]) @ R
+        rot = wxr @ R
+        Fb = CdA * (dv * np.sqrt(np.einsum("ij,ij->i", dv, dv))[:, None]
+                    - rot * np.sqrt(np.einsum("ij,ij->i", rot, rot))[:, None])
+    else:
+        raise ValueError(f"panelDrag formulation must be 'relative' or 'paper', got {formulation!r}")
+    Fb = Fb * np.asarray(wet, float)[:, None]
+    Fw = Fb @ R.T
+    return np.concatenate([Fw.sum(0), np.cross(rw, Fw).sum(0)]), Fw
+
+
+class PanelDragPlugin(ForcePlugin):
+    """Panel-wise Morison viscous drag with relative fluid velocity (``body.panelDrag``).
+
+    For every wetted STL panel (centroid r_i relative to the CG, area A_i, unit normal n_i, body
+    frame) with projected areas A_i,k = |n_i,k| A_i and body-frame drag coefficients Cd_k::
+
+        F_i,k = 1/2 rho Cd_k A_i,k (u - v_p)_k |u - v_p|,     v_p = v_cg + w x r_i
+
+    (``formulation='relative'``, default) or Zou et al. (2024) Eq. 12 with separate translational
+    and rotational terms (``formulation='paper'``). ``u`` is the undisturbed incident-wave plus
+    current velocity at the panel centroid (linear wave theory, kinematics held constant above
+    z = 0). The wrench sum_i F_i, sum_i r_i x F_i (World axes, about the CG) is applied to the body
+    and logged with a minus sign in ``forceMorisonAndViscous`` (WEC-Sim convention). Extra outputs
+    (``output.bodies[i].<name>``, one row per time step):
+
+    * ``forcePanelDrag`` (nt,6): the drag wrench actually applied to the body (+ sign).
+    * ``powerPanelDrag`` (nt,): F . (v_cg - u_cg) (Zou et al. Eq. 16); negative = dissipated.
+    * ``powerPanelDragBody`` (nt,): F6 . vel6 (power done on the body, includes M . w).
+    * ``fluidVelocityPanelDragCG`` (nt,3): u at the CG (z clipped to 0).
+    * ``wettedPanelsPanelDrag`` (nt,): number of wetted panels.
+
+    ``side='both'`` (default, Eq. 12 as published) sums every wetted panel, so for a closed body the
+    projected area is counted on both the upstream and the downstream face (twice the frontal
+    area); ``side='upstream'`` keeps only panels moving into the fluid (n . (v_p - u) > 0), for
+    which the panel sum reproduces 1/2 rho Cd A_frontal v|v| with a classical Cd.
+
+    ``update='step'`` (default) evaluates the wave kinematics and wetted set once per major step
+    and extrapolates u linearly with the local acceleration inside the step (the body velocity is
+    used continuously); ``update='continuous'`` re-evaluates everything at every force call.
+    """
+
+    def __init__(self, bi):
+        self.bi = bi
+
+    def setup(self, model):
+        from ..io.stl import read_stl
+        b = model.bodies[self.bi]
+        cfg = dict(PANEL_DRAG_DEFAULTS)
+        cfg.update(b.panelDrag or {})
+        if cfg["cd"] is None:
+            raise ValueError(f"body {b.name}: panelDrag['cd'] is required")
+        cd = np.broadcast_to(np.asarray(cfg["cd"], float).ravel(), (3,)).astype(float)
+        self.formulation = str(cfg["formulation"]).lower()
+        if self.formulation not in ("relative", "paper"):
+            raise ValueError("panelDrag['formulation'] must be 'relative' or 'paper'")
+        self.wetted = str(cfg["wetted"]).lower()
+        if self.wetted not in ("instantaneous", "mean"):
+            raise ValueError("panelDrag['wetted'] must be 'instantaneous' or 'mean'")
+        self.update = str(cfg["update"]).lower()
+        if self.update not in ("step", "continuous"):
+            raise ValueError("panelDrag['update'] must be 'step' or 'continuous'")
+        mesh = cfg["mesh"]
+        if mesh is None and b.geometry.center is not None:
+            center, norm, area = (np.asarray(b.geometry.center, float), np.asarray(b.geometry.norm, float),
+                                  np.asarray(b.geometry.area, float).ravel())
+        else:
+            path = mesh if mesh is not None else b.geometryFile
+            if path in (None, "", "NONE"):
+                raise ValueError(f"body {b.name}: panelDrag needs panelDrag['mesh'] or body.geometryFile (STL)")
+            V, F = read_stl(path)
+            c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+            nn = np.linalg.norm(c, axis=1)
+            area = 0.5 * nn
+            with np.errstate(invalid="ignore", divide="ignore"):
+                norm = np.where(nn[:, None] > 0, c / nn[:, None], 0.0)
+            center = V[F].mean(axis=1)
+        self.side = str(cfg["side"]).lower()
+        if self.side not in ("both", "upstream"):
+            raise ValueError("panelDrag['side'] must be 'both' or 'upstream'")
+        keep = area > 0
+        self.r, self.n, Aproj = merge_panels(center[keep], norm[keep], area[keep], cfg["max_panels"])
+        self.npanel = self.r.shape[0]
+        simu = model.simu
+        self.rho, self.g, self.rampTime = simu.rho, simu.gravity, simu.rampTime
+        self.CdA = 0.5 * self.rho * cd[None, :] * Aproj
+        wv = model.waves_list[0]
+        self.kind, self.wave, self.current = morison_wave_constants(wv)
+        if self.kind not in ("noWave", "regular", "irregular", "fullDir"):
+            raise NotImplementedError(f"panelDrag: wave type {wv.type!r} not supported "
+                                      "(noWave, regular and irregular only)")
+        self.held = None
+        self.F6 = np.zeros(6)
+
+    # ----------------------------------------------------------------------------------
+    def _kin(self, ctx):
+        kin = ctx.kin
+        return kin.R[self.bi], np.asarray(kin.r[self.bi], float), np.asarray(kin.v[self.bi], float), \
+            np.asarray(kin.w[self.bi], float)
+
+    def _fluid(self, t, R, rc):
+        """Fluid velocity, local acceleration and wetted mask at the moved panel centroids."""
+        p = self.r @ R.T + rc[None, :]
+        z = p[:, 2]
+        q = p.copy()
+        q[:, 2] = np.minimum(z, 0.0)
+        u, a, eta = fluid_kinematics(q, t, self.kind, self.wave, self.current, self.g, self.rampTime, ref=rc)
+        wet = z <= (eta if self.wetted == "instantaneous" else 0.0)
+        return u, a, wet
+
+    def _compute(self, ctx):
+        R, rc, v, w = self._kin(ctx)
+        if self.update == "continuous" or self.held is None:
+            u, _, wet = self._fluid(ctx.t, R, rc)
+        else:
+            th, uh, ah, wet = self.held
+            u = uh + (ctx.t - th) * ah
+        F6, _ = panel_drag_force(R, rc, v, w, self.r, self.CdA, u, wet, self.formulation,
+                                 self.n if self.side == "upstream" else None)
+        return F6, wet
+
+    def major_update(self, model, ctx):
+        if self.update == "step":
+            R, rc, _, _ = self._kin(ctx)
+            u, a, wet = self._fluid(ctx.t, R, rc)
+            self.held = (ctx.t, u, a, wet)
+
+    def forces(self, model, ctx):
+        F6, _ = self._compute(ctx)
+        return [(self.bi, "mv", -F6)]
+
+    def outputs(self, model, ctx):
+        F6, wet = self._compute(ctx)
+        R, rc, v, w = self._kin(ctx)
+        q = rc.copy(); q[2] = min(q[2], 0.0)
+        ucg, _, _ = fluid_kinematics(q[None, :], ctx.t, self.kind, self.wave, self.current, self.g, self.rampTime)
+        ucg = ucg[0]
+        p = f"body{self.bi + 1}_"
+        return {p + "forcePanelDrag": F6.copy(),
+                p + "powerPanelDrag": float(F6[:3] @ (v - ucg)),
+                p + "powerPanelDragBody": float(F6[:3] @ v + F6[3:] @ w),
+                p + "fluidVelocityPanelDragCG": ucg.copy(),
+                p + "wettedPanelsPanelDrag": int(np.count_nonzero(wet))}
 
 
 # ==========================================================================================
@@ -793,7 +1161,8 @@ class FullDirExcitationPlugin(ForcePlugin):
     Coefficients are linearly interpolated (``interpn``) in direction from the ``fEH*`` tables at
     the relative bin directions ``directions - psi``: once at the first call without passive yaw,
     or whenever ``max|relYaw - prevYaw| > yaw.threshold`` with passive yaw (Memory semantics as
-    in :class:`YawExcitationPlugin`). Force (quirk: no ``dTheta``)::
+    in :class:`YawExcitationPlugin`). Force (quirk: no ``dTheta``, unless
+    ``waves.fullDirIncludeDTheta`` is set, which multiplies ``A dw`` by ``dTheta``)::
 
         F_k = sum_{w,b} MD A dw + sqrt(A dw) (RE cos(w t + phi) - IM sin(w t + phi))
     """
@@ -819,6 +1188,8 @@ class FullDirExcitationPlugin(ForcePlugin):
         ph = np.asarray(wv.phase, float)
         self.phase = ph if ph.ndim == 2 else ph[:, None]
         self.C0 = self.A * self.dw[:, None]
+        if getattr(wv, "fullDirIncludeDTheta", False):   # physical scaling (WEC-Sim omits dTheta)
+            self.C0 = self.C0 * np.asarray(wv.dTheta, float).ravel()[None, :]
         self.C1 = np.sqrt(self.C0)
         self.largeXY = int(b.largeXYDisplacement.get("option", 0)) == 1
         self.cg = np.asarray(b.centerGravity, float).ravel()
@@ -883,6 +1254,8 @@ def auto_plugins(simu, waves_list, bodies):
     for i, b in enumerate(bodies):
         if int(b.morisonElement["option"]) in (1, 2):
             out.append(MorisonPlugin(i))
+        if getattr(b, "panelDrag", None):
+            out.append(PanelDragPlugin(i))
         if b.nonHydro == 0:
             if int(b.nonlinearHydro or 0) > 0:
                 out.append(NonlinearHydroPlugin(i))

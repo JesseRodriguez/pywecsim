@@ -245,6 +245,11 @@ class waveClass:
         self.deepWater = None
         self.dOmega = 0
         self.dTheta = 0
+        #: Python-only: include the direction-bin width dTheta in the full-directional
+        #: excitation (physically consistent with the wave elevation). WEC-Sim's
+        #: irregExcFullDirF.m omits it, over-scaling the force by sqrt(1/dTheta); the default
+        #: False reproduces WEC-Sim. wecsim.array sets it to True.
+        self.fullDirIncludeDTheta = False
         self.fullDirectionalSpectrum = MStruct(spectrum=None, spread=None, directions=None)
         self.omega = None
         self._phase = 0
