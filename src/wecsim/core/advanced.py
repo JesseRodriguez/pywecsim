@@ -35,6 +35,7 @@ import numpy as np
 
 from .hydro import ramp
 from .solver import ForcePlugin, _eul_xyz_rotmat
+from ..currents import CurrentProfile, active_current, current_velocity  # noqa: F401  (re-export)
 
 
 # ------------------------------------------------------------------------------------------
@@ -91,28 +92,6 @@ def _wave_kind(wv):
 # ==========================================================================================
 # Fluid kinematics (shared by Morison elements and panel drag)
 # ==========================================================================================
-def current_velocity(pz, t, current, rampTime):
-    """Ramped current velocity (N,3) at depths ``pz`` (N,), World axes.
-
-    ``current`` = (speed, direction [deg], depth, option) as in ``waves.current`` (option 0 uniform,
-    1 1/7-power law, 2 linear, 3 none).
-    """
-    cs, cdir, cdep, copt = current
-    ne = pz.shape[0]
-    with np.errstate(divide="ignore", invalid="ignore"):
-        rel = 1 + pz / cdep if cdep else np.full(ne, np.inf)
-        if copt == 0:
-            usp = np.full(ne, float(cs))
-        elif copt == 1:
-            usp = np.where(pz > -cdep, cs * np.abs(rel) ** (1 / 7), 0.0)
-        elif copt == 2:
-            usp = np.where(pz > -cdep, cs * rel, 0.0)
-        else:
-            usp = np.zeros(ne)
-    rr = ramp(t, rampTime)
-    return (usp * rr)[:, None] * np.array([np.cos(np.deg2rad(cdir)), np.sin(np.deg2rad(cdir)), 0.0])[None, :]
-
-
 def wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=False, with_eta=False):
     """Linear (Airy) incident-wave kinematics at points ``pos`` (N,3), World axes.
 
@@ -140,8 +119,9 @@ def wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=False, with_e
             ch = np.cosh(kz + kh) / np.cosh(kh)
             cv = np.sinh(kz + kh) / np.cosh(kh)
         ra = A * rr
-        uh = ra * ch * np.cos(ph) * g * k / w
-        fV = np.stack([uh * np.cos(beta), uh * np.sin(beta), -ra * cv * np.sin(ph) * g * k / w], 1)
+        sg = wave.get("sigma", w)       # intrinsic frequency (wave-current interaction), else w
+        uh = ra * ch * np.cos(ph) * g * k / sg
+        fV = np.stack([uh * np.cos(beta), uh * np.sin(beta), -ra * cv * np.sin(ph) * g * k / sg], 1)
         ah = -ra * ch * np.sin(ph) * g * k
         fA = np.stack([ah * np.cos(beta), ah * np.sin(beta), -ra * cv * np.cos(ph) * g * k], 1)
         fl.append((fV, fA))
@@ -163,9 +143,10 @@ def wave_kinematics(kind, t, pos, wave, g, rampTime, per_dir_phase=False, with_e
                 ph0 = phase[:, min(a, phase.shape[1] - 1)]
             amp = np.sqrt(wave["spread"][a] * A * dw) * rr                    # (nw,)
             ph = w[None, :] * t - k[None, :] * (pos[:, 0:1] * np.cos(beta) + pos[:, 1:2] * np.sin(beta)) + ph0[None, :]
-            uh = (amp * g * k / w)[None, :] * ch * np.cos(ph)
+            sg = wave.get("sigma", w)
+            uh = (amp * g * k / sg)[None, :] * ch * np.cos(ph)
             fV = np.stack([uh.sum(1) * np.cos(beta), uh.sum(1) * np.sin(beta),
-                           (-(amp * g * k / w)[None, :] * cv * np.sin(ph)).sum(1)], 1)
+                           (-(amp * g * k / sg)[None, :] * cv * np.sin(ph)).sum(1)], 1)
             ah = (-(amp * g * k)[None, :] * ch * np.sin(ph)).sum(1)
             fA = np.stack([ah * np.cos(beta), ah * np.sin(beta), (-(amp * g * k)[None, :] * cv * np.cos(ph)).sum(1)], 1)
             fl.append((fV, fA))
@@ -223,7 +204,7 @@ def _irregular_kinematics_fast(t, pos, wave, g, rampTime, ref=None):
         # e^{i(ap - k s)} = (ca + i sa)(C - i S)
         ks = k32[None, :] * (rel[:, 0] * np.float32(cb) + rel[:, 1] * np.float32(sb))[:, None]
         C, S = np.cos(ks), np.sin(ks)
-        c1, c2 = amp * g * k / w, amp * g * k
+        c1, c2 = amp * g * k / wave.get("sigma", w), amp * g * k
         # columns: weights giving Re/Im of sum c e^{i ph}:  Re = X@[c ca] + Y@[c sa], Im = X@[c sa] - Y@[c ca]
         W = np.stack([c1 * ca, c1 * sa, c2 * ca, c2 * sa, amp * ca, amp * sa], 1).astype(np.float32)
         E = (C @ W[:, 4:]).astype(float); F = (S @ W[:, 4:]).astype(float)
@@ -275,8 +256,7 @@ def fluid_kinematics(points, t, kind, wave, current, g, rampTime, ref=None):
 def morison_wave_constants(wv):
     """(kind, wave constants dict, current tuple) of a :class:`waveClass` for the kinematics functions."""
     kind = _wave_kind(wv)
-    cur = wv.current
-    current = (float(cur["speed"]), float(cur["direction"]), float(cur["depth"]), int(cur["option"]))
+    current = active_current(wv)
     wdepth = wv.waterDepth
     h = float(wdepth) if wdepth is not None and not isinstance(wdepth, str) else np.inf
     wave = dict(dir=np.atleast_1d(np.asarray(wv.direction, float)).ravel(), h=h)
@@ -304,6 +284,10 @@ def morison_wave_constants(wv):
                     dw=dw if dw.size == w.size else np.full_like(w, dw[0]),
                     dTheta=np.asarray(wv.dTheta, float).ravel(),
                     k=np.asarray(wv.wavenumber, float).ravel(), phase=ph)
+    sigma = getattr(wv, "intrinsicOmega", None)
+    if getattr(wv, "waveCurrentInteraction", False) and sigma is not None and kind in ("regular", "irregular"):
+        sg = np.asarray(sigma, float).ravel()
+        wave["sigma"] = float(sg[0]) if kind == "regular" else sg
     return kind, wave, current
 
 

@@ -25,6 +25,11 @@ class mooringClass:
         self.moorDynLines = 0
         self.moorDynNodes = []
         self.moorDynInputFile = "Mooring/lines.txt"
+        #: Python-only: pass the simulation current (waves.currentProfile / waves.current) to the
+        #: MoorDyn lines (wecsim.currents.write_moordyn_current); outputs go to moorDynCurrentDir
+        #: (relative to the input file's folder).
+        self.moorDynCurrent = False
+        self.moorDynCurrentDir = "pywecsim_current"
         self.lookupTableFlag = 0
         self.lookupTableFile = ""
         self.nonlinearStaticData = {

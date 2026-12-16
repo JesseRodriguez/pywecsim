@@ -164,6 +164,7 @@ nav:
       - user-guide/index.md
       - Simulation settings: user-guide/simulation.md
       - Waves: user-guide/waves.md
+      - Currents & wave–current interaction: user-guide/currents.md
       - Bodies: user-guide/bodies.md
       - Constraints & PTOs: user-guide/constraints-ptos.md
       - Moorings: user-guide/moorings.md

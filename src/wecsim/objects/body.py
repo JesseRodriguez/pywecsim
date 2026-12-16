@@ -220,6 +220,11 @@ class bodyClass:
         wv = wavesList[0]
         w = wv.omega
         direction = wv.direction
+        # Python-only wave-current interaction option: excitation coefficients at the intrinsic
+        # frequency sigma (exact for Froude-Krylov on a uniform current; see wecsim.currents)
+        w_exc = w
+        if getattr(wv, "waveCurrentInteraction", False) and getattr(wv, "currentExcitation", "absolute") == "intrinsic":
+            w_exc = wv.intrinsicOmega
         rho, g = simu.rho, simu.gravity
         B2B = simu.b2b
         hf = self._hf(iH)
@@ -265,10 +270,10 @@ class bodyClass:
             self.noExcitation(iH)
             self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
         elif wtype == "regular":
-            self.regExcitation(w, direction, rho, g, iH)
+            self.regExcitation(w_exc, direction, rho, g, iH)
             self.constAddedMassAndDamping(w, rho, B2B, iH)
         elif wtype == "regularCIC":
-            self.regExcitation(w, direction, rho, g, iH)
+            self.regExcitation(w_exc, direction, rho, g, iH)
             self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
         elif wtype in ("irregular", "spectrumImport", "spectrumImportFullDir"):
             dirBins = None
@@ -277,7 +282,7 @@ class bodyClass:
                 dirBins = get(fds, "directions")
                 if isinstance(dirBins, str) or (dirBins is not None and np.size(dirBins) == 0):
                     dirBins = None
-            self.irrExcitation(w, wv.bem["count"] if isinstance(wv.bem, dict) else wv.bem.count,
+            self.irrExcitation(w_exc, wv.bem["count"] if isinstance(wv.bem, dict) else wv.bem.count,
                                direction, rho, g, dirBins, iH)
             self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
         elif wtype == "elevationImport":

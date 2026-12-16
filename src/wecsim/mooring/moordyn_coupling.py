@@ -16,6 +16,12 @@ What WEC-Sim does (mooringClass.callMoorDynLib / MoorDyn_matlab_FCN.m / WECSim_L
   the output (initial value 0) is held between triggers: zero-order hold, ``F = 0`` on [t0, t0+dt).
 * Forces are applied at the mooring reference point, world axes; outputs (``<root>.out``,
   ``<root>_Line<n>.out``) are written by MoorDyn next to the input file.
+
+Python-only: with ``mooring.moorDynCurrent = True`` (any MoorDyn mooring) the simulation current
+(``waves.currentProfile`` or ``waves.current``) is passed to MoorDyn's line drag: the input file is
+copied to ``<input dir>/<moorDynCurrentDir>/`` together with a MoorDyn ``current_profile*.txt``
+and the ``Currents`` option set (see :func:`wecsim.currents.write_moordyn_current`); MoorDyn's
+outputs are then written into that folder. WEC-Sim never passes its current to MoorDyn.
 """
 from __future__ import annotations
 
@@ -84,6 +90,7 @@ class MoorDynCoupler:
         path = _resolve_input(path, self.simu)
         if not os.path.isfile(path):
             raise FileNotFoundError(f'The file "{path}" does not exist')
+        path = self._apply_current(path, t0)
         self.path = path
         x = self.x0()
         self.n = x.size
@@ -112,6 +119,31 @@ class MoorDynCoupler:
         self.next_trigger = t0 + self.dt
         self.history_t = [t0]
         self.history_F = [self.F.copy()]
+
+    def _apply_current(self, path, t0):
+        """If requested by a mooring (``moorDynCurrent``), write the current for MoorDyn and
+        return the path of the modified input-file copy; otherwise return ``path``."""
+        want = [m for m in self.moorings if getattr(m, "moorDynCurrent", False)]
+        if not want:
+            return path
+        waves = next((v.waves for v in self.views if v.waves is not None), None)
+        if waves is None:
+            raise ValueError("mooring.moorDynCurrent needs the waves object (make_mooring_model(..., waves))")
+        wl = waves if not isinstance(waves, (list, tuple)) else waves[0]
+        from ..currents import CurrentProfile, active_current, write_moordyn_current
+        cur = active_current(wl)
+        prof = cur if isinstance(cur, CurrentProfile) else CurrentProfile.from_wecsim(cur)
+        if prof.is_none:
+            return path
+        h = wl.waterDepth
+        h = float(h) if h is not None and not isinstance(h, str) and np.isfinite(float(h)) else None
+        if h is None:
+            raise ValueError("passing a current to MoorDyn needs a finite waves.waterDepth")
+        sub = getattr(want[0], "moorDynCurrentDir", None) or "pywecsim_current"
+        out_dir = os.path.join(os.path.dirname(path), sub)
+        t_end = float(getattr(self.simu, "endTime", 0.0) or 0.0)
+        return write_moordyn_current(prof, path, out_dir, h, t_end=max(t_end, t0 + self.dt),
+                                     rampTime=float(getattr(self.simu, "rampTime", 0.0) or 0.0), t0=t0)
 
     def update(self, idx, t, X, XD):
         """Collect per-mooring kinematics; when all moorings reported for time t, fire the
