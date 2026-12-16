@@ -19,51 +19,28 @@ import argparse
 import json
 from pathlib import Path
 
+import sys
+
 import numpy as np
 
-import triton_data as td
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import triton_common as tc  # noqa: E402
+import triton_data as td  # noqa: E402
 
 G = 9.81
 
 
 def wavenumber(w, h=td.DEPTH, g=G):
-    w = np.atleast_1d(np.asarray(w, float))
-    k = np.where(w > 0, w * w / g, 0.0)
-    for _ in range(60):
-        k = np.where(w > 0, k - (g * k * np.tanh(k * h) - w * w) /
-                     (g * np.tanh(k * h) + g * k * h / np.cosh(k * h) ** 2 + 1e-30), 0.0)
-    return k
+    return tc.wavenumber(w, h, g)
 
 
 def propagate(eta, dt, dx, fmax=2.5, h=td.DEPTH):
-    """Propagate a record by dx (m, positive down-wave) with linear dispersion; components
-    above fmax are dropped.  The record is treated as periodic (use a window with tapered/
-    matched ends or accept the small wrap-around error)."""
-    n = eta.size
-    E = np.fft.rfft(eta - eta.mean())
-    f = np.fft.rfftfreq(n, dt)
-    k = wavenumber(2 * np.pi * f, h)
-    E2 = E * np.exp(-1j * k * dx)
-    E2[f > fmax] = 0
-    E2[0] = 0
-    return np.fft.irfft(E2, n) + eta.mean(), f, E2
+    """Propagate a record by dx (m, positive down-wave) with linear dispersion (periodic record)."""
+    return tc.propagate(eta, dt, dx, h, fmax=fmax)
 
 
-def spectrum(x, dt, nseg=16):
-    from scipy.signal import welch
-    n = len(x)
-    f, S = welch(x - np.mean(x), fs=1 / dt, nperseg=max(256, n // nseg))
-    return f, S
-
-
-def spectral_stats(x, dt, fmin=0.15, fmax=2.0):
-    f, S = spectrum(x, dt)
-    m = (f >= fmin) & (f <= fmax)
-    m0 = np.trapezoid(S[m], f[m])
-    m1 = np.trapezoid(S[m] * f[m], f[m])
-    mm1 = np.trapezoid(S[m] / f[m], f[m])
-    return dict(Hm0=float(4 * np.sqrt(m0)), Tp=float(1 / f[m][np.argmax(S[m])]),
-                Te=float(mm1 / m0), Tm01=float(m0 / m1))
+spectrum = tc.welch_spectrum
+spectral_stats = tc.spectral_stats
 
 
 def goda_suzuki(e1, e2, dt, dx, h=td.DEPTH):

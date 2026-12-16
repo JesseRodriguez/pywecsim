@@ -32,7 +32,12 @@ import argparse
 import json
 from pathlib import Path
 
+import sys
+
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import triton_common as tc  # noqa: E402
 
 # ------------------------------------------------------------------------------- float
 L_HALF = 0.501            # half length of the outline [m]
@@ -110,18 +115,10 @@ def float_panels(q=1.0, nx=48, n_side=8, n_bot=4):
     return panels[area > 1e-8]
 
 
-def panel_areas(panels):
-    a = 0.5 * np.linalg.norm(np.cross(panels[:, 2] - panels[:, 0], panels[:, 3] - panels[:, 1]), axis=1)
-    return a
+panel_areas = tc.panel_areas
 
 
-def panel_normals_centers(panels):
-    n = np.cross(panels[:, 2] - panels[:, 0], panels[:, 3] - panels[:, 1])
-    area = 0.5 * np.linalg.norm(n, axis=1)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        n = n / np.linalg.norm(n, axis=1)[:, None]
-    c = panels.mean(axis=1)
-    return n, c, area
+panel_normals_centers = tc.panel_normals_centers
 
 
 def hydrostatics(panels, rho=1000.0, g=9.81):
@@ -183,33 +180,13 @@ def ring_volume():
     return np.pi * (RING_RO ** 2 - RING_RI ** 2) * RING_H
 
 
-def closed_volume(panels):
-    n, c, a = panel_normals_centers(panels)
-    return float(np.sum(c[:, 2] * n[:, 2] * a))
+closed_volume = tc.closed_volume
 
 
-def write_stl(panels, path, shift=(0.0, 0.0, 0.0)):
-    """ASCII STL of the panels (quads split in two triangles), translated by ``shift``."""
-    P = np.asarray(panels, float) + np.asarray(shift, float)
-    tris = np.concatenate([P[:, [0, 1, 2]], P[:, [0, 2, 3]]])
-    n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
-    ln = np.linalg.norm(n, axis=1)
-    keep = ln > 1e-14
-    tris, n = tris[keep], n[keep] / ln[keep, None]
-    with open(path, "w") as f:
-        f.write("solid triton\n")
-        for t, nn in zip(tris, n):
-            f.write(f"facet normal {nn[0]:.6e} {nn[1]:.6e} {nn[2]:.6e}\n outer loop\n")
-            for v in t:
-                f.write(f"  vertex {v[0]:.6e} {v[1]:.6e} {v[2]:.6e}\n")
-            f.write(" endloop\nendfacet\n")
-        f.write("endsolid triton\n")
-    return Path(path)
+write_stl = tc.write_stl
 
 
-def to_mesh(panels, name):
-    from wecsim.bem.mesh import mesh_from_panels
-    return mesh_from_panels(panels, name=name)
+to_mesh = tc.to_mesh
 
 
 def figure(panels_f, q, out):
