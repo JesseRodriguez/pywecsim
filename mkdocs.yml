@@ -194,6 +194,7 @@ nav:
   - Validation:
       - validation.md
       - ProteusDS parity: validation/parity/index.md
+      - Triton 1:30 tank tests: validation/triton.md
   - Theory:
       - theory/index.md
       - Simulink library mapping: theory/simulink-mapping.md

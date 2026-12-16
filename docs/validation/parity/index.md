@@ -35,11 +35,21 @@ metric and achieved agreement on the linked page.
 | Nets (wake and self-shielding) | not implemented (aquaculture) |
 | True static friction ("sticking") | regularised Coulomb (creep below the threshold) in both MoorDyn and the rigid-body contact |
 
+## End-to-end validation: Triton 1:30 tank tests
+
+Done for the floating irregular-wave runs WT16–18 (Mundon & Rosenberg, MHKDR submission 302,
+doi:10.15473/1513777; the device Zou et al. modelled in ProteusDS). The model has a reconstructed
+hull, a Capytaine float + ring BEM, ring Morison drag, tension-only tendon PTOs with a damper law
+identified from the load cells, and quasi-static moorings. It is driven by the measured waves and
+not tuned. Standard deviations of float pitch, surge and the tendon tensions are within 0–16 %
+(correlation 0.72–0.90). Heave is 11–25 % low, PTO stroke is 18–40 % high and mean power is about
+45 % high. The mean mooring tension is low because drift forces are missing. See
+[Triton 1:30 tank tests](../triton.md).
+
 ## Validation targets still to run
 
 | Target | What it tests | Access |
 |---|---|---|
-| Triton 1:30 tank tests, Mundon & Rosenberg, MHKDR submission 302, doi:10.15473/1513777 | end-to-end moored multi-mode WEC (the device Zou et al. modelled in ProteusDS) | open data |
 | Zou et al. (2024) RM3 mooring layout in MoorDyn | the paper's moored RM3, three catenary lines | open (paper geometry) |
 | Hall & Goupee (2015), Ocean Eng. 104:590, doi:10.1016/j.oceaneng.2015.05.035 | MoorDyn coupled-mooring dynamics vs DeepCwind tank tests | paywalled (OSTI record may be free) |
 | Pode (1951), DTMB Report 687 | tabulated equilibrium of a flexible cable in a uniform stream (external target for currents on cables) | not obtainable (Dec 2026); the independent shooting solution stands in |
