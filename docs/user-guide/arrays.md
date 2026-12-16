@@ -124,8 +124,10 @@ corrects both; `False` reproduces the paper's convention):
    $1-K_t'^2 = (1-K_t^2)\,w/w_{eff}$.
 
 With both corrections the flux deficit SWAN produces downstream equals the prescribed
-intercepted power to within 3 % (the residual is sub-grid leakage around the obstacle ends,
-independent of $K_t$), see `tests/test_array_swan.py`.
+intercepted power to within 1 % with SWAN's diffraction on (as `ArrayStudy` runs it), for
+obstacles one to ten grid cells wide. With diffraction off the residual is 2-4 % under-removal for
+obstacles several cells wide (see `tests/test_array_swan.py`) and 15 % *over*-removal for
+obstacles one cell wide, an interaction between the obstacle and SWAN's propagation stencil.
 
 ### SWAN numerics
 
@@ -143,9 +145,13 @@ independent of $K_t$), see `tests/test_array_swan.py`.
   (`examples/arrays/swan_vs_linear.py`).
 * **Phase-averaged limits.** Against the linear potential-flow reference (same absorbed power,
   full array hydrodynamics) SWAN reproduces the far field to ~1 % but underestimates the near
-  wake (Hs ratio 0.93 vs 0.83 20 m behind an RM3 at Tp = 8.8 s) and misses the 2-4 %
-  diffraction focusing the linear solution shows at the second row 240 m downstream,
-  consistent with McNatt et al. (2020).
+  wake (Hs ratio 0.93 vs 0.83 20 m behind an RM3 at Tp = 8.8 s), where the device's scattering,
+  absent from an absorbing obstacle, deepens the shadow. Per row, SWAN reproduces the rear-row
+  power loss (2.6-4.2 % vs 2.6-3.2 % in the linear solution) but not the 0.4-2.2 % *gain* of the
+  front row, which comes from waves scattered back upstream by the array; one-way, row-by-row
+  coupling cannot represent it. (The +1 to +4 % Hs peaks just in front of the second-row devices
+  in the linear field are those devices' own reflected waves -- a larger peak appears in front of
+  the first row (6 % vs 4 % in SS1) -- not focusing by the first row.)
 * **Obstacles narrower than a mesh** (an RM3 is 20 m wide) act over one grid link; the
   width correction above keeps the removed energy right, but the wake is then one mesh wide.
 * Convergence: `NUMERIC STOPC` with 50 iterations; SWAN errors are raised as exceptions.
@@ -171,15 +177,17 @@ independent of $K_t$), see `tests/test_array_swan.py`.
 
 !!! note "WEC-Sim's `b2b = 0` default"
     By default WEC-Sim (and pywecsim) neglects radiation coupling between bodies. For the RM3
-    float and spar this changes the absorbed-power spectrum by up to 16 % at low frequency
-    (1.4 % in total); for arrays, inter-device coupling is what the SWAN approach approximates.
+    float and spar this changes the absorbed power per frequency bin by up to 16 % (PTO
+    1.2 MN s/m, Hs 2.5 m, Tp 8 s: 1.4 % in total) and, with the Zou et al. PTO damping
+    (9.88 MN s/m), by up to 24 % per bin and -2 to +13 % in total over the four PacWave sea
+    states. For arrays, inter-device coupling is what the SWAN approach approximates.
 
 ## Case study: reproducing Zou et al. (2024), RM3 array
 
 Six RM3s in two rows of three (Zou's layout, 276 m across, 240 m between rows), PacWave sea
 states, PM spectra with cos² spreading, PTO damping 9.87755e6 N s/m (Zou Table 1), panel drag
 on the float (Cd = 1, upstream faces), 600 s analysed after a 100 s ramp, SWAN 41.51 at 70 m
-depth with dx = L_p/10, 36 frequencies × 36 directions. Devices use WEC-Sim's deep-water WAMIT
+depth with dx = L_p/10, 37 frequencies × 36 directions. Devices use WEC-Sim's deep-water WAMIT
 `rm3.h5` (no mooring). Each sea state runs in about 50 min on one M-series core set
 (`examples/arrays/zou2024_rm3.py`); the linear reference (full six-device hydrodynamics,
 Capytaine) takes 5 min (`examples/arrays/linear_array_rm3.py`).

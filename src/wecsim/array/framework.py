@@ -226,6 +226,7 @@ class DeviceRun:
     power: np.ndarray          # absorbed PTO power time series [W] (positive = absorbed)
     window: np.ndarray         # boolean mask of the analysis window
     wall_time: float = 0.0
+    rho: float = 1000.0        # water density of the device simulation [kg/m^3]
 
     @property
     def mean_power(self) -> float:
@@ -256,16 +257,19 @@ class Device:
     dt: float = 0.1
 
     def simulate(self, spectrum: DirectionalSpectrum, position=(0.0, 0.0), base_phase=None,
-                 depth=np.inf, g=9.81, workdir=None, quantiles=None) -> DeviceRun:
+                 depth=np.inf, g=9.81, workdir=None, quantiles=None, phase=None) -> DeviceRun:
         """Run the device in ``spectrum`` at ``position``.  ``base_phase`` (nf, nd) are the
         phases at the origin (shifted by ``-k.x``); ``quantiles`` (nf,) select one direction per
-        frequency (:meth:`DirectionalSpectrum.single_summation`), else all directions are used."""
+        frequency (:meth:`DirectionalSpectrum.single_summation`), else all directions are used.
+        ``phase`` (nf, nd), if given, are the phases to use as they are (already referred to
+        ``position``); it overrides ``base_phase``."""
         from ..run import wecSim
 
         wd = Path(workdir or tempfile.mkdtemp(prefix="pywecsim_dev_"))
         wd.mkdir(parents=True, exist_ok=True)
-        phase = None
-        if base_phase is not None:
+        if phase is not None:
+            phase = np.asarray(phase, float)
+        elif base_phase is not None:
             k = sp.wavenumber(2 * np.pi * spectrum.f, depth, g)
             a = np.deg2rad(spectrum.theta)
             x, y = position
@@ -292,7 +296,8 @@ class Device:
             P += -np.sum(np.asarray(out.ptos[i].powerInternalMechanics, float), axis=1)
         icp = sp.intercepted_power(out, ptos=self.ptos, drag=self.drag, mooring=self.mooring,
                                    t_start=t_start, t_end=t_end)
-        return DeviceRun(tuple(position), spectrum, out, icp, t, P, win, wall)
+        rho = float(getattr(simu, "rho", 1000.0))
+        return DeviceRun(tuple(position), spectrum, out, icp, t, P, win, wall, rho)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -377,6 +382,9 @@ class ArrayStudy:
         spatial interference pattern -- device mean powers in the *same* undisturbed sea then
         differ by tens of percent depending on position.
     seed : random-phase seed shared by all devices.
+    rho : water density for SWAN [kg/m^3]. The incident flux used for ``Kt`` always uses the
+        density of the device simulation (``simu.rho``, 1000 in WEC-Sim's examples), so that the
+        relative capture width compares powers computed with the same density.
     dx : grid spacing of the automatic SWAN grid [m]; default one tenth of the peak wavelength.
         SWAN's phase-decoupled diffraction becomes unstable on grids much finer than the
         wavelength (we observed Hs blowing up to tens of metres for Tp = 16 s at dx = 10-20 m,
@@ -400,7 +408,7 @@ class ArrayStudy:
     directional_method: str = "single"
     seed: int = 1
     dx: float | None = None
-    rho: float = 1025.0
+    rho: float | None = None
     g: float = 9.81
     row_tol: float = 1.0
     workdir: str | None = None
@@ -435,6 +443,13 @@ class ArrayStudy:
         rng = np.random.default_rng(self.seed)
         self.base_phase = 2 * np.pi * rng.random((len(self.device_frequencies), len(self.device_directions)))
         self.base_quantiles = rng.random(len(self.device_frequencies))
+        # single summation: the direction each frequency takes in the *incident* sea; it fixes
+        # the phase of that frequency at every position, also when a disturbed spectrum maps
+        # the same quantile to another direction (paired realisations across models)
+        inc = self.incident().single_summation(self.base_quantiles)
+        self.reference_direction = np.array([self.device_directions[int(np.argmax(row))] if row.max() > 0
+                                             else self.direction for row in inc.S])
+        self._jref = np.array([int(np.argmax(row)) for row in inc.S])
         self._cache: dict = {}
 
     # ---------------------------------------------------------------------------------------
@@ -466,21 +481,43 @@ class ArrayStudy:
         b = SwanBoundary(hs=self.hs, period=self.tp, direction=self.direction,
                          spread_power=self.spread_power, shape=self.shape)
         return SwanCase(self.grid, self.spectral, depth=self.depth, boundary=b,
-                        obstacles=list(obstacles), points=points or {}, rho=self.rho, g=self.g,
+                        obstacles=list(obstacles), points=points or {},
+                        rho=1025.0 if self.rho is None else self.rho, g=self.g,
                         **self.swan_options)
+
+    def _phase(self, i):
+        """Phases (nf, nd) at device ``i``.  Single summation: one phase per frequency, that of
+        the incident-sea component (``reference_direction``) propagated to the device, assigned
+        to every direction bin, so the realisation at a device does not depend on which direction
+        a (disturbed) spectrum assigns to the frequency.  Double summation: ``base_phase``
+        shifted by ``-k.x`` per direction."""
+        x, y = self.positions[i]
+        k = sp.wavenumber(2 * np.pi * self.device_frequencies, self.depth, self.g)
+        if self.directional_method == "single":
+            a = np.deg2rad(self.reference_direction)
+            ph = self.base_phase[np.arange(len(k)), self._jref] - k * (x * np.cos(a) + y * np.sin(a))
+            return np.repeat(ph[:, None], len(self.device_directions), axis=1)
+        a = np.deg2rad(self.device_directions)
+        return self.base_phase - k[:, None] * (x * np.cos(a)[None, :] + y * np.sin(a)[None, :])
 
     def _simulate(self, i, spec: DirectionalSpectrum) -> DeviceRun:
         spec = spec.resample(self.device_frequencies, self.device_directions)
         q = self.base_quantiles if self.directional_method == "single" else None
-        run = self.device.simulate(spec, tuple(self.positions[i]), self.base_phase, self.depth,
-                                   self.g, workdir=self.workdir / "devices", quantiles=q)
+        run = self.device.simulate(spec, tuple(self.positions[i]), None, self.depth,
+                                   self.g, workdir=self.workdir / "devices", quantiles=q,
+                                   phase=self._phase(i))
         self._log(f"device {i} at {tuple(self.positions[i])}: Hs_in = {spec.hs:.2f} m, "
                   f"P = {run.mean_power / 1e3:.1f} kW, P_icp = {run.intercepted.total_mean / 1e3:.1f} kW "
                   f"({run.wall_time:.1f} s)")
         return run
 
-    def transmission(self, run: DeviceRun):
-        """``Kt(f, theta)`` on the SWAN grid for a device run (shape (msc+1, ndir))."""
+    def transmission(self, run: DeviceRun, crossing: bool | None = None):
+        """``Kt(f, theta)`` on the SWAN grid for a device run (shape (msc+1, ndir)).
+
+        ``crossing`` (default: ``energy_conserving``) normalises by the flux crossing a line
+        obstacle (for SWAN); ``False`` by the omnidirectional flux, which is right when the whole
+        spectrum is multiplied by ``Kt**2`` (the mid-fidelity model)."""
+        crossing = self.energy_conserving if crossing is None else crossing
         fc = self.spectral.frequencies
         th = self.spectral.directions
         P = run.intercepted.binned(fc)
@@ -490,14 +527,14 @@ class ArrayStudy:
                                "(e.g. negative radiation damping) and the time step")
         # incident flux per SWAN frequency bin and SWAN direction bin: the device directions are
         # (by construction) a subset of the SWAN direction centres
-        Jdev = run.spectrum.flux(fc, self.depth, self.rho, self.g)       # (nfc, nd_dev)
+        Jdev = run.spectrum.flux(fc, self.depth, run.rho, self.g)        # (nfc, nd_dev)
         J = np.zeros((fc.size, th.size))
         for jd, td in enumerate(run.spectrum.theta):
             k = int(np.argmin(np.abs((th - td + 180) % 360 - 180)))
             J[:, k] += Jdev[:, jd]
         return sp.transmission_2d(P, J, self.device.width, th, method=self.kt_method,
                                   theta_p_deg=self.direction,
-                                  normal_deg=self.direction if self.energy_conserving else None)
+                                  normal_deg=self.direction if crossing else None)
 
     def obstacle(self, i, kt) -> SwanObstacle:
         """SWAN obstacle for device ``i`` (width-corrected when ``energy_conserving``)."""
@@ -552,7 +589,7 @@ class ArrayStudy:
                             spec = spec.attenuate(np.clip(kt_dev, 0, 1))
                 spectra[i] = spec
                 runs[i] = self._simulate(i, spec)
-                kts[i] = self.transmission(runs[i])
+                kts[i] = self.transmission(runs[i], crossing=False)   # spectrum attenuation
         return ArrayResult("mid", runs, spectra, kt=kts, wall_time=_time.time() - t0)
 
     def run_high(self) -> ArrayResult:
@@ -571,6 +608,11 @@ class ArrayStudy:
                                f"for an incident Hs of {self.hs}: the SWAN solution is not converged "
                                f"or unstable (grid dx = {self.grid.dx:.1f} m; SWAN diffraction needs "
                                f"dx of order L/10)")
+        hs_max = float(np.nanmax(free.hs))
+        if hs_max > 1.2 * self.hs:
+            raise RuntimeError(f"SWAN obstacle-free run reaches Hs = {hs_max:.2f} m somewhere in the "
+                               f"domain for an incident Hs of {self.hs}: SWAN's diffraction is "
+                               f"unstable on this grid (dx = {self.grid.dx:.1f} m; use dx ~ L/10)")
         self._log(f"SWAN (no obstacles): Hs at devices {np.round(free.tables['dev'][:, 2], 3)}")
         current = free
         for r, row in enumerate(self.rows):

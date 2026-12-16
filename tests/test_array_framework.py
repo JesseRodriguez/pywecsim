@@ -50,14 +50,14 @@ class _SyntheticDevice(Device):
         self.frac, self.fc = frac, fc
 
     def simulate(self, spectrum, position=(0.0, 0.0), base_phase=None, depth=np.inf, g=9.81,
-                 workdir=None, quantiles=None):
+                 workdir=None, quantiles=None, phase=None):
         J = spectrum.flux(self.fc, depth)
         Jn = (J * np.clip(np.cos(np.deg2rad(spectrum.theta)), 0, None)[None, :]).sum(axis=1)
         P = self.frac * Jn * self.width
         icp = sp.InterceptedPower(f=self.fc.copy(), components={"pto": P}, mean={"pto": float(P.sum())})
         t = np.linspace(0, 10, 11)
         return DeviceRun(tuple(position), spectrum, None, icp, t, np.full(t.size, P.sum()),
-                         np.ones(t.size, bool))
+                         np.ones(t.size, bool), rho=1025.0)
 
 
 @needs_swan
@@ -144,3 +144,20 @@ def test_single_summation_preserves_omni_and_distribution():
     j = np.argmax(s.S, axis=1)[d.omni > 0]
     D = (d.S * d.dtheta).sum(0)
     assert np.mean(np.abs(d.theta[j])) == pytest.approx(np.sum(np.abs(d.theta) * D) / D.sum(), abs=5)
+
+
+def test_single_summation_phases_are_paired_across_models(tmp_path):
+    """The phase of each frequency at a device is that of the incident-sea component propagated
+    to the device, whatever direction bin a (disturbed) spectrum assigns to the frequency."""
+    from wecsim.array import spectral as sp2
+    spg = SwanSpectralGrid(0.04, 0.4, 24, 36)
+    dev = _SyntheticDevice(0.5, 40.0, spg.frequencies)
+    dev.analysis_time = 300.0
+    st = ArrayStudy(dev, [[300.0, 500.0], [420.0, 650.0]], hs=2.0, tp=9.0, depth=200.0,
+                    spectral=spg, dx=20.0, workdir=tmp_path, verbose=False)
+    ph = st._phase(1)
+    assert np.allclose(ph, ph[:, :1])                       # same phase in every direction bin
+    k = sp2.wavenumber(2 * np.pi * st.device_frequencies, 200.0)
+    a = np.deg2rad(st.reference_direction)
+    expect = st.base_phase[np.arange(k.size), st._jref] - k * (420.0 * np.cos(a) + 650.0 * np.sin(a))
+    assert np.allclose(ph[:, 0], expect)
