@@ -195,6 +195,7 @@ nav:
       - validation.md
       - ProteusDS parity: validation/parity/index.md
       - Triton 1:30 tank tests: validation/triton.md
+      - Triton 1:20 / 1:50 Wave Energy Prize tests: validation/triton_wep.md
   - Theory:
       - theory/index.md
       - Simulink library mapping: theory/simulink-mapping.md

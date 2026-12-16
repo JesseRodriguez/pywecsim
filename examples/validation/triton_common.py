@@ -295,6 +295,21 @@ def calibrate_leg(leg, fairlead, buoy, T0):
     return leg
 
 
+def calibrate_leg_tension(leg, fairlead, T0, Lu_range=(0.5, 30.0)):
+    """Keep the lower line length of ``leg`` and set the upper one so that the full quasi-static
+    equilibrium (line float included) gives the upper-line tension ``T0`` with the fairlead at
+    ``fairlead``.  Returns the leg (or raises ValueError if T0 is not attainable)."""
+    from scipy.optimize import brentq
+
+    def f(Lu):
+        leg.Lu, leg.xb = Lu, None
+        return leg.solve(np.asarray(fairlead, float))[1] - T0
+
+    leg.Lu = brentq(f, *Lu_range, xtol=1e-6)
+    leg.xb = None
+    return leg
+
+
 class QuasiStaticMooringPlugin(ForcePlugin):
     """Mooring legs on body ``bi``, solved quasi-statically at major steps and held (as MoorDyn).
 

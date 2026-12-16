@@ -35,7 +35,7 @@ metric and achieved agreement on the linked page.
 | Nets (wake and self-shielding) | not implemented (aquaculture) |
 | True static friction ("sticking") | regularised Coulomb (creep below the threshold) in both MoorDyn and the rigid-body contact |
 
-## End-to-end validation: Triton 1:30 tank tests
+## End-to-end validation: Triton tank tests (1:30, 1:20, 1:50)
 
 Done for the floating irregular-wave runs WT16–18 (Mundon & Rosenberg, MHKDR submission 302,
 doi:10.15473/1513777; the device Zou et al. modelled in ProteusDS). The model has a reconstructed
@@ -45,6 +45,13 @@ not tuned. Standard deviations of float pitch, surge and the tendon tensions are
 (correlation 0.72–0.90). Heave is 11–25 % low, PTO stroke is 18–40 % high and mean power is about
 45 % high. The mean mooring tension is low because drift forces are missing. See
 [Triton 1:30 tank tests](../triton.md).
+
+| Dataset | Runs | Result (pywecsim / measured; measured repeat-to-repeat spread in brackets) |
+|---|---|---|
+| Triton 1:20, Wave Energy Prize, MASK basin (MHKDR 200) | IWS2 × 4 repeats, IWS1 × 2, IWS4 × 2 (8 × 1500 s) | Heave std 0.93–1.07, correlation 0.92–0.97 (±2 %, 0.94–1.00). IWS2: stern PTO payout and damper force +1…+10 % (corr. 0.94–0.96), bow tension −1…−3 %, bow payout +30 %, pitch −25 %; mean power +12…+24 % in IWS1/IWS2 and +68…+75 % in IWS4 (±4 %) |
+| Triton 1:50, Wave Energy Prize, UMaine W2 (MHKDR 187) | M1–M5 s40, M1–M7 s80 regular | The 1:20 model Froude-scaled, with the 1:50 PTO identified from the data: heave RAO within ±6 % (T ≥ 1.06 s); bow PTO and power over-predicted ×1.05–3.2 at long periods; the team's own model is within −13…+38 % on power. The 1:50 device is not a scaled copy of the 1:20 one |
+
+See [Triton 1:20 / 1:50 Wave Energy Prize tests](../triton_wep.md).
 
 ## Validation targets still to run
 
