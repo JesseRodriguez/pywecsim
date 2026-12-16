@@ -245,3 +245,26 @@ def test_finite_depth_field_expansions_match_bem_green_function():
     for v in ("eta_diffraction", "eta_radiation"):
         err = np.nanmax(np.abs(fe[v].values - fb[v].values)) / np.nanmax(np.abs(fb[v].values))
         assert err < 0.01, (v, err)
+
+
+def test_device_orientation_flipped_hinge():
+    """``orientations``: a hinged float rotated by 180 deg in head seas equals the unrotated float in
+    following seas (excitation, radiation), and the free-surface field rotates with it."""
+    from wecsim.bem import BodySpec
+    import capytaine as cpt
+    mesh = cpt.mesh_sphere(radius=0.5, center=(0.0, 0.0, 0.0), resolution=(10, 20)).immersed_part()
+    dev = L.DeviceSpec([BodySpec(mesh=mesh, name="f", dofs=["Pitch"], rotation_center=(1.5, 0.0, 0.8),
+                                 cg=(0.0, 0.0, -0.2), mass=100.0, inertia=np.array([[300.0]]), lid=False)])
+    w = [1.5, 2.5]
+    flipped = L.ArrayBEM(dev, [[0.0, 0.0]], w, [0.0], orientations=[180.0], lid=False)
+    plain = L.ArrayBEM(dev, [[0.0, 0.0]], w, [180.0], lid=False)
+    a, b = flipped.solve(n_jobs=1), plain.solve(n_jobs=1)
+    np.testing.assert_allclose(a.added_mass.values, b.added_mass.values, rtol=1e-6)
+    np.testing.assert_allclose(a.radiation_damping.values, b.radiation_damping.values, rtol=1e-6)
+    np.testing.assert_allclose(a.excitation_force.values, b.excitation_force.values, rtol=1e-6)
+    assert flipped.config_hash() != L.ArrayBEM(dev, [[0.0, 0.0]], w, [0.0], lid=False).config_hash()
+    pts = np.array([[3.0, 1.0], [-2.5, -2.0]])
+    fa = flipped.free_surface_transfer(pts)
+    fb = plain.free_surface_transfer(-pts)       # rotate the points with the device
+    np.testing.assert_allclose(fa.eta_radiation.values, fb.eta_radiation.values, rtol=1e-6, atol=1e-10)
+    assert flipped.isolated(0).orientations[0] == 180.0

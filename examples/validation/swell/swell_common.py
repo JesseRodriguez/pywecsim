@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,9 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
+# the scripts run with ``python -I`` (they read downloaded files): use this checkout's package
+if str(REPO / "src") not in sys.path:
+    sys.path.insert(0, str(REPO / "src"))
 ASSETS = REPO / "docs" / "assets" / "swell"
 CACHE = HERE / "_cache"
 DATA = Path(os.environ.get("SWELL_DATA", "/Users/scsl/Documents/WECStuff/data/swell/SWELL"))
