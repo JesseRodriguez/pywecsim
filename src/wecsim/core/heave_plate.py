@@ -3,7 +3,8 @@
 The datasets below are digitised from the cited figures (provenance of every table in its
 ``source`` entry) and are used through :mod:`wecsim.core.coefficients` as built-in KC laws
 ``"heave_plate:<name>"`` (absolute Cd or Ca, log-KC interpolation, power-law extrapolation
-below the smallest measured KC down to :data:`KC_MIN`, constant above the largest).  KC is
+below the smallest measured KC over at most a factor :data:`EXTRAP_FACTOR` in KC (and not below
+:data:`KC_MIN`), constant beyond).  KC is
 always ``2 pi a / D`` (oscillation amplitude ``a``, plate diameter or width ``D``), and Cd is
 referenced to the plate area projected normal to the motion, as in all four sources.  The
 added-mass coefficients have *different* reference masses (see ``ca_reference``) and are only
@@ -42,6 +43,8 @@ import numpy as np
 
 #: lower KC limit of the power-law extrapolation (below it the coefficient is held constant)
 KC_MIN = 0.05
+#: the power-law extrapolation extends at most this factor below the smallest measured KC
+EXTRAP_FACTOR = 3.0
 
 
 def _a(x):
@@ -150,9 +153,10 @@ HEAVE_PLATE_POWER_LAWS = {
 }
 
 
-def heave_plate_table(name, quantity="cd", kc_min=KC_MIN, n_ext=24):
+def heave_plate_table(name, quantity="cd", kc_min=KC_MIN, n_ext=24, extrap_factor=EXTRAP_FACTOR):
     """(KC, value) table of a dataset, extended below its smallest KC by the power law through
-    its first two points (log-log slope clipped to [-1, 0]) down to ``kc_min``."""
+    its first two points (log-log slope clipped to [-1, 0]) down to
+    ``max(kc_min, kc_smallest / extrap_factor)``."""
     if name in HEAVE_PLATE_POWER_LAWS:
         if quantity != "cd":
             raise ValueError(f"{name!r} is a drag law only")
@@ -170,10 +174,11 @@ def heave_plate_table(name, quantity="cd", kc_min=KC_MIN, n_ext=24):
     kc = d["kc"]
     order = np.argsort(kc)
     kc, y = kc[order], y[order]
-    if kc[0] > kc_min and kc.size >= 2:
+    kc_lo = max(kc_min, kc[0] / extrap_factor)
+    if kc[0] > kc_lo and kc.size >= 2:
         slope = np.log(y[1] / y[0]) / np.log(kc[1] / kc[0])
         slope = float(np.clip(slope, -1.0, 0.0))
-        ke = np.geomspace(kc_min, kc[0], n_ext + 1)[:-1]
+        ke = np.geomspace(kc_lo, kc[0], n_ext + 1)[:-1]
         kc = np.concatenate([ke, kc])
         y = np.concatenate([y[0] * (ke / kc[n_ext]) ** slope, y])
     return np.c_[kc, y]

@@ -228,3 +228,35 @@ spring/damper force):
 `forceConstraint`, `forceInternalMechanics`, `powerInternalMechanics` (N×6 each);
 `output.constraints[i]` holds `position`, `velocity`, `acceleration`, `forceConstraint`. Details in
 [Outputs](outputs.md) and [Theory](../theory/simulink-mapping.md).
+
+## Tendon PTOs (pywecsim extension)
+
+`wecsim.pto.TendonPTOPlugin` models N tension-only tendons between a fairlead on one body and a
+padeye on another, each in series with a sheave PTO on the fairlead body (the drivetrain of the
+Oscilla Power Triton and of many tethered point absorbers). It is a plugin, not a constraint:
+both bodies stay free and the tendon forces act at the attachment points.
+
+T = k_t max(d − L₀ − s, 0)  and  T = F₀ + k s + F_d(ṡ) + F_f(ṡ) + F_e(s) + m s̈,
+
+with the payout s a plugin state, any damper law F_d (`damper_pair("linear" | "carreau" |
+"power", ...)`), symmetric end stops F_e, viscous + regularised Coulomb friction
+F_f = c_v ṡ + F_c tanh(ṡ/v_ε) and an effective sheave/chain mass m (explicit, from the payout
+acceleration of the previous step; a warning is raised if m/(c₀ dt) > 0.2).
+
+```python
+from wecsim.pto import TendonPTOPlugin, damper_pair
+tendon = TendonPTOPlugin(fairlead, padeye, F0=[138.6, 156.9, 141.4], k=[1797, 1748, 1817], k_t=4e4,
+                         dampers=[damper_pair("carreau", c0=1142, vc=0.034, n=0.52)] * 3,
+                         endstop_k=2.04e4, endstop_x0=0.052,
+                         friction=dict(Fc=[3.6, 4.4, 5.2], c_v=[0, 1.3, 6.8], v_eps=[0.002, 0.005, 0.01]),
+                         inertia=[2.4, 0.7, 0.0])
+out = wecSim(simu, waves, body, constraint, [], plugins=[tendon])
+out.bodies[0].tendonTension, out.bodies[0].ptoPayout, out.bodies[0].frictionForce   # (nt, N)
+```
+
+`identify_friction_inertia(residual, v, a)` fits offset + m a + c_v v + F_c tanh(v/v_ε) to a
+measured force balance (tendon load cell − spring − damper − end stop) by bounded least squares,
+scanning v_ε. It uses no hydrodynamics, so friction and inertia identified this way are not tuned
+to the motions they are later compared with ([Triton 1:30](../validation/triton.md),
+[Triton 1:20](../validation/triton_wep.md)).
+

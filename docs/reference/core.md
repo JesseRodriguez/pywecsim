@@ -12,6 +12,10 @@
     options:
       members: [auto_plugins, MorisonPlugin, NonlinearHydroPlugin, YawExcitationPlugin, FullDirExcitationPlugin, QTFPlugin, GBMPlugin]
 
+::: wecsim.core.heave_plate
+    options:
+      members: [heave_plate_table, heave_plate_law, heave_plate_coefficients]
+
 ::: wecsim.core.seabed
     options:
       members: [SeabedContactPlugin, FlatSeabed, PlaneSeabed, GridSeabed, make_seabed, seabed_contact_forces, spring_dashpot_impact, damping_for_restitution]

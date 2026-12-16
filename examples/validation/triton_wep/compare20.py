@@ -41,8 +41,14 @@ import wep20_data as wd  # noqa: E402
 T_PRE = 100.0
 TESTS = (1, 6, 15, 16, 4, 17, 8, 19)
 GROUPS = {"IWS2": (1, 6, 15, 16), "IWS1": (4, 17), "IWS4": (8, 19)}
+WP4 = {"pto_friction": True, "pto_inertia": True}
 VARIANTS = {
+    # model versions, run on every test (base = the original model, i.e. "before")
     "base": {},
+    "wp4": dict(WP4),                                                  # + PTO friction / inertia
+    "wp1_plate": dict(WP4, plate_drag="kc"),                           # + KC plate drag
+    "wp1": dict(WP4, plate_drag="kc", float_drag="panel"),             # + KC plate drag + float panel drag
+    # sensitivity variants of the original study (relative to base)
     "cd_half": {"cd_plate": (1.5, 0.75), "cd_float": (0.5, 0.5, 0.5)},
     "cd_double": {"cd_plate": (6.0, 3.0), "cd_float": (2.0, 2.0, 2.0)},
     "linear": {"damper": "linear"},
@@ -51,6 +57,8 @@ VARIANTS = {
     "g9": {"src": 8},
     "no_bungee": {"k_upper": 2.0e4},
 }
+MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1")
+KEY_CHANNELS = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_1")
 PILOT_WINDOW = (300.0, 900.0)
 CH6 = ("surge", "sway", "heave", "roll", "pitch", "yaw")
 PTO = pto20.PTO_NAMES
@@ -78,14 +86,14 @@ def cache_path(test, variant, tag=""):
     return HERE / "_cache" / f"sim20_T{test}_{variant}{tag}.npz"
 
 
-def simulate(test, variant, data, dx0, window, tag="", force=False):
+def simulate(test, variant, data, dx0, window, tag="", force=False, opts_override=None):
     import bem20
     import model20 as M
     cp = cache_path(test, variant, tag)
     if cp.exists() and not force:
         return str(cp)
     p = params(test)
-    opts = dict(VARIANTS[variant])
+    opts = dict(VARIANTS[variant]) if opts_override is None else dict(opts_override)
     src = opts.pop("src", wave20.SRC)
     r = wd.load_run(test, data)
     t0, t1 = window
@@ -110,6 +118,8 @@ def simulate(test, variant, data, dx0, window, tag="", force=False):
         pos_f=np.asarray(b0.position), pos_p=np.asarray(b1.position),
         T=np.asarray(b0.tendonTension), s=np.asarray(b0.ptoPayout), sdot=np.asarray(b0.ptoVelocity),
         Fd=np.asarray(b0.damperForce), Fe=np.asarray(b0.endstopForce), moor=np.asarray(b0.mooringTension),
+        Ff=np.asarray(getattr(b0, "frictionForce", np.zeros_like(np.asarray(b0.damperForce)))),
+        kc_plate=np.asarray(getattr(b1, "kcMorison", np.zeros(0))), cd_plate=np.asarray(getattr(b1, "cdMorison", np.zeros(0))),
         eta_dev=e, corr=bal.corr, moor_static=moor.static_wrench)
     return str(cp)
 
@@ -403,21 +413,66 @@ def figures(series, results, rep, out):
     fig.savefig(Path(out) / "summary_ratios.png", dpi=105)
 
 
+def variant_table(results, variants, tests):
+    out = {}
+    for v in variants:
+        out[v] = {}
+        for t in tests:
+            rr = results[v][str(t)]
+            d = {k: rr["channels"][k]["std_ratio"] for k in KEY_CHANNELS}
+            d.update({k + "_corr": rr["channels"][k]["corr"] for k in KEY_CHANNELS})
+            d["power"] = rr["power"]["ratio_total"]
+            d["max_tension_bow"] = rr["extremes"]["max_tension_sim"][0] / rr["extremes"]["max_tension_meas"][0]
+            d["endstop_events_sim"] = sum(rr["extremes"]["endstop_events_sim"])
+            out[v][str(t)] = d
+    return out
+
+
+def before_after_figure(table, variants, tests, out, fname="before_after.png"):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    keys = list(KEY_CHANNELS) + ["power"]
+    fig, ax = plt.subplots(1, len(tests), figsize=(4.6 * len(tests), 3.8), squeeze=False, sharey=True)
+    w = 0.8 / len(variants)
+    for c, t in enumerate(tests):
+        a = ax[0, c]
+        for k, v in enumerate(variants):
+            a.bar(np.arange(len(keys)) + w * k, [table[v][str(t)][kk] for kk in keys], w, label=v)
+        a.axhline(1, color="k", lw=0.8)
+        a.set_xticks(np.arange(len(keys)) + 0.4 - w / 2)
+        a.set_xticklabels(keys, rotation=40, ha="right", fontsize=8)
+        a.set_title(f"Test {t} ({wd.TEST_SEA[t]})", fontsize=9)
+        a.grid(alpha=0.3, axis="y")
+    ax[0, 0].set_ylabel("pywecsim / measured (std; power: mean)")
+    ax[0, -1].legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(Path(out) / fname, dpi=100)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Triton 1:20 end-to-end comparison")
     ap.add_argument("--data", default=str(wd.DEFAULT_DATA))
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton_wep"))
     ap.add_argument("--tests", type=int, nargs="+", default=list(TESTS))
-    ap.add_argument("--variants", nargs="+", default=["base"])
+    ap.add_argument("--model-variants", nargs="+", default=list(MODEL_VARIANTS))
+    ap.add_argument("--headline", default="wp4")
+    ap.add_argument("--variants", nargs="*", default=[], help="sensitivity variants (on --sens-tests only)")
     ap.add_argument("--sens-tests", type=int, nargs="+", default=[15, 19])
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--dx0", type=float, default=None)
+    ap.add_argument("--dx0-json", default=None,
+                    help="take the per-sea dx0 from a previous comparison.json (keeps the phase offset of the "
+                         "original model fixed for every model version)")
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
     out = Path(a.out)
     window = pto20.WINDOW
     sea = {t: wd.TEST_SEA[t] for t in set(a.tests) | set(a.sens_tests)}
-    if a.dx0 is None:
+    if a.dx0_json:
+        prev = json.loads(Path(a.dx0_json).read_text())
+        dx0, per = prev["dx0"], prev.get("dx0_per_channel", {})
+    elif a.dx0 is None:
         # one dx0 per sea state: the oblique IWS1/IWS4 seas project the (unknown) lateral offset
         # of G6 from the float onto the wave direction, so their effective offset differs
         pilot = [(t, "base", a.data, 0.0, PILOT_WINDOW, "_pilot", a.force) for g in GROUPS.values() for t in g]
@@ -429,27 +484,34 @@ def main():
         print("identified dx0 =", dx0, per, flush=True)
     else:
         dx0, per = {g: a.dx0 for g in GROUPS}, {}
-    jobs = [(t, "base", a.data, dx0[sea[t]], window, "", a.force) for t in a.tests]
-    jobs += [(t, v, a.data, dx0[sea[t]], window, "", a.force) for v in a.variants if v != "base" for t in a.sens_tests]
+    mv = list(dict.fromkeys(a.model_variants + [a.headline]))
+    jobs = [(t, v, a.data, dx0[sea[t]], window, "", a.force) for v in mv for t in a.tests]
+    jobs += [(t, v, a.data, dx0[sea[t]], window, "", a.force) for v in a.variants if v not in mv for t in a.sens_tests]
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for pth in ex.map(_job, jobs):
             print("done", pth, flush=True)
-    results, series = {}, {}
-    for t in a.tests:
-        results[str(t)], series[t] = compare_run(t, "base", a.data)
-    sens = {v: {str(t): compare_run(t, v, a.data)[0] for t in a.sens_tests} for v in a.variants if v != "base"}
+    results, series = {v: {} for v in mv}, {}
+    for v in mv:
+        for t in a.tests:
+            res, ser = compare_run(t, v, a.data)
+            results[v][str(t)] = res
+            if v == a.headline:
+                series[t] = ser
+    sens = {v: {str(t): compare_run(t, v, a.data)[0] for t in a.sens_tests} for v in a.variants if v not in mv}
     rep = repeatability(a.data, window)
-    figures(series, results, rep, out)
-    payload = dict(dx0=dx0, dx0_per_channel=per, window=list(window), runs=results, repeatability=rep,
-                   sensitivity=dict(tests=a.sens_tests, variants=sens, definitions={k: str(v) for k, v in VARIANTS.items()}))
+    figures(series, results[a.headline], rep, out)
+    table = variant_table(results, mv, a.tests)
+    before_after_figure(table, mv, [t for t in (15, 4, 19) if t in a.tests] or a.tests[:3], out)
+    payload = dict(dx0=dx0, dx0_per_channel=per, window=list(window), headline=a.headline, runs=results[a.headline],
+                   variants=results, variant_table=table, repeatability=rep,
+                   sensitivity=dict(tests=a.sens_tests, variants=sens),
+                   definitions={k: str(v) for k, v in VARIANTS.items()})
     (out / "comparison.json").write_text(json.dumps(payload, indent=1))
-    for t, rr in results.items():
-        print(t, rr["sea"], {k: (round(v["std_ratio"], 2), round(v["corr"], 2)) for k, v in rr["channels"].items()},
-              "P", round(rr["power"]["ratio_total"], 3))
-    for v, d in sens.items():
-        for t, rr in d.items():
-            print("sens", v, t, {k: round(rr["channels"][k]["std_ratio"], 3) for k in
-                                 ("heave", "pitch", "payout_bow", "tension_bow", "mooring_1")}, "P", round(rr["power"]["ratio_total"], 3))
+    for v in mv:
+        for t in a.tests:
+            d = table[v][str(t)]
+            print(f"{v:9s} T{t}", {k: round(d[k], 3) for k in list(KEY_CHANNELS) + ["power", "max_tension_bow",
+                                                                                 "endstop_events_sim"]})
 
 
 if __name__ == "__main__":

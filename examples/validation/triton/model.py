@@ -101,7 +101,7 @@ def morison_ring(p, cd_heave=3.0, cd_horiz=5.0, n=12):
     th = np.arange(n) * 2 * np.pi / n
     r = tp.RING_R_ATTACH
     cg = np.asarray(p["ring"]["cg"])
-    zc = tp.mb.RING_BOTTOM + tp.mb.RING_H / 2
+    zc = tp.mb.RING_BOTTOM + tp.mb.RING_H / 2 + p["ring"].get("dz", 0.0)
     rg = np.column_stack([p["ring"]["dx"] + r * np.cos(th) - cg[0], r * np.sin(th), np.full(n, zc - cg[2])])
     A_plan = np.pi * (tp.mb.RING_RO ** 2 - tp.mb.RING_RI ** 2)
     A_side = 2 * tp.mb.RING_RO * tp.mb.RING_H
@@ -116,7 +116,7 @@ def morison_float(p, cd=(1.0, 1.0, 1.0)):
     drag; the heave drag of the quadrants also damps roll and pitch)."""
     cg = np.asarray(p["float"]["cg"])
     xy = np.array([[0.25, 0.19], [0.25, -0.19], [-0.25, 0.19], [-0.25, -0.19]])
-    z = -0.08
+    z = -0.08 + p["float"].get("dz", 0.0)
     rg = np.column_stack([xy[:, 0] - cg[0], xy[:, 1] - cg[1], np.full(4, z - cg[2])])
     A_x = 0.767 * 0.192 * 0.6        # projected underwater areas (V-sections) [m^2]
     A_y = 1.0 * 0.192 * 0.6
@@ -134,12 +134,80 @@ def spectrum_file(run, t0, t1, path, src=1, fmin=0.07, fmax=2.0, t_pre=100.0):
     return t, e
 
 
+def ring_added_mass(h5_dir):
+    """BEM heave / surge added mass of the ring at the reference frequency (``bem_info.json``)."""
+    info = json.loads((Path(h5_dir) / "bem_info.json").read_text())
+    return info["ring_added_mass_heave"], info["ring_added_mass_surge"]
+
+
+def morison_ring_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_horiz=5.0, cd_scale=1.0,
+                    ca_scale=1.0, added_mass=None, n=12):
+    """Ring drag from published heave-plate laws, evaluated per element from the instantaneous KC
+    (``wecsim.core.heave_plate``): 12 heave elements (plan area, Cd(KC) of ``law`` on the heave
+    axis, KC = 2 pi a / OD), 12 horizontal elements (side area 2 OD h, Cd(KC) of ``surge_law``,
+    or the constant ``cd_horiz`` if None) and, if ``ca_scale != 1``, 12 inertia-only elements that
+    scale the BEM added mass by ``ca_scale`` (no Froude-Krylov term: the excitation is in the BEM).
+    ``cd_scale`` multiplies every drag coefficient (uncertainty studies)."""
+    from wecsim.core.heave_plate import heave_plate_coefficients
+    th = np.arange(n) * 2 * np.pi / n
+    r = tp.RING_R_ATTACH
+    cg = np.asarray(p["ring"]["cg"])
+    zc = tp.mb.RING_BOTTOM + tp.mb.RING_H / 2 + p["ring"].get("dz", 0.0)
+    rg = np.column_stack([p["ring"]["dx"] + r * np.cos(th) - cg[0], r * np.sin(th), np.full(n, zc - cg[2])])
+    OD = 2 * tp.mb.RING_RO
+    A_plan = np.pi * (tp.mb.RING_RO ** 2 - tp.mb.RING_RI ** 2)
+    A_side = 2 * tp.mb.RING_RO * tp.mb.RING_H
+    z0 = np.zeros((n, 3))
+    sets = [dict(rg=rg, cd=np.tile([0.0, 0.0, 3.0 * cd_scale], (n, 1)), ca=z0, area=np.tile([0, 0, A_plan / n], (n, 1)),
+                 V=np.zeros(n)),
+            dict(rg=rg, cd=np.tile([cd_horiz * cd_scale, cd_horiz * cd_scale, 0.0], (n, 1)), ca=z0,
+                 area=np.tile([A_side / n, A_side / n, 0.0], (n, 1)), V=np.zeros(n))]
+    coef = [heave_plate_coefficients(OD, law, axes=(0, 0, 1), cd_scale=cd_scale, elements=range(n))]
+    if surge_law:
+        coef.append(heave_plate_coefficients(OD, surge_law, axes=(1, 1, 0), cd_scale=cd_scale,
+                                             elements=range(n, 2 * n)))
+    if ca_scale != 1.0:
+        A33, A11 = added_mass
+        V = tp.RING_DRY_MASS / 1000.0 - p["ring"]["net_weight"] / (1000.0 * 9.81)   # displaced (solid) volume
+        V = max(V, 1e-3)
+        dca = (ca_scale - 1.0) * np.array([A11, A11, A33]) / (1000.0 * V)
+        sets.append(dict(rg=rg, cd=z0, ca=np.tile(dca, (n, 1)), area=z0, V=np.full(n, V / n)))
+    cat = lambda k: np.concatenate([st[k] for st in sets])  # noqa: E731
+    m = len(sets) * n
+    return {"option": 1, "cd": cat("cd"), "ca": cat("ca"), "area": cat("area"), "VME": cat("V"), "rgME": cat("rg"),
+            "z": np.tile([0.0, 0.0, 1.0], (m, 1)), "coefficients": coef, "froudeKrylov": 0}
+
+
+PANEL_CD = (1.0, 1.0, 1.9)
+
+
+def write_closed_float_stl(p, out_dir, coarse=False):
+    """Watertight float STL (relative to the CoG) for panel drag / nonlinear hydro."""
+    kw = dict(nx=32, n_side=6, n_bot=3, n_top=3, n_deck=4) if coarse else {}
+    path = Path(out_dir) / ("float_closed_coarse.stl" if coarse else "float_closed.stl")
+    P = tp.mb.float_closed_panels(p["float"]["q"], **kw) + np.array([0.0, 0.0, p["float"].get("dz", 0.0)])
+    tc.write_stl(P, path, shift=-np.asarray(p["float"]["cg"]), name="float")
+    return path
+
+
 def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 5.0), cd_float=(1.0, 1.0, 1.0),
-               endstops=True, damper="carreau", c_linear=None, k_t=None, pretension=None):
+               endstops=True, damper="carreau", c_linear=None, k_t=None, pretension=None,
+               pto_friction=False, pto_inertia=False, friction_scale=1.0,
+               ring_drag="constant", ring_law="triton_d5_heave", ring_surge_law="triton_d5_surge",
+               ring_cd_scale=1.0, ring_ca_scale=1.0,
+               float_drag="morison", panel_cd=PANEL_CD, float_cd_scale=1.0,
+               nonlinear=0, nonlinear_dt=0.05, inertia_scale=(1.0, 1.0, 1.0), float_stl=None, ring_stl=None,
+               mooring=None):
+    """pywecsim case of the 1:30 model.  The defaults are the original (pre-WP1-4) model; the
+    options switch on PTO friction/inertia (WP4), nonlinear hydrostatics + Froude-Krylov on the
+    float (``nonlinear`` = 1 or 2, WP3), KC-dependent ring drag (``ring_drag='kc'``) and panel drag
+    on the float (``float_drag='panel'``) (WP1), and scale factors for the uncertainty ensemble.
+    ``mooring`` overrides the mooring plugin (submerged configuration)."""
     from wecsim import bodyClass, constraintClass, simulationClass, waveClass
     if k_t is not None:
         p = json.loads(json.dumps(p))
         p["tendons"]["k_t"] = k_t
+    cache = Path(h5).parent
     simu = simulationClass()
     simu.startTime, simu.endTime, simu.dt, simu.rampTime = 0.0, float(t_end), dt, ramp
     simu.cicEndTime = 10.0
@@ -147,26 +215,41 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
     simu.addedMassMethod = "implicit"
     simu.rho, simu.gravity = p["rho"], p["g"]
     simu.verbose = 0
+    if nonlinear:
+        simu.nonlinearDt = max(dt, nonlinear_dt)
     waves = waveClass("spectrumImport")
     waves.spectrumFile = str(wave_file)
     waves.waterDepth = p["depth"]
     waves.direction = 180.0
     bf = bodyClass(str(h5))
-    bf.geometryFile = str(Path(h5).parent / "float.stl")
+    if float_stl is None:
+        float_stl = (write_closed_float_stl(p, cache, coarse=bool(nonlinear) or float_drag == "panel")
+                     if (nonlinear or float_drag == "panel") else cache / "float.stl")
+    bf.geometryFile = str(float_stl)
     bf.mass = p["float"]["mass"]
-    bf.inertia = list(p["float"]["inertia"])
-    bf.morisonElement = morison_float(p, cd_float)
+    bf.inertia = list(np.asarray(p["float"]["inertia"]) * np.asarray(inertia_scale))
+    if float_drag == "panel":
+        bf.panelDrag = dict(cd=list(np.asarray(panel_cd, float) * float_cd_scale), side="upstream",
+                            wetted="instantaneous", update="step", max_panels=200)
+    else:
+        bf.morisonElement = morison_float(p, tuple(np.asarray(cd_float, float) * float_cd_scale))
+    bf.nonlinearHydro = int(nonlinear)
     br = bodyClass(str(h5))
-    br.geometryFile = str(Path(h5).parent / "ring.stl")
+    br.geometryFile = str(ring_stl or cache / "ring.stl")
     br.mass = p["ring"]["mass"]
     br.inertia = list(p["ring"]["inertia"])
-    br.morisonElement = morison_ring(p, *cd_ring)
+    if ring_drag == "kc":
+        br.morisonElement = morison_ring_kc(p, ring_law, ring_surge_law, cd_horiz=cd_ring[1], cd_scale=ring_cd_scale,
+                                            ca_scale=ring_ca_scale, added_mass=ring_added_mass(cache))
+    else:
+        br.morisonElement = morison_ring(p, cd_ring[0] * ring_cd_scale, cd_ring[1] * ring_cd_scale)
     c1 = constraintClass("c1", "Floating (6DOF)", base="world", follower=1)
     c1.location = list(p["float"]["cg"])
     c2 = constraintClass("c2", "Floating (6DOF)", base="world", follower=2)
     c2.location = list(p["ring"]["cg"])
-    tendon = TendonPTOPlugin(p, endstops=endstops, damper=damper, c_linear=c_linear)
-    moor = QuasiStaticMooringPlugin(p, pretension=pretension)
+    tendon = TendonPTOPlugin(p, endstops=endstops, damper=damper, c_linear=c_linear, friction=pto_friction,
+                             inertia=pto_inertia, friction_scale=friction_scale)
+    moor = mooring if mooring is not None else QuasiStaticMooringPlugin(p, pretension=pretension)
     return dict(simu=simu, waves=waves, body=[bf, br], constraint=[c1, c2], plugins=[tendon, moor])
 
 

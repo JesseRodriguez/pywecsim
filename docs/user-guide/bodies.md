@@ -310,6 +310,7 @@ multiply it. `quantity="cm"` marks an inertia-coefficient table (Ca = Cm − 1).
 | `kc1958_cylinder` | KC | Keulegan & Carpenter (1958) cylinders: absolute Cd(KC) for `cd`, Cm(KC) for `ca`. Gaussian-kernel smoothing in ln KC (bandwidth 0.15) of their Table 3 (57 runs), KC = 2.7–120 |
 | `kc1958_plate` | KC | the same for flat plates (Table 4, 36 runs, KC = 1.7–118) |
 | `proteusds_cylinder_re` | Re | ProteusDS 2015 default `$CDcRe` cylinder curve (scaling factor, log-Re interpolation), Re = 0.1–10⁷ |
+| `heave_plate:<dataset>` | KC | published heave-plate Cd(KC) / Ca(KC), see [heave-plate laws](#heave-plate-laws) below |
 
 **Dimensionless numbers.**
 
@@ -325,6 +326,11 @@ multiply it. `quantity="cm"` marks an inertia-coefficient table (Ca = Cm − 1).
   fixed) plus the current — which `method="sea_state"` keeps for the whole run. A steady flow gives
   KC = ∞ (last table value). The relative velocity includes the body motion, so a body oscillating
   in still water gets the right KC.
+* **KC, `method="instantaneous"`**: the running moments give only the frequency ω = σ_a/σ_u; the KC
+  of the current cycle is 2π U/(ω D) with the velocity envelope U = √(|u|² + |du/dt|²/ω²). For a
+  narrow-band relative flow this is 2π a/D with the instantaneous amplitude a, so a heave plate
+  sees a large Cd in the small-amplitude groups and a small one in the large groups. Recommended
+  for heave plates in irregular seas.
 * **gap/D**: Morison elements (z_element − D/2 − seabed_z)/D, i.e. the clearance under the cylinder;
   panels (z_panel − seabed_z)/D.
 
@@ -335,6 +341,45 @@ columns (default all). With laws active, option-1 Ca keeps its sign (Cm < 1 occu
 (nt, n_el, 3); for panel drag `cdPanelDragMean` and `reynoldsPanelDragMean` / `kcPanelDragMean`
 (wetted-area weighted means). Validation:
 [coefficient laws and panel inertia](../validation/parity/coefficients.md).
+
+### Heave-plate laws
+
+`wecsim.core.heave_plate` holds digitised heave-plate coefficients, each with its geometry,
+thickness ratio, KC definition (always KC = 2π a/D), frequency parameter β = D² f/ν and the
+figure it was read from (`HEAVE_PLATE_DATA[name]["source"]`). The built-in law
+`"heave_plate:<name>"` is the absolute Cd(KC) (or Ca(KC) for `ca`), log-KC interpolation, a
+power-law extrapolation through the first two points over at most a factor 3 below the smallest
+measured KC (and not below KC = 0.05), constant beyond the data.
+
+| Dataset | Geometry | KC range | Source (how read) |
+|---|---|---|---|
+| `triton_d5_heave` (`_lower`, `_upper`) | Triton reaction ring: open-cell annulus, ID/OD 0.82, h/OD 0.18; Re 10³–2·10⁴ | 0.52–6.3 | Oscilla/NREL D5 report Fig. 6 (median, lowest and highest point per KC column; raster read by eye); the lowest points coincide with the full-scale CFD |
+| `triton_d5_surge` | the same ring moving in its own plane | 0.79–6.3 | D5 Fig. 8 (median per column) |
+| `brown2018_flat_open`, `brown2018_flat_closed` | 30.5 cm disc with / without a 10.2 cm hole; β 2.3·10⁴–3.7·10⁵ | 0.12–7.7 | Brown, Thomson & Rusch (2018), IEEE JOE 43:983, Fig. 9 (raster) |
+| `brown2018_miniwec` | 1.5 m flat plates on the miniWEC (field) | ≈ 0.4–0.5 | Brown et al. (2018) Table IV |
+| `li2013_plate1` | 0.4 m square plate, t/L = 1/80, rectangular edge; β 2.9·10⁴–1.6·10⁵ | 0.2–1.2 | Li et al. (2013), Ocean Eng. 66:82, Fig. 7 (marker centres extracted from the vector PDF, mean of 6 frequencies) |
+| `tao2003_t0104`, `tao2003_t0417`, `tao2003_t1` | disc on a cylinder, t/D = 0.0104, 0.0417, 0.1 (numerical); β = 158 463 | 0.08–0.75 | Tao & Thiagarajan (2003b), Appl. Ocean Res. 25:53, Fig. 3 (raster) |
+| `graham1980`, `tao2003_thin` | closed forms Cd = 11.8 KC^−1/3 and 4.0 KC^−1/4 | – | Graham (1980); Tao & Thiagarajan (2003b) Eq. 12–14 |
+
+Cd is referenced to the plate area projected on the motion in every source; the Ca reference
+masses differ between datasets (`ca_reference`). Choose the dataset by geometry, not by fitting.
+`heave_plate_coefficients(D, cd=..., ca=None, axes=(0, 0, 1), kc_method="instantaneous",
+cd_scale=1, elements=None)` returns a ready `coefficients` dict.
+
+**Coefficient groups.** `morisonElement["coefficients"]` may also be a *list* of such dicts, each
+with an `elements` list of element indices, so that different element subsets use different laws
+or axes (e.g. a heave law on the plan-area elements and a surge law on the side-area elements of
+the same ring). **`morisonElement["froudeKrylov"] = 0`** drops the ρV du/dt term of option-1
+elements; with `VME > 0` and `ca` this adds only a Ca correction to a body whose excitation comes
+from the BEM. Example (the Triton 1:30 ring, `examples/validation/triton/model.py`):
+
+```python
+from wecsim.core.heave_plate import heave_plate_coefficients
+ring.morisonElement = {
+    "option": 1, "cd": cd, "ca": ca, "area": area, "VME": vme, "rgME": rg, "z": z, "froudeKrylov": 0,
+    "coefficients": [heave_plate_coefficients(1.21, "triton_d5_heave", axes=(0, 0, 1), elements=range(12)),
+                     heave_plate_coefficients(1.21, "triton_d5_surge", axes=(1, 1, 0), elements=range(12, 24))]}
+```
 
 ## Panel-wise Morison inertia (pywecsim extension)
 

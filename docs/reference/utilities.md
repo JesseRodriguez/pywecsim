@@ -8,4 +8,8 @@
     options:
       members: [tf, TransferFunction, tf_matrix, TransferMatrix, LTIStates]
 
+::: wecsim.ensemble
+    options:
+      members: [Param, Ensemble, latin_hypercube, band, coverage, save]
+
 The command-line interface (`wecsim.cli`) is documented in [CLI](../getting-started/cli.md).

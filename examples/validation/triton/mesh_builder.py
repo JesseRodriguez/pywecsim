@@ -115,6 +115,73 @@ def float_panels(q=1.0, nx=48, n_side=8, n_bot=4):
     return panels[area > 1e-8]
 
 
+# deck line above the waterline (side view of D6 sheet 1 and end view: the chine is on the
+# waterline and the topsides are near-vertical up to a deck 0.077 m above the waterline aft of
+# midships, falling to 0.051 m at the bow transom; the rounded deck edges are ignored)
+DECK_X = np.array([-0.501, 0.0, 0.501])
+DECK_Z = np.array([0.077, 0.077, 0.051])
+
+
+def deck_height(x):
+    return np.interp(x, DECK_X, DECK_Z)
+
+
+def float_closed_panels(q=1.0, nx=48, n_side=8, n_bot=4, n_top=4, n_deck=6, deck=True):
+    """Watertight hull: the wetted hull of :func:`float_panels` plus vertical topsides from the
+    waterline to the deck line, the deck, and closed end faces (fan-triangulated quads with a
+    repeated vertex).  Outward normals.  Used for nonlinear hydrostatics / Froude-Krylov and for
+    the fully submerged (survival) configuration.  ``deck=False`` leaves the deck open."""
+    s_ = np.linspace(0, np.pi, nx + 1)
+    xs = -L_HALF * np.cos(s_)
+    xs[0], xs[-1] = -L_HALF + 1e-9, L_HALF - 1e-9
+    loops = []
+    for x in xs:
+        b = float(half_beam(x))
+        zk = float(keel_depth(x))
+        zd = float(deck_height(x))
+        bb = BOTTOM_RATIO * b
+        t = np.linspace(0, 1, n_side + 1)
+        ys = bb + (b - bb) * (1 - t) ** (1.0 / q)
+        zs = zk * t
+        side_p = np.column_stack([np.full_like(t, x), -ys, zs])            # chine -> bottom corner
+        yb = np.linspace(-bb, bb, n_bot + 1)[1:-1]
+        bot = np.column_stack([np.full_like(yb, x), yb, np.full_like(yb, zk)])
+        side_s = side_p[::-1].copy()
+        side_s[:, 1] *= -1
+        zt = np.linspace(zd, 0.0, n_top + 1)[:-1]                           # deck edge -> chine
+        top_p = np.column_stack([np.full_like(zt, x), np.full_like(zt, -b), zt])
+        top_s = top_p[::-1].copy()
+        top_s[:, 1] *= -1
+        yd = np.linspace(b, -b, n_deck + 1)[1:-1]
+        dk = np.column_stack([np.full_like(yd, x), yd, np.full_like(yd, zd)])
+        loop = np.vstack([top_p, side_p, bot, side_s, top_s] + ([dk] if deck else []))
+        loops.append(loop)
+    P = np.asarray(loops)                     # (nx+1, nloop, 3), each loop closed implicitly
+    m = P.shape[1]
+    panels = []
+    for i in range(nx):
+        for j in range(m if deck else m - 1):
+            j2 = (j + 1) % m
+            panels.append([P[i, j], P[i, j2], P[i + 1, j2], P[i + 1, j]])
+    for i, sgn in ((0, -1.0), (nx, 1.0)):
+        S = P[i]
+        c = S.mean(0)
+        for j in range(m if deck else m - 1):
+            quad = np.array([c, S[j], S[(j + 1) % m], S[(j + 1) % m]])
+            nrm = np.cross(quad[1] - quad[0], quad[2] - quad[0])
+            if nrm[0] * sgn < 0:
+                quad = np.array([c, S[(j + 1) % m], S[j], S[j]])
+            panels.append(list(quad))
+    panels = np.asarray(panels)
+    n, cc, a = tc.panel_normals_centers(panels)
+    keep = a > 1e-9
+    panels = panels[keep]
+    # orient outward (side panels): the enclosed volume must be positive
+    if tc.closed_volume(panels) < 0:
+        panels = panels[:, ::-1]
+    return panels
+
+
 panel_areas = tc.panel_areas
 
 

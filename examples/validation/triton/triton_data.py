@@ -46,7 +46,15 @@ DEPTH = 2.7
 # nominal significant wave height / peak period (model scale), D6 waves sheet / D10
 NOMINAL = {"WT16": (0.158, 1.68), "WT17": (0.175, 2.96), "WT18": (0.208, 3.47)}
 # D10 "UTC timestamp after wave ramping" minus "start of test" [s]
-RAMP_END = {"WT16": 79.2, "WT17": 69.8, "WT18": 64.6}
+RAMP_END = {"WT16": 79.2, "WT17": 69.8, "WT18": 64.6,
+            # submerged (survival) configuration, D10 rows 16-21 (device configuration 2)
+            "WT23": 69.7, "WT24": 70.7, "WT25": 59.7, "WT26": 69.8, "WT27": 64.5, "WT28": 74.9}
+# submerged runs (waves log: "Submerged Mooring"); WT23-25 repeat the seas of WT16-18 (WC-I7..I9),
+# WT26-28 are the 50-year contour WC-I10..I12; WT27 trial 02 and WT28 have no PhaseSpace
+RUNS_SUB = ("WT23", "WT24", "WT25", "WT26", "WT27", "WT28")
+NOMINAL.update({"WT23": (0.158, 1.68), "WT24": (0.175, 2.96), "WT25": (0.208, 3.47),
+                "WT26": (0.208, 1.94), "WT27": (0.275, 2.70), "WT28": (0.325, 3.47)})
+TRIAL = {"WT27": "02"}          # WT27 trial 01: PhaseSpace LEDs fell off; trial 02 is the complete record
 
 
 @dataclass
@@ -74,6 +82,10 @@ class TritonRun:
         return R_SHEAVE * self.omega
 
     @property
+    def has_motion(self):
+        return self.mot.ndim == 2 and self.mot.shape[1] == 6 and np.isfinite(self.tm).any()
+
+    @property
     def dt(self):
         return float(self.t[1] - self.t[0])
 
@@ -84,6 +96,8 @@ class TritonRun:
     def mot_on_t(self):
         """Float motion interpolated on the instrument time base (NaN outside PhaseSpace span)."""
         out = np.full((self.t.size, 6), np.nan)
+        if not self.has_motion:
+            return out
         ok = np.all(np.isfinite(self.mot), axis=1)
         for j in range(6):
             out[:, j] = np.interp(self.t, self.tm[ok], self.mot[ok, j], left=np.nan, right=np.nan)
@@ -97,7 +111,8 @@ def _load_mat(path):
 
 def mat_path(name, data=DEFAULT_DATA):
     data = Path(data)
-    for cand in (data / "data" / f"{name}-01.mat", data / f"{name}-01.mat"):
+    tr = TRIAL.get(name, "01")
+    for cand in (data / "data" / f"{name}-{tr}.mat", data / f"{name}-{tr}.mat"):
         if cand.exists():
             return cand
     raise FileNotFoundError(f"{name}-01.mat not found under {data} (use --data)")
@@ -113,7 +128,7 @@ def load_run(name, data=DEFAULT_DATA) -> TritonRun:
         F_spring=M("spring") / SPROCKET_RATIO,
         F_endstop=M("endStop") * ENDSTOP_FACTOR,
         F_tether=M("tether"),
-        tm=np.asarray(m["t"].ModelMot, float).ravel(), mot=M("floatMot"),
+        tm=np.asarray(m["t"].ModelMot, float).ravel(), mot=np.atleast_2d(M("floatMot")),
         raw={"m": m},
     )
     return run
@@ -148,7 +163,8 @@ def analysis_window(run: TritonRun):
     to the end of the measured float motion, and before the wave train stops at WG3."""
     t_on, t_off = wave_on_window(run)
     t0 = max(t_on + 60.0, RAMP_END[run.name] + 20.0)
-    t1 = min(t_off - 5.0, run.tm[-1] - 1.0)
+    t_end = run.tm[-1] if (run.has_motion and run.tm[-1] < run.t[-1]) else run.t[-1]
+    t1 = min(t_off - 5.0, t_end - 1.0)
     return float(t0), float(t1)
 
 

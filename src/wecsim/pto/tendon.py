@@ -115,10 +115,10 @@ def _slope0(law, h=1e-6):
 
 
 # ------------------------------------------------------------------------------ plugin
-def _point_kin(kin, bi, r_body):
-    R = kin.R[bi]
-    rr = R @ r_body
-    return kin.r[bi] + rr, kin.v[bi] + np.cross(kin.w[bi], rr), rr
+def _cross(a, b):
+    """Row-wise cross product of (n, 3) arrays (faster than np.cross for small n)."""
+    return np.column_stack([a[:, 1] * b[:, 2] - a[:, 2] * b[:, 1], a[:, 2] * b[:, 0] - a[:, 0] * b[:, 2],
+                            a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0]])
 
 
 def _per_tendon(x, n, name):
@@ -208,6 +208,7 @@ class TendonPTOPlugin(ForcePlugin):
         self.static_tendon_wrench = W            # rows: (top, bottom) body, still-water tensions
         self._acc = np.zeros(self.n)
         self._last = None
+        self._cache_key = None
         dt = float(getattr(model.simu, "dt", 0.0) or 0.0)
         if dt > 0 and np.any(self.m > 0):
             for j in range(self.n):
@@ -220,28 +221,32 @@ class TendonPTOPlugin(ForcePlugin):
         return np.zeros(self.n)
 
     def _eval(self, model, ctx):
+        # cached per context: the solver asks for forces and state derivatives of the same state
+        x = getattr(ctx, "x", None)
+        key = None if x is None else (ctx.t, np.asarray(x).tobytes())
+        if key is not None and getattr(self, "_cache_key", None) == key:
+            return self._cache_val
         kin = ctx.kin
-        s = ctx.plugin_states(self)
-        n = self.n
+        s = np.asarray(ctx.plugin_states(self), float)
+        Rt, Rb = kin.R[self.b_top], kin.R[self.b_bot]
+        rf = self.rf @ Rt.T                       # (n, 3) world offsets
+        rr = self.rr @ Rb.T
+        dv = (kin.r[self.b_top] + rf) - (kin.r[self.b_bot] + rr)
+        d = np.sqrt(np.einsum("ij,ij->i", dv, dv))
+        u = dv / d[:, None]
+        e = d - self.L0 - s
+        T = np.where(e > 0, self.kt * e, 0.0)
+        Fnet = T - self.F0 - self.k * s - endstop_force(s, self.k_es, self.x0_es) - self.m * self._acc
+        sdot = np.array([self.inv[j](Fnet[j]) for j in range(self.n)], float)
+        Ff = -T[:, None] * u                      # force on the top body at each fairlead
         W = np.zeros((2, 6))
-        T = np.zeros(n); sdot = np.zeros(n); d = np.zeros(n)
-        for j in range(n):
-            pf, _, rf = _point_kin(kin, self.b_top, self.rf[j])
-            pr, _, rr = _point_kin(kin, self.b_bot, self.rr[j])
-            dv = pf - pr
-            d[j] = np.linalg.norm(dv)
-            u = dv / d[j]
-            e = d[j] - self.L0[j] - s[j]
-            T[j] = self.kt[j] * e if e > 0 else 0.0
-            Fnet = (T[j] - self.F0[j] - self.k[j] * s[j] - endstop_force(s[j], self.k_es[j], self.x0_es[j])
-                    - self.m[j] * self._acc[j])
-            sdot[j] = self.inv[j](Fnet)
-            Ff = -T[j] * u
-            W[0, :3] += Ff
-            W[0, 3:] += np.cross(rf, Ff)
-            W[1, :3] -= Ff
-            W[1, 3:] += np.cross(rr, -Ff)
-        return W, T, s, sdot, d
+        W[0, :3] = Ff.sum(0)
+        W[0, 3:] = _cross(rf, Ff).sum(0)
+        W[1, :3] = -W[0, :3]
+        W[1, 3:] = _cross(rr, -Ff).sum(0)
+        val = (W, T, s, sdot, d)
+        self._cache_key, self._cache_val = key, val
+        return val
 
     def major_update(self, model, ctx):
         if not np.any(self.m > 0):
@@ -249,6 +254,7 @@ class TendonPTOPlugin(ForcePlugin):
         sdot = self._eval(model, ctx)[3]
         if self._last is not None and ctx.t > self._last[0]:
             self._acc = (sdot - self._last[1]) / (ctx.t - self._last[0])
+            self._cache_key = None
         self._last = (ctx.t, sdot.copy())
 
     def forces(self, model, ctx):

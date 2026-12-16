@@ -47,6 +47,44 @@ def morison_plate(p, cd_heave=3.0, cd_horiz=1.5, n=12):
             "rgME": rg, "z": np.tile([0.0, 0.0, 1.0], (n, 1))}
 
 
+def morison_plate_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_horiz=1.5, cd_scale=1.0,
+                     ca_scale=1.0, added_mass=None, n=12):
+    """Plate drag from published heave-plate laws per element from the instantaneous KC
+    (``wecsim.core.heave_plate``, KC = 2 pi a / OD): heave elements on the plan area, horizontal
+    elements on the side area (Cd(KC) of ``surge_law`` or the constant ``cd_horiz``), optional
+    inertia-only elements scaling the BEM added mass by ``ca_scale``."""
+    from wecsim.core.heave_plate import heave_plate_coefficients
+    th = np.arange(n) * 2 * np.pi / n
+    cg = np.asarray(p["plate"]["cg"])
+    zc = p["plate"]["z_top"] - 4 * mb.PLATE_A / (3 * np.pi)
+    rg = np.column_stack([p["plate"]["dx"] + mb.PLATE_RM * np.cos(th) - cg[0], mb.PLATE_RM * np.sin(th),
+                          np.full(n, zc - cg[2])])
+    OD = 2 * (mb.PLATE_RM + mb.PLATE_B)
+    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (mb.PLATE_RM - mb.PLATE_B) ** 2)
+    A_side = 2 * (mb.PLATE_RM + mb.PLATE_B) * mb.PLATE_A
+    z0 = np.zeros((n, 3))
+    sets = [dict(rg=rg, cd=np.tile([0.0, 0.0, 3.0], (n, 1)), ca=z0, area=np.tile([0, 0, A_plan / n], (n, 1)),
+                 V=np.zeros(n)),
+            dict(rg=rg, cd=np.tile([cd_horiz * cd_scale, cd_horiz * cd_scale, 0.0], (n, 1)), ca=z0,
+                 area=np.tile([A_side / n, A_side / n, 0.0], (n, 1)), V=np.zeros(n))]
+    coef = [heave_plate_coefficients(OD, law, axes=(0, 0, 1), cd_scale=cd_scale, elements=range(n))]
+    if surge_law:
+        coef.append(heave_plate_coefficients(OD, surge_law, axes=(1, 1, 0), cd_scale=cd_scale,
+                                             elements=range(n, 2 * n)))
+    if ca_scale != 1.0:
+        A33, A11 = added_mass
+        V = 0.1                                   # normalisation volume only (cancels)
+        dca = (ca_scale - 1.0) * np.array([A11, A11, A33]) / (1000.0 * V)
+        sets.append(dict(rg=rg, cd=z0, ca=np.tile(dca, (n, 1)), area=z0, V=np.full(n, V / n)))
+    cat = lambda k: np.concatenate([st[k] for st in sets])  # noqa: E731
+    m = len(sets) * n
+    return {"option": 1, "cd": cat("cd"), "ca": cat("ca"), "area": cat("area"), "VME": cat("V"), "rgME": cat("rg"),
+            "z": np.tile([0.0, 0.0, 1.0], (m, 1)), "coefficients": coef, "froudeKrylov": 0}
+
+
+PANEL_CD = (1.0, 1.0, 1.9)
+
+
 def morison_float(p, cd=(1.0, 1.0, 1.0)):
     """Drag-only elements on the hull: 4 quadrant elements at mid-draft (surge/sway/heave drag;
     the heave drag of the quadrants also damps roll and pitch)."""
@@ -96,7 +134,13 @@ def mooring_plugin(p, k_upper=None):
 
 
 def build_case(p, h5, stl, wave_file, t_end, dt=0.01, ramp=20.0, cd_plate=(3.0, 1.5), cd_float=(1.0, 1.0, 1.0),
-               damper="power", endstops=True, k_t=None, k_upper=None, inertia_swap=False, direction=180.0):
+               damper="power", endstops=True, k_t=None, k_upper=None, inertia_swap=False, direction=180.0,
+               pto_friction=False, pto_inertia=False, friction_scale=1.0,
+               plate_drag="constant", plate_law="triton_d5_heave", plate_surge_law="triton_d5_surge",
+               plate_cd_scale=1.0, plate_ca_scale=1.0, float_drag="morison", panel_cd=PANEL_CD, float_cd_scale=1.0,
+               inertia_scale=(1.0, 1.0, 1.0)):
+    """pywecsim case of the 1:20 model.  Defaults = the original model; options as in the 1:30
+    ``model.build_case`` (PTO friction/inertia, KC plate drag, float panel drag, ensemble scales)."""
     from wecsim import bodyClass, constraintClass, simulationClass, waveClass
     simu = simulationClass()
     simu.startTime, simu.endTime, simu.dt, simu.rampTime = 0.0, float(t_end), dt, ramp
@@ -112,19 +156,30 @@ def build_case(p, h5, stl, wave_file, t_end, dt=0.01, ramp=20.0, cd_plate=(3.0, 
     bf = bodyClass(str(h5))
     bf.geometryFile = str(stl[0])
     bf.mass = p["float"]["mass"]
-    I = list(p["float"]["inertia"])
+    I = list(np.asarray(p["float"]["inertia"], float) * np.asarray(inertia_scale, float))
     bf.inertia = [I[1], I[0], I[2]] if inertia_swap else I
-    bf.morisonElement = morison_float(p, cd_float)
+    if float_drag == "panel":
+        bf.panelDrag = dict(cd=list(np.asarray(panel_cd, float) * float_cd_scale), side="upstream",
+                            wetted="instantaneous", update="step", max_panels=200)
+    else:
+        bf.morisonElement = morison_float(p, tuple(np.asarray(cd_float, float) * float_cd_scale))
     bp = bodyClass(str(h5))
     bp.geometryFile = str(stl[1])
     bp.mass = p["plate"]["mass"]
     bp.inertia = list(p["plate"]["inertia"])
-    bp.morisonElement = morison_plate(p, *cd_plate)
+    if plate_drag == "kc":
+        info = json.loads((Path(h5).parent / f"bem_info_L{int(round(p['tether_pct'] * 10))}.json").read_text())
+        bp.morisonElement = morison_plate_kc(p, plate_law, plate_surge_law, cd_horiz=cd_plate[1], cd_scale=plate_cd_scale,
+                                             ca_scale=plate_ca_scale,
+                                             added_mass=(info["plate_added_mass_heave"], info["plate_added_mass_surge"]))
+    else:
+        bp.morisonElement = morison_plate(p, cd_plate[0] * plate_cd_scale, cd_plate[1] * plate_cd_scale)
     c1 = constraintClass("c1", "Floating (6DOF)", base="world", follower=1)
     c1.location = list(p["float"]["cg"])
     c2 = constraintClass("c2", "Floating (6DOF)", base="world", follower=2)
     c2.location = list(p["plate"]["cg"])
-    tendon = tendon_plugin(p, damper=damper, endstops=endstops, k_t=k_t)
+    tendon = tendon_plugin(p, damper=damper, endstops=endstops, k_t=k_t, friction=pto_friction, inertia=pto_inertia,
+                           friction_scale=friction_scale)
     moor = mooring_plugin(p, k_upper=k_upper)
     return dict(simu=simu, waves=waves, body=[bf, bp], constraint=[c1, c2], plugins=[tendon, moor])
 

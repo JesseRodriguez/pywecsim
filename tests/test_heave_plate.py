@@ -37,7 +37,7 @@ def test_tables_monotone_kc_and_extrapolation():
     for name in hp.HEAVE_PLATE_DATA:
         tab = hp.heave_plate_table(name)
         assert np.all(np.diff(tab[:, 0]) > 0)
-        assert tab[0, 0] == pytest.approx(hp.KC_MIN)
+        assert tab[0, 0] == pytest.approx(max(hp.KC_MIN, hp.HEAVE_PLATE_DATA[name]["kc"].min() / hp.EXTRAP_FACTOR))
         assert np.all(tab[:, 1] > 0)
     # D5: power-law extrapolation below KC 0.52 with the slope of the first two points
     tab = hp.heave_plate_table("triton_d5_heave")

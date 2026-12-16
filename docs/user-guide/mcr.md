@@ -108,3 +108,29 @@ if __name__ == "__main__":                   # required for process pools on mac
 See the [Multiple_Condition_Runs applications](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Multiple_Condition_Runs)
 (the four `RM3_MCROPT*` variants, including `LoadFile` and Excel sea-state tables) and the
 power-matrix tutorial.
+
+## Uncertainty ensembles (pywecsim extension)
+
+`wecsim.ensemble` runs a Latin-hypercube ensemble over uncertain inputs and reports percentile
+bands and whether measurements fall inside them:
+
+```python
+from wecsim.ensemble import Param, Ensemble, coverage, save
+
+def member(s):                      # top-level function (pickled for the process pool)
+    out = run_my_model(cd_scale=s["cd_scale"], inertia_scale=s["inertia"], law=s["law"])
+    return {"heave_std": out.heave_std, "power": out.power}
+
+ens = Ensemble([Param("cd_scale", 0.7, 1.4, "loguniform"), Param("inertia", 0.85, 1.15),
+                Param("law", dist="choice", values=("lower", "median", "upper"))], n=24, seed=1)
+results = ens.run(member, jobs=8)                   # failed members -> None
+cov = coverage({"heave_std": 0.031, "power": 3.5}, results, q=(5, 95))
+# cov["power"] -> {"lo", "hi", "median", "measured", "inside", "excess"}
+save("ensemble.json", ens, extra={"coverage": cov})
+```
+
+`latin_hypercube(n, d, seed)` gives one point per stratum in every dimension; `Param` supports
+`uniform`, `loguniform` and `choice` marginals. The Triton driver
+`examples/validation/triton_ensemble.py` is a complete example (1:30 floating and submerged runs,
+1:20 runs, results in [Triton 1:30 → uncertainty ensemble](../validation/triton.md#uncertainty-ensemble)).
+

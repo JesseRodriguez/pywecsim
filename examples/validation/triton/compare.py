@@ -31,8 +31,16 @@ if str(REPO / "src") not in sys.path:
 import triton_data as td  # noqa: E402
 
 T_PRE = 100.0
+WP4 = {"pto_friction": True, "pto_inertia": True}
 VARIANTS = {
+    # model versions, run on every sea state (base = the original model, i.e. "before")
     "base": {},
+    "wp4": dict(WP4),                                                        # + PTO friction and inertia
+    "wp3": dict(WP4, nonlinear=2),                                           # + nonlinear hydrostatics / FK
+    "wp1_ring": dict(WP4, ring_drag="kc"),                                   # + KC ring drag only
+    "wp1": dict(WP4, ring_drag="kc", float_drag="panel"),                    # + KC ring drag + float panel drag
+    "wp13": dict(WP4, ring_drag="kc", float_drag="panel", nonlinear=2),      # all of the above
+    # sensitivity variants of the original study (relative to base, WT16)
     "wg1": {"src": 0},
     "cd_half": {"cd_ring": (1.5, 2.5), "cd_float": (0.5, 0.5, 0.5)},
     "cd_double": {"cd_ring": (6.0, 10.0), "cd_float": (2.0, 2.0, 2.0)},
@@ -43,21 +51,26 @@ VARIANTS = {
 }
 
 
-def simulate(name, variant, data, force=False):
+MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13")
+
+
+def simulate(name, variant, data, force=False, max_dur=None, opts_override=None, tag=None):
     import model as M
     import triton_params as tp
-    cache = HERE / "_cache" / f"sim_{name}_{variant}.npz"
+    cache = HERE / "_cache" / f"sim_{name}_{tag or variant}.npz"
     if cache.exists() and not force:
         return str(cache)
     p = json.loads((tp.ASSETS / "model_params.json").read_text())
-    opts = dict(VARIANTS[variant])
+    opts = dict(VARIANTS[variant]) if opts_override is None else dict(opts_override)
     src = opts.pop("src", 1)
     if opts.get("c_linear") == "fit":
         pid = json.loads((tp.ASSETS / "pto_identification.json").read_text())["summary"]
         opts["c_linear"] = [pid[t]["c_linear"] for t in ("bow", "port", "stbd")]
     r = td.load_run(name, data)
     t0, t1 = td.analysis_window(r)
-    wf = HERE / "_cache" / f"waves_{name}_{variant}.txt"   # one file per job (parallel runs)
+    if max_dur:
+        t1 = min(t1, t0 + max_dur)
+    wf = HERE / "_cache" / f"waves_{name}_{tag or variant}.txt"   # one file per job (parallel runs)
     M.spectrum_file(r, t0, t1, wf, src=src, t_pre=T_PRE)
     case = M.build_case(name, p, HERE / "_cache/triton.h5", wf, t_end=T_PRE + (t1 - t0), **opts)
     out, bal = M.run_case(case)
@@ -67,6 +80,8 @@ def simulate(name, variant, data, force=False):
         pos_f=np.asarray(b0.position), pos_r=np.asarray(b1.position),
         T=np.asarray(b0.tendonTension), s=np.asarray(b0.ptoPayout), sdot=np.asarray(b0.ptoVelocity),
         Fd=np.asarray(b0.damperForce), Fe=np.asarray(b0.endstopForce), moor=np.asarray(b0.mooringTension),
+        Ff=np.asarray(getattr(b0, "frictionForce", np.zeros_like(np.asarray(b0.damperForce)))),
+        kc_ring=np.asarray(getattr(b1, "kcMorison", np.zeros(0))), cd_ring=np.asarray(getattr(b1, "cdMorison", np.zeros(0))),
         eta=np.asarray(out.wave.elevation).ravel() if hasattr(out, "wave") and hasattr(out.wave, "elevation") else np.zeros(0),
         corr=bal.corr)
     return str(cache)
@@ -256,40 +271,84 @@ def figures(all_series, results, out):
     fig.savefig(Path(out) / "summary_ratios.png", dpi=110)
 
 
+KEY_CHANNELS = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_bow")
+
+
+def variant_table(results, variants, runs):
+    """{variant: {run: {channel: std_ratio, power: ratio}}} for the before/after tables."""
+    out = {}
+    for v in variants:
+        out[v] = {}
+        for rn in runs:
+            rr = results[v][rn]
+            d = {k: rr["channels"][k]["std_ratio"] for k in KEY_CHANNELS}
+            d.update({k + "_corr": rr["channels"][k]["corr"] for k in KEY_CHANNELS})
+            d["power"] = rr["power"]["ratio_total"]
+            d["max_tension"] = rr["extremes"]["max_tension_sim"] / rr["extremes"]["max_tension_meas"]
+            out[v][rn] = d
+    return out
+
+
+def before_after_figure(table, variants, runs, out, fname="before_after.png", title=""):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    keys = list(KEY_CHANNELS) + ["power"]
+    fig, ax = plt.subplots(1, len(runs), figsize=(5.2 * len(runs), 3.8), squeeze=False, sharey=True)
+    w = 0.8 / len(variants)
+    for c, rn in enumerate(runs):
+        a = ax[0, c]
+        for k, v in enumerate(variants):
+            a.bar(np.arange(len(keys)) + w * k, [table[v][rn][kk] for kk in keys], w, label=v)
+        a.axhline(1, color="k", lw=0.8)
+        a.set_xticks(np.arange(len(keys)) + 0.4 - w / 2)
+        a.set_xticklabels(keys, rotation=40, ha="right", fontsize=8)
+        a.set_title(f"{title}{rn}", fontsize=9)
+        a.grid(alpha=0.3, axis="y")
+    ax[0, 0].set_ylabel("pywecsim / measured (std; power: mean)")
+    ax[0, -1].legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(Path(out) / fname, dpi=105)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Triton end-to-end comparison")
     ap.add_argument("--data", default=str(td.DEFAULT_DATA))
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton"))
     ap.add_argument("--runs", nargs="+", default=list(td.RUNS))
-    ap.add_argument("--variants", nargs="+", default=["base"])
+    ap.add_argument("--model-variants", nargs="+", default=list(MODEL_VARIANTS),
+                    help="model versions run on every sea state (the first is the baseline)")
+    ap.add_argument("--headline", default="wp4", help="model version shown in the figures and in 'runs'")
+    ap.add_argument("--variants", nargs="*", default=[], help="sensitivity variants (run on --sens-run only)")
     ap.add_argument("--sens-run", default="WT16", help="run used for the sensitivity variants")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
-    jobs = [(rn, "base", a.data, a.force) for rn in a.runs]
-    jobs += [(a.sens_run, v, a.data, a.force) for v in a.variants if v != "base"]
+    mv = list(dict.fromkeys(a.model_variants + [a.headline]))
+    jobs = [(rn, v, a.data, a.force) for v in mv for rn in a.runs]
+    jobs += [(a.sens_run, v, a.data, a.force) for v in a.variants if v not in mv]
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for path in ex.map(_sim_job, jobs):
             print("done", path, flush=True)
-    results, series = {}, {}
-    for rn in a.runs:
-        results[rn], series[rn] = compare_run(rn, "base", a.data)
-    sens = {}
-    for v in a.variants:
-        if v == "base":
-            continue
-        rres, _ = compare_run(a.sens_run, v, a.data)
-        sens[v] = rres
-    figures(series, results, a.out)
-    payload = {"runs": results, "sensitivity": {"run": a.sens_run, "variants": sens,
-                                                 "definitions": {k: str(v) for k, v in VARIANTS.items()}}}
+    results, series = {v: {} for v in mv}, {}
+    for v in mv:
+        for rn in a.runs:
+            res, ser = compare_run(rn, v, a.data)
+            results[v][rn] = res
+            if v == a.headline:
+                series[rn] = ser
+    sens = {v: compare_run(a.sens_run, v, a.data)[0] for v in a.variants if v not in mv}
+    figures(series, results[a.headline], a.out)
+    table = variant_table(results, mv, a.runs)
+    before_after_figure(table, mv, a.runs, a.out)
+    payload = {"headline": a.headline, "runs": results[a.headline], "variants": results, "variant_table": table,
+               "sensitivity": {"run": a.sens_run, "variants": sens},
+               "definitions": {k: str(v) for k, v in VARIANTS.items()}}
     Path(a.out, "comparison.json").write_text(json.dumps(payload, indent=1))
-    for rn, rr in results.items():
-        print(rn, {k: (round(v["std_ratio"], 3), round(v["corr"], 3)) for k, v in rr["channels"].items()})
-        print("   power", rr["power"], "\n   extremes", rr["extremes"])
-    for v, rr in sens.items():
-        print("sens", v, {k: round(rr["channels"][k]["std_ratio"], 3) for k in
-                          ("heave", "pitch", "payout_bow", "tension_bow", "mooring_bow")}, "P", round(rr["power"]["ratio_total"], 3))
+    for v in mv:
+        for rn in a.runs:
+            t = table[v][rn]
+            print(f"{v:9s} {rn}", {k: round(t[k], 3) for k in list(KEY_CHANNELS) + ["power", "max_tension"]})
 
 
 if __name__ == "__main__":

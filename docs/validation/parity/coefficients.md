@@ -103,6 +103,29 @@ Bodies submerged with the centre at 5 radii depth; Capytaine 3.1 radiation probl
 * **Result**: T = 8.9847 s vs 8.9804 s analytic (**+0.048 %**); without added mass 6.3594 s vs
   6.3564 s (+0.048 %, the same time-discretisation offset at dt = 0.05 s).
 
+### G. Heave-plate Cd(KC) / Ca(KC) datasets — published experiments and CFD
+
+* **Citations**: Oscilla Power / NREL / Sandia D5 *Numerical survivability report* (MHKDR 303),
+  Figs. 6 and 8 (Triton reaction ring, forced oscillation 1:75–1:36, with full-scale CFD);
+  Brown, Thomson & Rusch (2018), IEEE J. Oceanic Eng. 43(4):983–996,
+  doi:10.1109/JOE.2017.2762258, Fig. 9 and Table IV; Li, Liu, Zhao & Teng (2013), Ocean Eng.
+  66:82–91, doi:10.1016/j.oceaneng.2013.04.012, Fig. 7; Tao & Thiagarajan (2003b), Appl. Ocean
+  Res. 25:53–62, doi:10.1016/S0141-1187(03)00046-4, Fig. 3 and Eq. 12–14 (Part I,
+  doi:10.1016/S0141-1187(03)00031-2, defines the vortex-shedding regimes; no coefficients);
+  Graham (1980), J. Fluid Mech. 97:331 (closed form quoted by Tao & Thiagarajan).
+* **Access**: D5 is open (MHKDR); Brown, Li and Tao are journal articles (local copies). The open
+  reviews of Ezoji et al. (2022, Ocean Eng. 111247) and Turner et al. (NREL/CP-5000-87275, 2024)
+  were used to cross-check the trends (Cd falling as KC^−1/4…−1/3 at low KC, Ca rising with KC).
+* **Reading**: Li Fig. 7 markers were extracted exactly from the vector content of the PDF and
+  calibrated on the axis tick marks; the other figures are rasters, read by eye (±5 % in Cd).
+  Every dataset in `wecsim.core.heave_plate.HEAVE_PLATE_DATA` records its figure and method.
+* **Test**: `tests/test_heave_plate.py` checks that the built-in laws return published points
+  (Li Fig. 7: Cd 8.95 at KC 0.2, 5.97 at KC 0.6, Ca 0.667 at KC 1.0; Brown Table IV: Cd 4.0,
+  CM 0.44; D5 Fig. 6: 5.5 at KC 0.52, 1.5 at KC 6.3, CFD 3.0 at KC 0.52; Tao Fig. 3: peak 5.97;
+  Graham: 11.8 at KC 1), the extrapolation rule and the instantaneous KC estimate (KC = UT/D
+  of a sinusoid within 1.5 % mean, 4 % ripple).
+* **Use**: the Triton 1:30 ring and 1:20 plate drag in the [Triton validation](../triton.md).
+
 ## Limitations
 
 * The built-in KC curves represent one experiment (horizontal cylinders/plates in a standing-wave

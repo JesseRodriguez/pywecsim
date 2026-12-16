@@ -8,11 +8,16 @@ world frame of the initial pose and converted to body-fixed offsets from the CoG
 """
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import numpy as np
 
-from wecsim.core.solver import ForcePlugin
+_SRC = Path(__file__).resolve().parents[2] / "src"
+if _SRC.is_dir() and str(_SRC) not in sys.path:       # this checkout's pywecsim (also under python -I)
+    sys.path.insert(0, str(_SRC))
+
+from wecsim.core.solver import ForcePlugin  # noqa: E402
 
 G = 9.81
 
@@ -240,11 +245,25 @@ class StaticBalancePlugin(ForcePlugin):
         self.corr = np.zeros((2, 6))
 
     def setup(self, model):
-        nb = np.array([m.netBuoy for m in model.bm[:2]])     # applied as -netBuoy by the solver
+        nb = np.array([self._rest0(model, i) for i in range(2)])   # applied as -rest by the solver
         W = -nb + self.tendon.static_tendon_wrench
         if self.moor is not None:
             W[self.moor.bi] += self.moor.static_wrench
         self.corr = -W
+
+    @staticmethod
+    def _rest0(model, i):
+        """Static restoring wrench of body i at the initial pose: the linear model's netBuoy, or
+        the mesh-integrated hydrostatics minus weight with ``nonlinearHydro``."""
+        m = model.bm[i]
+        if not getattr(m, "nonlinear", 0):
+            return m.netBuoy
+        from wecsim.core.advanced import nonlinear_buoyancy
+        b = model.bodies[i]
+        g = b.geometry
+        return nonlinear_buoyancy(np.zeros(6), 0.0, np.asarray(g.center, float), np.asarray(g.norm, float),
+                                  np.asarray(g.area, float).ravel(), model.simu.rho, model.simu.gravity,
+                                  np.asarray(b.centerGravity, float).ravel(), float(getattr(m.hf, "mass", m.mass)))[0]
 
     def forces(self, model, ctx):
         return [(0, "ext", self.corr[0]), (1, "ext", self.corr[1])]

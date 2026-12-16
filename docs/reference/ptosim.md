@@ -25,3 +25,8 @@
 ::: wecsim.ptosim.chains
     options:
       members: [direct_drive_diagram, hydraulic_diagram, reactive_dd_diagram]
+
+::: wecsim.pto.tendon
+    options:
+      members: [TendonPTOPlugin, identify_friction_inertia, damper_pair, friction_force, TableInverse]
+
