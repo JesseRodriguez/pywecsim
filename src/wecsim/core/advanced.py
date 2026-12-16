@@ -37,6 +37,7 @@ Implemented (spec section / WEC-Sim source mirrored):
 from __future__ import annotations
 
 import warnings
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -375,7 +376,7 @@ def morison_force(option, kind, t, disp, vel, acc, me, wave, current, rho, g, ra
             dv = fV - V_b
             da = fA - A_b
             Fe = 0.5 * np.abs(dv) * dv * rho * CdRot * areaRot + da * rho * Vol[:, None] * CaRot
-            if kind != "noWave":
+            if kind != "noWave" and me.get("froudeKrylov", True):
                 Fe = Fe + fA * Vol[:, None] * rho
             F += Fe
     wet = pz <= 0
@@ -472,6 +473,55 @@ class MorisonCoefficients:
         return cd, ca
 
 
+class MorisonCoefficientGroups:
+    """Several coefficient configs on disjoint subsets of the Morison elements.
+
+    ``morisonElement['coefficients']`` may be a list of configs, each with an ``elements`` list of
+    0-based element indices (default: all elements); e.g. a heave-plate KC law on the heave axis
+    of one subset and a surge law on another. Elements not covered keep their constant Cd/Ca.
+    """
+
+    def __init__(self, cfgs, option, me, kind, wave, current, g, rampTime, disp0, waterDepth, period):
+        ne = me["rgME"].shape[0]
+        self.me = me
+        self.ne = ne
+        self.groups = []
+        seen = np.zeros(ne, bool)
+        for cfg in cfgs:
+            cfg = dict(cfg)
+            idx = np.asarray(cfg.pop("elements", range(ne)), int).ravel()
+            if idx.size == 0 or idx.min() < 0 or idx.max() >= ne:
+                raise ValueError(f"coefficients['elements'] must index the {ne} Morison elements")
+            if np.any(seen[idx]):
+                raise ValueError("coefficient groups must not overlap")
+            seen[idx] = True
+            sub = {k: (v[idx] if isinstance(v, np.ndarray) and v.ndim >= 1 and v.shape[0] == ne else v)
+                   for k, v in me.items()}
+            c = MorisonCoefficients(cfg, option, sub, kind, wave, current, g, rampTime, disp0, waterDepth, period)
+            if c.model.active:
+                self.groups.append((idx, c))
+        self.model = SimpleNamespace(active=bool(self.groups))
+
+    def update(self, t, disp, vel):
+        for _, c in self.groups:
+            c.update(t, disp, vel)
+
+    def numbers(self, t, disp, vel):
+        out = {}
+        for idx, c in self.groups:
+            for key, val in c.numbers(t, disp, vel).items():
+                out.setdefault(key, np.full(self.ne, np.nan))[idx] = val
+        return out
+
+    def __call__(self, t, disp, vel):
+        cd = np.array(self.me["cd"], float, copy=True)
+        ca = np.array(self.me["ca"], float, copy=True)
+        for idx, c in self.groups:
+            cdi, cai = c(t, disp, vel)
+            cd[idx], ca[idx] = cdi, cai
+        return cd, ca
+
+
 class MorisonPlugin(ForcePlugin):
     """Morison elements (``body.morisonElement.option`` 1 or 2) on body ``bi`` (0-based).
 
@@ -495,6 +545,9 @@ class MorisonPlugin(ForcePlugin):
         vme = np.asarray(me["VME"], float).ravel()
         self.me = dict(rgME=r, z=z, cd=_rows(me["cd"]), ca=_rows(me["ca"]), area=_rows(me["area"]),
                        VME=np.broadcast_to(vme, (ne,)).astype(float) if vme.size in (1, ne) else vme[:ne])
+        # pywecsim extension: froudeKrylov = 0 drops the rho V du/dt term (option 1), e.g. for
+        # elements that only add a Ca correction to a body whose excitation comes from the BEM
+        self.me["froudeKrylov"] = bool(me.get("froudeKrylov", 1)) if hasattr(me, "get") else True
         if self.option == 2:
             for key in ("cd", "ca", "area"):
                 if self.me[key].shape[1] == 2:
@@ -518,8 +571,13 @@ class MorisonPlugin(ForcePlugin):
             disp0 = np.zeros(6)
             disp0[:3] = np.asarray(b.centerGravity, float).ravel() + np.asarray(b.initial["displacement"], float)
             h, T = _coef_wave_context(wv, self.kind)
-            self.coef = MorisonCoefficients(ccfg, self.option, self.me, self.kind, self.wave, self.current,
-                                            self.g, self.rampTime, disp0, h, T)
+            if isinstance(ccfg, dict) and "elements" not in ccfg:
+                self.coef = MorisonCoefficients(ccfg, self.option, self.me, self.kind, self.wave, self.current,
+                                                self.g, self.rampTime, disp0, h, T)
+            else:
+                self.coef = MorisonCoefficientGroups([ccfg] if isinstance(ccfg, dict) else list(ccfg), self.option,
+                                                     self.me, self.kind, self.wave, self.current, self.g,
+                                                     self.rampTime, disp0, h, T)
             if not self.coef.model.active:
                 self.coef = None
 

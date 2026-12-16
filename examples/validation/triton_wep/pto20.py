@@ -12,6 +12,8 @@ and tether length were not logged, so every run is identified separately, at the
             F_d = c0 v (1 + (|v|/vc)^2)^((n-1)/2)      (torque / r_sheave, v = r_sheave omega)
 * balance: tether tension at the heave plate ~ F_s + F_d (residual = fairlead/sheave friction,
            PTO inertia, load-cell offsets)
+* friction and inertia: residual = offset + m a + c_v v + F_c tanh(v / v_eps), per run and PTO
+           (``wecsim.pto.identify_friction_inertia``; a = Savitzky-Golay derivative of v)
 * static:  still-water tether tensions (first 25 s, before the waves arrive)
 * end stops: air-cylinder bottoming at |theta| ~ 121 deg (spot checks), i.e. 125 mm payout
 
@@ -35,6 +37,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 import triton_common as tc  # noqa: E402
 import wep20_data as wd  # noqa: E402
+from wecsim.pto import identify_friction_inertia  # noqa: E402
 
 RATIO = (118.95 / 72.90) * (586.46 / 338.07)
 SIGN = np.array([-1.0, 1.0, 1.0])            # encoder/torque 1 counts the other way
@@ -52,7 +55,9 @@ def tether_signals(r):
     om = savgol_filter(th, 9, 2, deriv=1, delta=r.dt, axis=0)
     tau = (r.torque - r.torque[r.t < T_STILL].mean(0)) * SIGN
     R = wd.R_SHEAVE
-    return dict(theta=th, s=R * th, v=R * om, F_d=tau / R, F_s=r.F_spring / RATIO, T=r.F_tether, tau=tau, omega=om)
+    acc = savgol_filter(th, 9, 2, deriv=2, delta=r.dt, axis=0)
+    return dict(theta=th, s=R * th, v=R * om, a=R * acc, F_d=tau / R, F_s=r.F_spring / RATIO, T=r.F_tether, tau=tau,
+                omega=om)
 
 
 def fit_run(r, window=WINDOW):
@@ -74,6 +79,7 @@ def fit_run(r, window=WINDOW):
             car = None
         k, F0s = np.polyfit(s, Fs, 1)
         res = T - Fs - Fd
+        fric = identify_friction_inertia(res, v, sig["a"][w, j])
         out["pto"][nm] = dict(
             damper=dict(linear=dict(c=c, c_rot=c * wd.R_SHEAVE ** 2, **st(c * v)),
                         power=dict(C=float(pp[0]), n=float(pp[1]), **st(tc.power_law(v, *pp))),
@@ -83,6 +89,7 @@ def fit_run(r, window=WINDOW):
             static_tether=float(r.F_tether[still, j].mean()),
             static_spring_tether=float(sig["F_s"][still, j].mean()),
             balance_residual=dict(mean=float(res.mean()), std=float(res.std()), tether_std=float(T.std())),
+            friction=fric,
             payout=dict(std=float(s.std()), min=float(s.min()), max=float(s.max())),
             theta_deg=dict(min=float(np.rad2deg(sig["theta"][w, j].min())), max=float(np.rad2deg(sig["theta"][w, j].max()))),
             endstop_samples=int(np.sum(np.abs(sig["theta"][w, j]) > np.deg2rad(115.0))),

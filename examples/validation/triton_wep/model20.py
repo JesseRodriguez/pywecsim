@@ -61,7 +61,7 @@ def morison_float(p, cd=(1.0, 1.0, 1.0)):
             "rgME": rg, "z": np.tile([0.0, 0.0, 1.0], (4, 1))}
 
 
-def tendon_plugin(p, damper="power", endstops=True, k_t=None):
+def tendon_plugin(p, damper="power", endstops=True, k_t=None, friction=True, inertia=True, friction_scale=1.0):
     pto = p["pto"]
     if damper == "linear":
         dampers = [tc.damper_pair("linear", c=c) for c in pto["linear"]]
@@ -70,8 +70,15 @@ def tendon_plugin(p, damper="power", endstops=True, k_t=None):
     es = pto["endstop"]
     k_es, x0 = (es["k"], es["x0"]) if endstops else (0.0, 1e9)
     t = p["tendons"]
+    fr = pto.get("friction")
+    fkw = {}
+    if fr is not None and friction:
+        fkw["friction"] = dict(Fc=np.asarray(fr["Fc"]) * friction_scale, c_v=np.asarray(fr["c_v"]) * friction_scale,
+                               v_eps=fr["v_eps"])
+    if fr is not None and inertia:
+        fkw["inertia"] = fr["m"]
     return tc.TendonPTOPlugin(t["fairlead"], t["padeye"], pto["F0"], pto["k"], k_t or t["k_t"], dampers,
-                              endstop_k=k_es, endstop_x0=x0)
+                              endstop_k=k_es, endstop_x0=x0, **fkw)
 
 
 def mooring_plugin(p, k_upper=None):

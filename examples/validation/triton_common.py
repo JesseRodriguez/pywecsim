@@ -72,52 +72,11 @@ def write_spectrum_file(f, E, n, path, t_pre, fmin, fmax):
     return Path(path)
 
 
-# ------------------------------------------------------------------------------ PTO laws
-def carreau(v, c0, vc, n):
-    """Shear-thinning damper: slope c0 at small |v|, ~|v|^n above v ~ vc."""
-    return c0 * v * (1 + (np.abs(v) / vc) ** 2) ** ((n - 1) / 2)
-
-
-def power_law(v, C, n):
-    return C * np.sign(v) * np.abs(v) ** n
-
-
-class TableInverse:
-    """v = F^-1(force) for an odd, strictly increasing damper law F(v) (table interpolation,
-    linear extrapolation beyond ``vmax``)."""
-
-    def __init__(self, law, vmax=5.0):
-        v = np.concatenate([np.linspace(0, 0.05, 400), np.geomspace(0.0501, vmax, 1200)])
-        F = law(v)
-        self.F, self.v = F, v
-        self.slope_end = (v[-1] - v[-2]) / (F[-1] - F[-2])
-
-    def __call__(self, F):
-        a = np.abs(F)
-        v = np.interp(a, self.F, self.v)
-        over = a > self.F[-1]
-        if np.any(over):
-            v = np.where(over, self.v[-1] + (a - self.F[-1]) * self.slope_end, v)
-        return np.sign(F) * v
-
-
-def damper_pair(kind, **par):
-    """(F(v), v(F)) for a damper law: ``linear`` (c), ``carreau`` (c0, vc, n), ``power`` (C, n)."""
-    if kind == "linear":
-        c = float(par["c"])
-        return (lambda v: c * v), (lambda F: F / c)
-    if kind == "carreau":
-        law = lambda v: carreau(v, par["c0"], par["vc"], par["n"])  # noqa: E731
-        return law, TableInverse(law)
-    if kind == "power":
-        C, n = float(par["C"]), float(par["n"])
-        return (lambda v: power_law(v, C, n)), (lambda F: np.sign(F) * (np.abs(F) / C) ** (1.0 / n))
-    raise ValueError(kind)
-
-
-def endstop_force(s, k, x0):
-    """Symmetric linear end stops at |s| = x0."""
-    return k * (np.clip(s - x0, 0, None) - np.clip(-s - x0, 0, None))
+# ------------------------------------------------------------------------------ PTO laws (core)
+# The damper laws, their inverse and the tendon-PTO plugin live in ``wecsim.pto.tendon``; the
+# names are re-exported here for the device scripts.
+from wecsim.pto.tendon import (TableInverse, carreau, damper_pair, endstop_force,  # noqa: E402,F401
+                               friction_force, identify_friction_inertia, power_law)
 
 
 # ------------------------------------------------------------------------------ kinematics
@@ -133,86 +92,7 @@ def _cg(model, bi):
 
 
 # ------------------------------------------------------------------------------ plugins
-class TendonPTOPlugin(ForcePlugin):
-    """N tension-only tendons between body ``b_top`` (fairleads) and body ``b_bot`` (padeyes),
-    each in series with a PTO on the top body.
-
-    The PTO payout ``s`` (= r_sheave * theta) is a state: the tendon (stiffness ``k_t``) carries
-    ``T = k_t max(d - L0 - s, 0)`` and the massless sheave balances it with the spring, damper and
-    end stop, ``T = F0 + k s + F_d(s_dot) + F_e(s)``, i.e. ``s_dot = F_d^-1(T - F0 - k s - F_e(s))``.
-    A slack tendon lets the spring reel the sheave in.  ``F0`` is the still-water tension.
-    """
-
-    def __init__(self, fairlead, padeye, F0, k, k_t, dampers, endstop_k=0.0, endstop_x0=1e9,
-                 b_top=0, b_bot=1, prefix="body1_"):
-        self.Pf0 = np.asarray(fairlead, float)
-        self.Pr0 = np.asarray(padeye, float)
-        self.n = self.Pf0.shape[0]
-        self.n_states = self.n
-        self.F0 = np.asarray(F0, float)
-        self.k = np.asarray(k, float)
-        self.kt = float(k_t)
-        self.Fd = [d[0] for d in dampers]
-        self.inv = [d[1] for d in dampers]
-        self.k_es = np.broadcast_to(np.asarray(endstop_k, float), (self.n,)).copy()
-        self.x0_es = np.broadcast_to(np.asarray(endstop_x0, float), (self.n,)).copy()
-        self.b_top, self.b_bot, self.prefix = b_top, b_bot, prefix
-
-    def setup(self, model):
-        self.rf = self.Pf0 - _cg(model, self.b_top)   # body-frame offsets (initial pose = level)
-        self.rr = self.Pr0 - _cg(model, self.b_bot)
-        d0 = np.linalg.norm(self.Pf0 - self.Pr0, axis=1)
-        self.L0 = d0 - self.F0 / self.kt             # unstretched tendon length at zero payout
-        W = np.zeros((2, 6))
-        for j in range(self.n):
-            u = (self.Pf0[j] - self.Pr0[j]) / d0[j]
-            Ff = -self.F0[j] * u
-            W[0, :3] += Ff
-            W[0, 3:] += np.cross(self.rf[j], Ff)
-            W[1, :3] -= Ff
-            W[1, 3:] += np.cross(self.rr[j], -Ff)
-        self.static_tendon_wrench = W                # rows: (top, bottom) body
-
-    def initial_states(self, model):
-        return np.zeros(self.n)
-
-    def _eval(self, model, ctx):
-        kin = ctx.kin
-        s = ctx.plugin_states(self)
-        n = self.n
-        W = np.zeros((2, 6))
-        T = np.zeros(n); sdot = np.zeros(n); d = np.zeros(n)
-        for j in range(n):
-            pf, vf, rf = point_kin(kin, self.b_top, self.rf[j])
-            pr, vr, rr = point_kin(kin, self.b_bot, self.rr[j])
-            dv = pf - pr
-            d[j] = np.linalg.norm(dv)
-            u = dv / d[j]
-            e = d[j] - self.L0[j] - s[j]
-            T[j] = self.kt * e if e > 0 else 0.0
-            Fnet = T[j] - self.F0[j] - self.k[j] * s[j] - endstop_force(s[j], self.k_es[j], self.x0_es[j])
-            sdot[j] = self.inv[j](Fnet)
-            Ff = -T[j] * u
-            W[0, :3] += Ff
-            W[0, 3:] += np.cross(rf, Ff)
-            W[1, :3] -= Ff
-            W[1, 3:] += np.cross(rr, -Ff)
-        return W, T, s, sdot, d
-
-    def forces(self, model, ctx):
-        W, *_ = self._eval(model, ctx)
-        return [(self.b_top, "ext", W[0]), (self.b_bot, "ext", W[1])]
-
-    def state_derivative(self, model, ctx, xs):
-        return self._eval(model, ctx)[3]
-
-    def outputs(self, model, ctx):
-        W, T, s, sdot, d = self._eval(model, ctx)
-        Fd = np.array([self.Fd[j](sdot[j]) for j in range(self.n)])
-        Fe = np.array([endstop_force(s[j], self.k_es[j], self.x0_es[j]) for j in range(self.n)])
-        p = self.prefix
-        return {p + "tendonTension": T.copy(), p + "ptoPayout": s.copy(), p + "ptoVelocity": sdot.copy(),
-                p + "damperForce": Fd, p + "endstopForce": Fe, p + "tendonLength": d.copy()}
+from wecsim.pto.tendon import TendonPTOPlugin  # noqa: E402,F401  (promoted to core)
 
 
 class MooringLeg:

@@ -76,6 +76,7 @@ def build(data=td.DEFAULT_DATA, pto_json=None, write=True):
     k_spring = np.array([pto[t]["k"] for t in tn])
     carreau = [pto[t]["carreau_pooled"] for t in tn]
     es = pto["endstop_bow_pooled"]["upper"]
+    fric = [pto[t].get("friction_pooled") for t in tn]
 
     # float CoG including the trim ballast
     m0 = FLOAT_MASS - 1.0
@@ -125,6 +126,10 @@ def build(data=td.DEFAULT_DATA, pto_json=None, write=True):
                      measured_static_tether=st["F_tether"], measured_static_spring=st["F_spring"]),
         pto=dict(k=k_spring.tolist(), F0=F0.tolist(),
                  carreau=[dict(c0=c["c0"], vc=c["vc"], n=c["n"]) for c in carreau],
+                 # sheave/chain friction and inertia from the load-cell force balance (WP4)
+                 friction=(None if any(f is None for f in fric) else
+                           dict(Fc=[f["Fc"] for f in fric], c_v=[f["c_v"] for f in fric],
+                                v_eps=[f["v_eps"] for f in fric], m=[f["m"] for f in fric])),
                  endstop=dict(k_theta=es["k"], theta0_deg=es["theta0_deg"],
                               k=es["k"] / td.R_SHEAVE, x0=td.R_SHEAVE * np.deg2rad(es["theta0_deg"]))),
         mooring=dict(fairlead_x=MOOR_FAIRLEAD_X, buoy_x=MOOR_BUOY_X, anchor_x=MOOR_ANCHOR_X,

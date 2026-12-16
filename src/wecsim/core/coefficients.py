@@ -13,12 +13,13 @@ Configuration (``body.morisonElement['coefficients']`` or ``body.panelDrag['coef
       "nu": 1.0e-6,              # kinematic viscosity [m^2/s]
       "cd": {"re": LAW, "kc": LAW, "seabed": LAW},   # any subset
       "ca": {"kc": LAW, "seabed": LAW},              # Morison elements only
-      "kc": {"method": "running" | "sea_state" | "fixed", "value": None, "window": None},
+      "kc": {"method": "running" | "instantaneous" | "sea_state" | "fixed", "value": None, "window": None},
       "seabed_z": None,          # seabed elevation [m]; default -waves.waterDepth
       "axes": None,              # body-frame axes the laws act on (option 1 / panel drag), e.g. [1, 1, 0]
     }
 
-``LAW`` is a built-in name (see :data:`BUILTIN_LAWS`), an (n, 2) array ``[[x, y], ...]``
+``LAW`` is a built-in name (see :data:`BUILTIN_LAWS`; ``"heave_plate:<dataset>"`` selects a
+published heave-plate Cd(KC) / Ca(KC) curve of :mod:`wecsim.core.heave_plate`), an (n, 2) array ``[[x, y], ...]``
 (interpreted, like ProteusDS, as *scaling factors* applied to the base coefficient, linear
 interpolation, clamped at the ends) or a dict ``{"table": [[x, y], ...], "mode": "factor" |
 "absolute", "interp": "linear" | "log", "quantity": "cd" | "ca" | "cm"}``. ``mode='absolute'``
@@ -34,7 +35,11 @@ Dimensionless numbers (per element / panel):
   ``U_m = sqrt(2) sigma_u`` and ``T = 2 pi sigma_u / sigma_a`` where ``sigma_u^2`` and
   ``sigma_a^2`` are exponentially weighted running means (time constant ``window``) of
   ``|u_rel,perp|^2`` and ``|du_rel,perp/dt|^2`` (the latter from finite differences between major
-  time steps). For a sinusoidal relative flow ``U cos(w t)`` this gives exactly ``U_m = U``,
+  time steps). ``method='instantaneous'`` uses the running moments only for the frequency
+  ``w = sigma_a / sigma_u`` and evaluates the current velocity envelope
+  ``U = sqrt(|u|^2 + |du/dt|^2 / w^2)``, ``KC = 2 pi U / (w D)`` (for a narrow-band relative flow
+  this is the KC of the current oscillation cycle, i.e. ``2 pi a / D`` with the instantaneous
+  amplitude ``a``). For a sinusoidal relative flow ``U cos(w t)`` this gives exactly ``U_m = U``,
   ``T = 2 pi / w``, i.e. ``KC = 2 sqrt(2) pi sigma_u^2 / (sigma_a D)``. The running means start
   from the ``sea_state`` estimate (same formula with the spectral moments of the undisturbed
   incident-wave velocity at the element, body assumed fixed, plus the current). ``window``
@@ -143,11 +148,18 @@ BUILTIN_LAWS = {
     "kc1958_cylinder": "Keulegan & Carpenter (1958) cylinders, smoothed Table 3: absolute Cd / Cm(KC)",
     "kc1958_plate": "Keulegan & Carpenter (1958) flat plates, smoothed Table 4: absolute Cd / Cm(KC)",
     "proteusds_cylinder_re": "ProteusDS 2015 default $CDcRe cylinder Cd scaling vs Re (log interp.)",
+    "heave_plate:<dataset>": "published heave-plate Cd(KC) / Ca(KC) (wecsim.core.heave_plate.HEAVE_PLATE_DATA, "
+                             "absolute, log interp., power-law extrapolation to KC 0.05)",
 }
 
 
 def resolve_law(spec, coef, var):
     """Normalise a law specification to dict(table (n,2), mode, interp, quantity)."""
+    if isinstance(spec, str) and spec.startswith("heave_plate:"):
+        from .heave_plate import heave_plate_law
+        if var != "kc":
+            raise ValueError(f"built-in law {spec!r} is a function of 'kc', not {var!r}")
+        return heave_plate_law(spec.split(":", 1)[1], "cd" if coef == "cd" else "ca")
     if isinstance(spec, str):
         name = spec
         if name in ("kc1958_cylinder", "kc1958_plate"):
@@ -225,6 +237,18 @@ def kc_from_moments(su2, sa2, D):
     return kc
 
 
+def kc_instantaneous(u2, a2, su2, sa2, D):
+    """KC of the current cycle: U = sqrt(u^2 + a^2 / w^2) with w^2 = sa2 / su2 (running moments),
+    KC = 2 pi U / (w D).  Falls back to :func:`kc_from_moments` where the moments are degenerate."""
+    u2, a2, su2, sa2 = (np.asarray(x, float) for x in (u2, a2, su2, sa2))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        w2 = sa2 / su2
+        U = np.sqrt(u2 + a2 / w2)
+        kc = 2.0 * np.pi * U / (np.sqrt(w2) * D)
+    ok = (su2 > 0) & (sa2 > 0) & np.isfinite(kc)
+    return np.where(ok, kc, kc_from_moments(su2, sa2, D))
+
+
 def sea_state_moments(pos, P, kind, wave, current, g):
     """Spectral moments (sigma_u^2, sigma_a^2) of the undisturbed relative flow at fixed points.
 
@@ -283,10 +307,12 @@ class KCEstimator:
         self.su2 = None if su2 is None else np.array(su2, float)
         self.sa2 = None if sa2 is None else np.array(sa2, float)
         self._prev = None            # (t, dv)
+        self._last_u2 = None         # |u|^2 and |du/dt|^2 at the last major step (instantaneous)
+        self._last_a2 = None
 
     def update(self, t, dv):
         """Feed the relative velocity (n,3), already projected, at a major step time ``t``."""
-        if self.method != "running":
+        if self.method not in ("running", "instantaneous"):
             return
         dv = np.asarray(dv, float)
         if self.su2 is None:
@@ -297,8 +323,11 @@ class KCEstimator:
             if dt > 0:
                 da = (dv - self._prev[1]) / dt
                 alpha = 1.0 - np.exp(-dt / self.window)
-                self.su2 = self.su2 + alpha * (np.einsum("ij,ij->i", dv, dv) - self.su2)
-                self.sa2 = self.sa2 + alpha * (np.einsum("ij,ij->i", da, da) - self.sa2)
+                u2, a2 = np.einsum("ij,ij->i", dv, dv), np.einsum("ij,ij->i", da, da)
+                self.su2 = self.su2 + alpha * (u2 - self.su2)
+                self.sa2 = self.sa2 + alpha * (a2 - self.sa2)
+                um = 0.5 * (dv + self._prev[1])          # velocity at the time of the difference quotient
+                self._last_u2, self._last_a2 = np.einsum("ij,ij->i", um, um), a2
         self._prev = (t, dv.copy())
 
     def kc(self, n):
@@ -306,6 +335,8 @@ class KCEstimator:
             return np.broadcast_to(np.asarray(self.value, float), (n,)).astype(float)
         if self.su2 is None:
             return np.zeros(n)
+        if self.method == "instantaneous" and self._last_u2 is not None:
+            return np.broadcast_to(kc_instantaneous(self._last_u2, self._last_a2, self.su2, self.sa2, self.D), (n,))
         return np.broadcast_to(kc_from_moments(self.su2, self.sa2, self.D), (n,))
 
 
@@ -365,8 +396,8 @@ class CoefficientModel:
         # KC
         kcfg = dict(method="running", value=None, window=None)
         kcfg.update(cfg.get("kc") or {})
-        if kcfg["method"] not in ("running", "sea_state", "fixed"):
-            raise ValueError("'coefficients'['kc']['method'] must be 'running', 'sea_state' or 'fixed'")
+        if kcfg["method"] not in ("running", "instantaneous", "sea_state", "fixed"):
+            raise ValueError("'coefficients'['kc']['method'] must be 'running', 'instantaneous', 'sea_state' or 'fixed'")
         if kcfg["method"] == "fixed" and kcfg["value"] is None:
             raise ValueError("kc method 'fixed' needs 'value'")
         window = kcfg["window"]

@@ -13,6 +13,9 @@ force-velocity laws can be identified directly, at the tendon:
 * end stop: F_e = k_e max(|theta| - theta_e, 0)^p
 * balance:  F_tether ~= F_s + F_d + F_e  (residual = sheave/chain friction and inertia,
             load-cell offsets)
+* friction and inertia: the balance residual is regressed on the payout rate and acceleration,
+            residual = offset + m a + c_v v + F_c tanh(v / v_eps)
+            (``wecsim.pto.identify_friction_inertia``; a = Savitzky-Golay derivative of v)
 
 Uncertainties are the spread over the three runs and a 10-block bootstrap within each run.
 Writes ``pto_identification.json`` and ``pto_identification.png`` to ``--out``.
@@ -27,6 +30,9 @@ import numpy as np
 from scipy.optimize import curve_fit
 
 import triton_data as td
+from scipy.signal import savgol_filter
+
+from wecsim.pto import identify_friction_inertia
 
 TENDONS = ("bow", "port", "stbd")
 THETA_STOP = np.deg2rad(95.0)
@@ -142,6 +148,8 @@ def identify(names, data):
                 Cb.append(pp[0]); nbs.append(pp[1])
             dmp = fit_damper(v, Fd, r.dt)
             bal = T - (Fs + Fd + Fe)
+            acc = savgol_filter(r.v_pto[:, j], 11, 2, deriv=1, delta=r.dt)[w]
+            fric = identify_friction_inertia(bal, v, acc)
             rr["tendons"][tn] = dict(
                 spring=dict(k=float(k), F0=float(F0), k_boot_std=float(np.std(kb)),
                             rms=float(np.std(Fs - (F0 + k * x)))),
@@ -150,6 +158,7 @@ def identify(names, data):
                 endstop=fit_endstop(r.theta[w, j], Fe),
                 balance=dict(mean=float(bal.mean()), std=float(bal.std()),
                              rel_std=float(bal.std() / T.std())),
+                friction=fric,
                 stats=dict(x_std=float(x.std()), x_min=float(x.min()), x_max=float(x.max()),
                            v_std=float(v.std()), T_mean=float(T.mean()), T_std=float(T.std()),
                            T_min=float(T.min()), T_max=float(T.max()),
@@ -190,6 +199,20 @@ def identify(names, data):
             c0=float(cc[0]), vc=float(cc[1]), n=float(cc[2]), rms=float(np.sqrt(np.mean(e ** 2))),
             run_spread=dict(c0=float(np.std([q["c0"] for q in runs_c])), vc=float(np.std([q["vc"] for q in runs_c])),
                             n=float(np.std([q["n"] for q in runs_c]))))
+    # friction + inertia pooled over the three runs, per tendon (used in the simulation)
+    for j, tn in enumerate(TENDONS):
+        rr_, vv, aa = [], [], []
+        for name in names:
+            r = td.load_run(name, data)
+            t0, t1 = td.analysis_window(r)
+            w = r.window(t0, t1)
+            rr_.append((r.F_tether - r.F_spring - r.F_damper - r.F_endstop)[w, j])
+            vv.append(r.v_pto[w, j])
+            aa.append(savgol_filter(r.v_pto[:, j], 11, 2, deriv=1, delta=r.dt)[w])
+        fp = identify_friction_inertia(np.concatenate(rr_), np.concatenate(vv), np.concatenate(aa))
+        runs_f = [res["runs"][n]["tendons"][tn]["friction"] for n in names]
+        fp["run_spread"] = {k: float(np.std([q[k] for q in runs_f])) for k in ("m", "c_v", "Fc", "offset")}
+        summ[tn]["friction_pooled"] = fp
     # end stop: pool all contact samples of all runs (only the bow tendon, upper side, hits)
     th_all, fe_all = [], []
     for name in names:
@@ -280,6 +303,8 @@ def main():
     figure(res, td.RUNS, a.data, a.out)
     for tn in TENDONS:
         print(tn, res["summary"][tn])
+        f = res["summary"][tn]["friction_pooled"]
+        print("   friction/inertia (pooled):", {k: round(f[k], 3) for k in ("offset", "m", "c_v", "Fc", "v_eps", "rms_before", "rms")})
     print("end stop (bow, pooled):", res["summary"]["endstop_bow_pooled"])
     for n in td.RUNS:
         for tn in TENDONS:

@@ -138,7 +138,13 @@ def build(test, pid=None, geom=None, write=False):
                      k_t=K_TETHER),
         pto=dict(k=k_spring.tolist(), F0=F0.tolist(), power=[dict(C=d_["C"], n=d_["n"]) for d_ in damp],
                  linear=[run["pto"][n]["damper"]["linear"]["c"] for n in names],
-                 endstop=dict(k=K_ENDSTOP, x0=wd.R_SHEAVE * THETA_STOP)),
+                 endstop=dict(k=K_ENDSTOP, x0=wd.R_SHEAVE * THETA_STOP),
+                 # sheave/fairlead friction and PTO inertia from this run's force balance (WP4)
+                 friction=(dict(Fc=[run["pto"][n]["friction"]["Fc"] for n in names],
+                                c_v=[run["pto"][n]["friction"]["c_v"] for n in names],
+                                v_eps=[run["pto"][n]["friction"]["v_eps"] for n in names],
+                                m=[run["pto"][n]["friction"]["m"] for n in names])
+                           if all("friction" in run["pto"][n] for n in names) else None)),
         mooring=dict(anchors=ANCHORS.tolist(), fairleads=MOOR_FAIRLEADS.tolist(), upper=MOOR_UPPER, lower=MOOR_LOWER,
                      k_upper=k_upper,
                      k_lower=K_LINE, buoy_volume=BUOY_V, buoy_diameter=BUOY_D, buoy_mass=BUOY_MASS,

@@ -51,7 +51,8 @@ def CarreauInverse(c0, vc, n, vmax=5.0):
 class TendonPTOPlugin(tc.TendonPTOPlugin):
     """Three tendons float -> ring with the identified PTO laws of ``model_params.json``."""
 
-    def __init__(self, p, endstops=True, damper="carreau", c_linear=None):
+    def __init__(self, p, endstops=True, damper="carreau", c_linear=None, friction=True, inertia=True,
+                 friction_scale=1.0):
         self.p = p
         t, pto = p["tendons"], p["pto"]
         if damper == "linear":
@@ -60,8 +61,15 @@ class TendonPTOPlugin(tc.TendonPTOPlugin):
             dampers = [tc.damper_pair("carreau", **cp) for cp in pto["carreau"]]
         es = pto["endstop"]
         k_es, x0_es = (float(es["k"]), float(es["x0"])) if endstops else (0.0, 1e9)
+        fr = pto.get("friction")
+        fkw = {}
+        if fr is not None and friction:
+            fkw["friction"] = dict(Fc=np.asarray(fr["Fc"]) * friction_scale, c_v=np.asarray(fr["c_v"]) * friction_scale,
+                                   v_eps=fr["v_eps"])
+        if fr is not None and inertia:
+            fkw["inertia"] = fr["m"]
         super().__init__(t["fairlead"], t["ring_attach"], pto["F0"], pto["k"], t["k_t"], dampers,
-                         endstop_k=k_es, endstop_x0=x0_es)
+                         endstop_k=k_es, endstop_x0=x0_es, **fkw)
 
 
 MooringLeg = tc.MooringLeg
