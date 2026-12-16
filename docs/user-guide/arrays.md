@@ -174,6 +174,49 @@ independent of $K_t$), see `tests/test_array_swan.py`.
     float and spar this changes the absorbed-power spectrum by up to 16 % at low frequency
     (1.4 % in total); for arrays, inter-device coupling is what the SWAN approach approximates.
 
+## Case study: reproducing Zou et al. (2024), RM3 array
+
+Six RM3s in two rows of three (Zou's layout, 276 m across, 240 m between rows), PacWave sea
+states, PM spectra with cos² spreading, PTO damping 9.87755e6 N s/m (Zou Table 1), panel drag
+on the float (Cd = 1, upstream faces), 600 s analysed after a 100 s ramp, SWAN 41.51 at 70 m
+depth with dx = L_p/10, 36 frequencies × 36 directions. Devices use WEC-Sim's deep-water WAMIT
+`rm3.h5` (no mooring). Each sea state runs in about 50 min on one M-series core set
+(`examples/arrays/zou2024_rm3.py`); the linear reference (full six-device hydrodynamics,
+Capytaine) takes 5 min (`examples/arrays/linear_array_rm3.py`).
+
+![q-factor](../assets/arrays/q_factor.png)
+
+| | SS1 (1.65 m, 8.81 s) | SS2 (4.33 m, 13.97 s) | SS3 (1.96 m, 16.42 s) | SS4 (2.19 m, 11.92 s) |
+|---|---|---|---|---|
+| q, high (pywecsim + SWAN) | 0.986 | 0.978 | 0.988 | 0.979 |
+| q, high (Zou et al.) | 0.98 | 0.96 | 0.92 | 0.98 |
+| q, linear potential flow | 0.995 | 0.988 | 0.989 | 0.989 |
+| q, mid (pywecsim / Zou) | 0.85 / 0.86 | 0.85 / 0.83 | 0.85 / 0.79 | 0.83 / 0.85 |
+| array power, high [MW] (pywecsim / Zou) | 0.25 / 0.21 | 2.58 / 2.02 | 0.43 / 0.39 | 0.72 / 0.57 |
+| max Hs reduction, high [%] (pywecsim / Zou) | 8.9 / ~14 | 7.7 / ~14 | 4.7 / 12 | 11.1 / ~14 |
+
+![Disturbance maps](../assets/arrays/disturbance_maps.png)
+
+**Findings.**
+
+* The SWAN-coupled q-factors (0.98-0.99) agree with Zou et al. for SS1, SS2 and SS4 and with
+  the independent linear potential-flow solution of the full array (0.99) to about 0.01; Zou's
+  0.92 for the long-period SS3 is not reproduced by either. The attenuation-only "mid" model is
+  reproduced closely (0.83-0.85).
+* Absolute array power is 10-28 % above Zou's, consistent with our device having no mooring
+  and an assumed drag coefficient.
+* **Power quality is an aggregation effect.** Summing six devices that see the same sea
+  phase-shifted by their positions reduces the power CoV from 1.6-1.7 (one device × 6, Zou's
+  low-fidelity definition) to 0.55-0.66; the disturbed wave field then changes it by only
+  +2 to +5 %. Zou et al.'s low-fidelity model multiplies a single device by six, so their
+  power-quality improvements mostly measure aggregation rather than wave-field interaction.
+* **Coupling convention.** Repeating the study with the paper's Kt normalisation and nominal
+  obstacle widths (`--zou-convention`) changes q by ≤ 0.011 but the maximum disturbance by up to
+  2.3 percentage points (7.0 vs 4.7 % in SS3), and breaks the layout's symmetry: the wakes of
+  the devices at y = 724 and 1276 m differ because one obstacle lands closer to a grid line.
+* Wakes on the coarse long-period grids start up to half a cell (≈15 m) off the device centre,
+  the resolution limit of a 20 m obstacle on an L/10 grid.
+
 ## API
 
 See [`wecsim.array`](../reference/array.md).

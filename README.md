@@ -52,6 +52,10 @@ the licences:
   quasi-static catenary, **MoorDyn**); cables; **PTO-Sim** hydraulic/electric drivetrains;
   P/PI/latching/declutching/**MPC** controllers; **MOST** floating offshore wind; multi-condition and
   parallel runs; ParaView export.
+- **WEC arrays in a disturbed sea.** `wecsim.array` couples pywecsim to mainline SWAN, row by
+  row, following Zou et al. (2024), with an energy-conserving obstacle treatment. A Capytaine
+  multi-body linear model of the full array serves as the reference.
+  [Docs and case study](https://jesserodriguez.github.io/pywecsim/user-guide/arrays/).
 - **Fast.** A 200 s two-body RM3 run takes **~1.5 s** on an M-series laptop; parameter sweeps run in
   parallel across all cores.
 - **Hackable.** Plain Python: add a custom force, controller or drivetrain as a small plugin class

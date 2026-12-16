@@ -51,10 +51,10 @@ def load(root: Path):
     return out
 
 
-def bars(cases, key, ylabel, fname, outdir, scale=1.0, paper=None, ref_line=None):
+def bars(cases, key, ylabel, fname, outdir, scale=1.0, paper=None, ref_line=None, ylim=None):
     models = [m for m in ("low", "mid", "high", "linear") if all(m in c["models"] for c in cases)]
     n = len(cases)
-    fig, ax = plt.subplots(figsize=(7.2, 3.4), dpi=150)
+    fig, ax = plt.subplots(figsize=(7.2, 3.9), dpi=150)
     fig.patch.set_facecolor(SURFACE)
     _style(ax)
     w = 0.8 / (len(models) + (paper is not None))
@@ -73,7 +73,10 @@ def bars(cases, key, ylabel, fname, outdir, scale=1.0, paper=None, ref_line=None
     ax.set_xticks(x, [f"SS{c['dir'].name[2:]}\nHs {c['sea_state'][0]} m, Tp {c['sea_state'][1]} s"
                       for c in cases], color=TEXT, fontsize=8.5)
     ax.set_ylabel(ylabel, color=TEXT, fontsize=9.5)
-    ax.legend(frameon=False, fontsize=8, ncol=2, labelcolor=TEXT)
+    if ylim is not None:
+        ax.set_ylim(*ylim)
+    ax.legend(frameon=False, fontsize=8, ncol=3, labelcolor=TEXT, loc="upper center",
+              bbox_to_anchor=(0.5, -0.22))
     fig.tight_layout()
     fig.savefig(outdir / fname, facecolor=SURFACE)
     plt.close(fig)
@@ -95,7 +98,7 @@ def fields(cases, outdir):
         ax.scatter(p[:, 0], p[:, 1], s=14, facecolor="none", edgecolor=TEXT, lw=0.9)
         ax.set_aspect("equal")
         ax.set_xlim(p[:, 0].min() - 150, p[:, 0].max() + 550)
-        ax.set_ylim(p[:, 1].min() - 400, p[:, 1].max() + 400)
+        ax.set_ylim(max(p[:, 1].min() - 300, float(np.min(f["y"]))), p[:, 1].max() + 300)
         ax.set_title(f"SS{c['dir'].name[2:]}: Hs {c['sea_state'][0]} m, Tp {c['sea_state'][1]} s",
                      fontsize=9, color=TEXT)
         ax.tick_params(colors=MUTED, labelsize=7)
@@ -114,19 +117,28 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("root")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--linear", default=None, help="results npz of linear_array_rm3.py (q-factor reference)")
     a = ap.parse_args()
     root = Path(a.root)
     outdir = Path(a.out) if a.out else root
     outdir.mkdir(parents=True, exist_ok=True)
     cases = load(root)
-    bars(cases, "array_power", "Array mean power [MW]", "array_power.png", outdir, 1e-6,
+    if a.linear:
+        lin = np.load(a.linear)
+        for c in cases:
+            k = f"ss{c['dir'].name[2:]}_q"
+            if k in lin.files:
+                c["models"]["linear"] = {"q_factor": float(lin[k])}
+    nolin = [dict(c, models={k: v for k, v in c["models"].items() if k != "linear"}) for c in cases]
+    bars(nolin, "array_power", "Array mean power [MW]", "array_power.png", outdir, 1e-6,
          paper=PAPER["array_power"])
     bars(cases, "q_factor", "q-factor [-]", "q_factor.png", outdir, paper=PAPER["q_factor"],
-         ref_line=1.0)
-    for c in cases:
+         ref_line=1.0, ylim=(0.75, 1.02))
+    for c in nolin:
         for m in c["models"].values():
             m["CoV"] = m["quality"]["CoV"]
             m["P2A"] = m["quality"]["P2A"]
+    cases = nolin
     bars(cases, "CoV", "Array power CoV [-]", "cov.png", outdir)
     bars(cases, "P2A", "Array peak-to-average ratio [-]", "p2a.png", outdir)
     fields(cases, outdir)
