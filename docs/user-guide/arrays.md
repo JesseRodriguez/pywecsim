@@ -72,7 +72,7 @@ $$ P_{icp}(t) = P_{PTO}(t) + P_{v}(t) + P_{m}(t), $$
 
 each term being minus force times velocity on the body (PTO internal mechanics; viscous drag
 with the body velocity relative to the fluid at the CG, Zou et al. Eq. 16, when
-[panel drag](bodies.md#panel-wise-viscous-drag) is used; mooring force times fairlead
+[panel drag](bodies.md#panel-wise-morison-drag-pywecsim-extension) is used; mooring force times fairlead
 velocity). Each force/velocity pair is Fourier transformed, and the mean power in FFT bin $k$ is
 
 $$ \bar P_k = c_k \,\Re\{F_k V_k^*\}, \qquad c_k = 2 \text{ except at DC/Nyquist}, $$
