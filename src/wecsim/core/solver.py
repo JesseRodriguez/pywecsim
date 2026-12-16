@@ -761,6 +761,16 @@ class WecSimModel:
             Mextra = np.zeros((6 * self.nmb, 6 * self.nmb))
             idx = np.concatenate([np.arange(6 * i, 6 * i + 6) for i in self.hydro_idx])
             Mextra[np.ix_(idx, idx)] = self.Afull
+        # plugin added-mass matrices (``plugin.mass_matrix(model, ctx) -> [(body, 6x6 World)]``,
+        # e.g. panel-wise Morison inertia): implicit, logged in forceAddedMass
+        plugin_am = []
+        for p in self.plugins:
+            if hasattr(p, "mass_matrix"):
+                for bi, M6 in p.mass_matrix(self, ctx):
+                    if Mextra is None:
+                        Mextra = np.zeros((6 * self.nmb, 6 * self.nmb))
+                    Mextra[6 * bi:6 * bi + 6, 6 * bi:6 * bi + 6] += M6
+                    plugin_am.append((bi, M6))
         Fb = np.zeros((self.nmb, 6))
         Fb[:nb] = Ftot + F_ext[:nb]
         for kc, cb in enumerate(self.cables):
@@ -797,7 +807,11 @@ class WecSimModel:
         if self.am_mode == "implicit" and self.nh:
             comp["am"][self.hydro_idx] = (self.Afull @ acc6[self.hydro_idx].ravel()).reshape(-1, 6)
             Ftot = comp["exc"] - comp["rad"] - comp["am"] - comp["rest"] - comp["mv"] - comp["ld"]
-        reac = self.mbs.joint_reactions(kin, acc, Fb, Mb, gyro)
+        if plugin_am:
+            for bi, M6 in plugin_am:
+                comp["am"][bi] = comp["am"][bi] + M6 @ acc6[bi]
+            Ftot = comp["exc"] - comp["rad"] - comp["am"] - comp["rest"] - comp["mv"] - comp["ld"]
+        reac =self.mbs.joint_reactions(kin, acc, Fb, Mb, gyro)
         out = dict(t=t, disp=disp, vel=vel, acc=acc6, comp=comp, Ftot=Ftot, q=q.copy(), u=u.copy(),
                    udot=udot, reac=reac, jinfo=jinfo, moor=moor_log, kin=kin, cut=cut_info,
                    cut_wrench=[w.copy() for w in self.mbs.last_cut_wrench])
