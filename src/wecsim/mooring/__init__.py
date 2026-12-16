@@ -11,6 +11,8 @@ from .base import (MooringModel, linearize_mooring_model, mooring_point_motion,
 from .matrix import MooringLookupTableModel, MooringMatrixModel
 from .moordyn_coupling import (MoorDynCoupler, MoorDynModel, moordyn_linear_stiffness,
                                read_moordyn_output)
+from .moordyn_input import (MoorDynInput, apply_moordyn_patch, build_moordyn_input,
+                            read_seafloor_file, write_seafloor_file)
 from .nlstatic import (NonlinearStaticMooringModel, fminsearch, nonLinearStaticMooring,
                        nonlinearStaticSetup)
 
@@ -19,7 +21,8 @@ __all__ = [
     "MoorDynModel", "MoorDynCoupler", "make_mooring_model", "make_mooring_models",
     "linearize_mooring_model", "moordyn_linear_stiffness", "read_moordyn_output",
     "mooring_point_motion", "transfer_force_to_point", "fminsearch", "nonLinearStaticMooring",
-    "nonlinearStaticSetup",
+    "nonlinearStaticSetup", "MoorDynInput", "apply_moordyn_patch", "build_moordyn_input",
+    "read_seafloor_file", "write_seafloor_file",
 ]
 
 

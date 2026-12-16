@@ -30,6 +30,9 @@ class mooringClass:
         #: (relative to the input file's folder).
         self.moorDynCurrent = False
         self.moorDynCurrentDir = "pywecsim_current"
+        # pywecsim: optional MoorDyn input patch (seabed kBot/cBot, friction, SeafloorFile, line EI),
+        # see wecsim.mooring.moordyn_input.apply_moordyn_patch; None = run the file unchanged
+        self.moorDynPatch = None
         self.lookupTableFlag = 0
         self.lookupTableFile = ""
         self.nonlinearStaticData = {

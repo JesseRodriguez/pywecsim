@@ -77,6 +77,7 @@ file. `name`, `centerGravity`, `centerBuoyancy`, `volume` and `dof` are filled f
 | `morisonElement` | `{"option": 0, "cd": zeros((1,3)), "ca": zeros((1,3)), "area": zeros((1,3)), "VME": 0, "rgME": zeros((1,3)), "z": [[0,0,1]]}` | dict | Morison elements |
 | `nonlinearHydro` | `0` | 0/1/2 | Nonlinear buoyancy and Froude–Krylov |
 | `panelDrag` | `None` | dict | Panel-wise Morison drag on the STL mesh (pywecsim extension, see below) |
+| `seabedContact` | `None` | dict | Rigid-body seabed contact and friction (pywecsim extension, see below) |
 | `yaw` | `{"option": 0, "threshold": 1.0}` | dict, deg | Passive yaw |
 | `variableHydro` | `{"option": 0, "hydroForceIndexInitial": 1, "radiationIrfSurface": None, "mass": None, "inertia": None, "inertiaProducts": None}` | dict | Variable hydrodynamics |
 | `QTFs` | `0` | 0/1/2 | Second-order excitation (1 full QTF, 2 Newman) |
@@ -383,6 +384,76 @@ Outputs: `forcePanelInertia` (FK + added-mass excitation, World axes, + = applie
   does not follow large draft changes. Surface-piercing bodies get no free-surface (radiation)
   damping or frequency dependence — this is a Morison (small-body, long-wave) model; use BEM data
   when diffraction matters (see the excitation comparison in the validation page).
+
+## Seabed contact (pywecsim extension)
+
+`body.seabedContact` keeps a rigid body from passing through the seabed. It uses penalty normal
+contact with Coulomb friction, following the ProteusDS seabed model (ProteusDS 2015 manual
+§3.6). It is not a WEC-Sim feature and is off by default. Use it for gravity-based foundations,
+bottom-standing WECs, a buoy grounding in a storm, or anchors and clump weights modelled as
+bodies.
+
+Every contact point *i* is tested against the seabed surface *z* = *z*_b(*x*, *y*). A contact
+point is a mesh panel centroid with its panel area, or a point you supply. Let *d*ᵢ be the
+penetration measured along the local upward normal **n**, and *v*ₙ = **v**ᵢ·**n** the normal
+velocity of the point. The forces on point *i* are then
+
+$$
+\sigma_i = K d_i - (C_1 + C_2 d_i)\, v_n ,\qquad
+\mathbf F_{n,i} = A_i \max(\sigma_i, 0)\, \mathbf n ,\qquad
+\mathbf F_{t,i} = -\mu \lVert\mathbf F_{n,i}\rVert\, g(\lVert\mathbf v_t\rVert)\, \hat{\mathbf v}_t
+$$
+
+with *g* = min(|*v*ₜ|/*v*_dz, 1). This is the Karnopp-style dead-zone law of ProteusDS Eq. 3.26;
+`friction='tanh'` gives *g* = tanh(|*v*ₜ|/*v*_dz) instead. The point velocity is
+**v**ᵢ = **v**_cg + **ω** × **r**ᵢ. The body receives Σ **F**ᵢ and Σ **r**ᵢ × **F**ᵢ about the CG
+as an applied (`'ext'`) force, which is not included in `forceTotal`.
+
+```python
+from wecsim.core.seabed import FlatSeabed, PlaneSeabed, GridSeabed
+
+body[0].seabedContact = {
+    "stiffness": 2e6,          # K [Pa/m] (per unit contact area); required
+    "damping": 5e4,            # C1 [Pa s/m]
+    "damping_depth": 0.0,      # C2 [Pa s/m^2] (Hunt-Crossley-like)
+    "mu": 0.5,                 # Coulomb friction coefficient
+    "vdz": 0.01,               # dead-zone / regularisation velocity [m/s]
+    "friction": "deadzone",    # or 'tanh'
+    "points": None,            # None: STL panels (body.geometry / geometryFile / 'mesh');
+                               # (N,3) body-frame points relative to the CG
+    "areas": None,             # areas of the user points (default 1 m^2: K, C1 become N/m, N s/m)
+    "max_panels": None,        # merge panels on a voxel grid (total area kept)
+    "seabed": None,            # None: flat at -waves.waterDepth; a number z; FlatSeabed(z);
+                               # PlaneSeabed.from_angle(z0, slope_deg, direction_deg);
+                               # GridSeabed(x, y, z) or a MoorDyn seafloor file path
+}
+```
+
+| Output (`output.bodies[i].…`) | Shape | Meaning |
+|---|---|---|
+| `forceSeabedContact` | (nt, 6) | contact wrench on the body (World axes, about the CG) |
+| `contactPointsSeabed` | (nt,) | number of points in contact |
+| `penetrationSeabed` | (nt,) | largest penetration depth [m] |
+
+* **Bathymetry.** `GridSeabed` interpolates bilinearly on a rectangular grid, and its normal comes
+  from the local bilinear patch. Outside the grid it uses the value at the nearest edge. Its file
+  format is the MoorDyn-C `SeafloorFile` (`GridSeabed.from_moordyn` / `.to_moordyn`), so a body
+  and its MoorDyn lines can share one bathymetry file.
+* **Choosing K and the step.** The static penetration is *m g* / (*K A*_contact). The normal
+  frequency √(*K A*/*m*) must be resolved by `simu.dt`, i.e. ω dt ≲ 0.5. While sticking, the
+  dead-zone friction behaves like a damper with time constant ≈ *v*_dz/(μ g). Fixed-step RK4 is
+  unstable for dt > 2.8 *v*_dz/(μ g), and the plugin warns past 2.5. Keep *v*_dz ≥ μ g dt / 2.
+* **No true stiction.** Below the slip threshold a body creeps at *v* = *v*_dz *F*/(μ*N*), exactly
+  as in ProteusDS ("sticking and viscous friction is neglected"). Make *v*_dz small compared with
+  the velocities you care about.
+* For the restitution coefficient of a single contact, use
+  `wecsim.core.seabed.spring_dashpot_impact(v0, k, c, m, g)`, which is exact and includes the
+  no-adhesion clip. `damping_for_restitution(e, k, m)` gives the classical *c* for a target *e*.
+
+Validation is in
+[docs/validation/parity/seabed_cables.md](../validation/parity/seabed_cables.md): a sliding and
+sticking block on a slope, the stick–slip threshold under a horizontal force, and drop/bounce
+restitution.
 
 ## Nonlinear hydrodynamics
 

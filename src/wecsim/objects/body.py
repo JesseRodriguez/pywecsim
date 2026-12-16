@@ -82,6 +82,11 @@ class bodyClass:
         # panel-wise Morison inertia (Froude-Krylov + added mass) for bodies without BEM data
         # (pywecsim extension, see core.advanced.PanelInertiaPlugin): None (off) or dict(ca=...)
         self.panelInertia = None
+        # rigid-body seabed contact (pywecsim extension, see core.seabed.SeabedContactPlugin):
+        # None (off) or dict(stiffness=K [Pa/m], damping=C1, damping_depth=C2, mu, vdz,
+        #                    friction='deadzone'|'tanh', points=None (mesh panels)|(N,3), areas,
+        #                    mesh, max_panels, seabed=None (flat at -waterDepth)|z|Seabed|file)
+        self.seabedContact = None
         self.quadDrag = {"drag": np.zeros((6, 6)), "cd": np.zeros(6), "area": np.zeros(6)}
         self.QTFs = 0
         self.paraview = 1

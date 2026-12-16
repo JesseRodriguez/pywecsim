@@ -56,6 +56,7 @@ If `type` is `None`, the block is chosen like WEC-Sim's flags do:
 | `moorDynLines` | `0` | int | Number of MoorDyn lines (for reading outputs) |
 | `moorDynNodes` | `[]` | list | Accepted for compatibility |
 | `moorDynInputFile` | `"Mooring/lines.txt"` | path | MoorDyn input file (relative to the case directory) |
+| `moorDynPatch` | `None` | dict | pywecsim: seabed/friction/bathymetry/EI overrides applied to a copy of the input file (see below) |
 
 All mooring forces act at the body-fixed point that starts at `location + initial["displacement"]`,
 in world axes.
@@ -139,6 +140,58 @@ Coupling semantics (as `MoorDynCaller` in WEC-Sim):
   `output.moorDyn` (as `postProcessWecSim` does). To read them again, call
   `output.loadMoorDyn(linesNum, inputFile, iMoor=1, previousLineCount=0)` or
   `wecsim.mooring.read_moordyn_output(input_file, nLines, lineOffset)`.
+
+### Seabed friction, bathymetry and bending stiffness
+
+MoorDyn (v2, MoorDyn-C) models line–seabed contact, seabed friction, 3-D bathymetry and line
+bending stiffness, but these are set only in its input file. You can set them from Python in two
+ways.
+
+**1. Patch the case file at run time** with `mooring.moorDynPatch`. The coupler writes
+`<root>_pywecsim<ext>` next to `moorDynInputFile` and runs that copy, so MoorDyn outputs follow
+the new name and your file is never modified:
+
+```python
+from wecsim.core.seabed import GridSeabed
+
+m.moorDynPatch = {
+    "seabed": {"kbot": 3e6, "cbot": 3e5,           # normal stiffness [Pa/m] / damping [Pa s/m]
+               "mu": 0.6,                           # FrictionCoefficient
+               "fric_damp": 1e7,                    # FricDamp (see below)
+               "stat_dyn_fric_scale": 1.0,          # StatDynFricScale
+               "seafloor": GridSeabed(x, y, z)},    # or a SeafloorFile path
+    "lineTypes": {"Chain": {"EI": 2e4}},            # any line-type column (Diam, EA, Cd, ...)
+    "EI": None,                                     # or one EI for every line type
+    "options": {"dtM": 1e-4},                       # any other MoorDyn option (None removes it)
+}
+```
+
+**2. Edit or build files directly** with `wecsim.mooring.MoorDynInput` (`read`, `options`,
+`set_option`, `line_types`, `set_line_type`, `set_bending_stiffness`, `set_seabed`, `write`) and
+`wecsim.mooring.build_moordyn_input(line_types, points, lines, options, rod_types, rods, outputs)`.
+`write_seafloor_file` / `read_seafloor_file` convert between grids and MoorDyn seafloor files.
+
+What MoorDyn does with these options (`source/Line.cpp`):
+
+* **Normal contact** acts vertically on each node: *F* = [(*z*_b − *z*) kBot − *v*_z cBot] *d* *l*,
+  where *d* is the diameter and *l* the node length.
+* **Friction** is horizontal, with *saturated damping*:
+  *F* = min(μ FricDamp |**v**|, StatDynFricScale · μ|*F*ₙ|), opposing the node velocity. It
+  reaches the Coulomb value only when the node slips faster than |*F*ₙ|/FricDamp. With the
+  default FricDamp = 200, friction from slow, stretch-driven slip is almost entirely missing.
+  The validation needed FricDamp ≈ 1e7 to 2e7, together with dtM ≲ 2 *m*_node/(μ FricDamp).
+  Nodes have no true stiction: after the fairlead stops, the grounded tension slowly evens out.
+  Housner et al. (2022) report the same behaviour.
+* **Bathymetry** (`SeafloorFile`) is a bilinear grid. MoorDyn opens the file relative to the
+  process working directory, so the helpers write absolute paths. Paths containing whitespace
+  are rejected because MoorDyn cannot read them.
+* **Bending** (`EI` > 0) uses the discrete curvature at the nodes. A line end attached to a rod is
+  cantilevered (clamped along the rod axis), and an end at a point is pinned. MoorDyn has no
+  torsion.
+
+Validation: a MoorDyn cantilever against the exact elastica, and a grounded chain with friction
+against the quasi-static model of Jonkman (2007). See
+[docs/validation/parity/seabed_cables.md](../validation/parity/seabed_cables.md).
 
 See [Mooring/MoorDyn](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Mooring/MoorDyn)
 and [Paraview_Visualization/RM3_MoorDyn_Viz](https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Paraview_Visualization/RM3_MoorDyn_Viz).

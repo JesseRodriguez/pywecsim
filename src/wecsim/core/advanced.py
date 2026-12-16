@@ -14,6 +14,9 @@ Implemented (spec section / WEC-Sim source mirrored):
   without BEM data (``body.panelInertia``; ProteusDS manual 6.3.3/6.3.5). Not a WEC-Sim feature.
   Morison elements and panel drag accept Re/KC/seabed-gap coefficient laws
   (:mod:`wecsim.core.coefficients`).
+* :class:`~wecsim.core.seabed.SeabedContactPlugin` -- rigid-body seabed contact (penalty normal
+  pressure + regularised Coulomb friction, flat/plane/grid bathymetry; ``body.seabedContact``;
+  ProteusDS manual 3.6). Not a WEC-Sim feature; lives in :mod:`wecsim.core.seabed`.
 * :class:`NonlinearHydroPlugin`  -- nonlinear buoyancy + Froude-Krylov on STL panels
   (``nonLinearBuoyancy.m``, ``nonFKForce.m``, ``waveElevation.m``; spec 2.3.7 / 2.4), held at
   ``simu.nonlinearDt``; cell pressures when ``simu.pressure == 1``.
@@ -1711,6 +1714,9 @@ def auto_plugins(simu, waves_list, bodies):
             out.append(WindLoadPlugin(i))
         if getattr(b, "panelInertia", None):
             out.append(PanelInertiaPlugin(i))
+        if getattr(b, "seabedContact", None):
+            from .seabed import SeabedContactPlugin
+            out.append(SeabedContactPlugin(i))
         if b.nonHydro == 0:
             if int(b.nonlinearHydro or 0) > 0:
                 out.append(NonlinearHydroPlugin(i))
