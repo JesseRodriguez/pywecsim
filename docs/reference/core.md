@@ -12,6 +12,10 @@
     options:
       members: [auto_plugins, MorisonPlugin, NonlinearHydroPlugin, YawExcitationPlugin, FullDirExcitationPlugin, QTFPlugin, GBMPlugin]
 
+::: wecsim.core.seabed
+    options:
+      members: [SeabedContactPlugin, FlatSeabed, PlaneSeabed, GridSeabed, make_seabed, seabed_contact_forces, spring_dashpot_impact, damping_for_restitution]
+
 ::: wecsim.core.multibody
     options:
       members: [MultibodySystem, Joint, RigidBody, joint_primitives, JOINT_LIBRARY]

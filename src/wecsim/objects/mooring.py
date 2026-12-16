@@ -25,6 +25,9 @@ class mooringClass:
         self.moorDynLines = 0
         self.moorDynNodes = []
         self.moorDynInputFile = "Mooring/lines.txt"
+        # pywecsim: optional MoorDyn input patch (seabed kBot/cBot, friction, SeafloorFile, line EI),
+        # see wecsim.mooring.moordyn_input.apply_moordyn_patch; None = run the file unchanged
+        self.moorDynPatch = None
         self.lookupTableFlag = 0
         self.lookupTableFile = ""
         self.nonlinearStaticData = {

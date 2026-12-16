@@ -75,6 +75,11 @@ class bodyClass:
         #                    wetted='instantaneous'|'mean', max_panels=None, update='step'|'continuous',
         #                    side='both'|'upstream')
         self.panelDrag = None
+        # rigid-body seabed contact (pywecsim extension, see core.seabed.SeabedContactPlugin):
+        # None (off) or dict(stiffness=K [Pa/m], damping=C1, damping_depth=C2, mu, vdz,
+        #                    friction='deadzone'|'tanh', points=None (mesh panels)|(N,3), areas,
+        #                    mesh, max_panels, seabed=None (flat at -waterDepth)|z|Seabed|file)
+        self.seabedContact = None
         self.quadDrag = {"drag": np.zeros((6, 6)), "cd": np.zeros(6), "area": np.zeros(6)}
         self.QTFs = 0
         self.paraview = 1

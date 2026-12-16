@@ -84,6 +84,10 @@ class MoorDynCoupler:
         path = _resolve_input(path, self.simu)
         if not os.path.isfile(path):
             raise FileNotFoundError(f'The file "{path}" does not exist')
+        patch = getattr(self.moorings[0], "moorDynPatch", None) if self.moorings else None
+        if patch:  # pywecsim: seabed/friction/bathymetry/EI set from Python (moordyn_input.py)
+            from .moordyn_input import apply_moordyn_patch
+            path = apply_moordyn_patch(path, patch)
         self.path = path
         x = self.x0()
         self.n = x.size

@@ -10,6 +10,9 @@ Implemented (spec section / WEC-Sim source mirrored):
   ``simu.morisonDt`` for the wave variants.
 * :class:`PanelDragPlugin`       -- panel-wise Morison drag on the STL mesh with relative fluid
   velocity (``body.panelDrag``; ProteusDS / Zou et al. 2024 Eq. 12). Not a WEC-Sim feature.
+* :class:`~wecsim.core.seabed.SeabedContactPlugin` -- rigid-body seabed contact (penalty normal
+  pressure + regularised Coulomb friction, flat/plane/grid bathymetry; ``body.seabedContact``;
+  ProteusDS manual 3.6). Not a WEC-Sim feature; lives in :mod:`wecsim.core.seabed`.
 * :class:`NonlinearHydroPlugin`  -- nonlinear buoyancy + Froude-Krylov on STL panels
   (``nonLinearBuoyancy.m``, ``nonFKForce.m``, ``waveElevation.m``; spec 2.3.7 / 2.4), held at
   ``simu.nonlinearDt``; cell pressures when ``simu.pressure == 1``.
@@ -1256,6 +1259,9 @@ def auto_plugins(simu, waves_list, bodies):
             out.append(MorisonPlugin(i))
         if getattr(b, "panelDrag", None):
             out.append(PanelDragPlugin(i))
+        if getattr(b, "seabedContact", None):
+            from .seabed import SeabedContactPlugin
+            out.append(SeabedContactPlugin(i))
         if b.nonHydro == 0:
             if int(b.nonlinearHydro or 0) > 0:
                 out.append(NonlinearHydroPlugin(i))
