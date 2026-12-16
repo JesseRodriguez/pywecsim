@@ -42,5 +42,5 @@ metric and achieved agreement on the linked page.
 | Triton 1:30 tank tests, Mundon & Rosenberg, MHKDR submission 302, doi:10.15473/1513777 | end-to-end moored multi-mode WEC (the device Zou et al. modelled in ProteusDS) | open data |
 | Zou et al. (2024) RM3 mooring layout in MoorDyn | the paper's moored RM3, three catenary lines | open (paper geometry) |
 | Hall & Goupee (2015), Ocean Eng. 104:590, doi:10.1016/j.oceaneng.2015.05.035 | MoorDyn coupled-mooring dynamics vs DeepCwind tank tests | paywalled (OSTI record may be free) |
-| Pode (1951), DTMB Report 687 | tabulated equilibrium of a flexible cable in a uniform stream (external target for currents on cables) | to be fetched |
-| Yamamoto, Nath & Slotta (1974), J. Waterways Harbors Coastal Eng. Div. ASCE 100(4) | seabed-proximity Cd/Cm (citation to be verified) | to be fetched |
+| Pode (1951), DTMB Report 687 | tabulated equilibrium of a flexible cable in a uniform stream (external target for currents on cables) | not obtainable (Dec 2026); the independent shooting solution stands in |
+| Yamamoto, Nath & Slotta (1974), J. Waterways Harbors Coastal Eng. Div. ASCE 100(4) | seabed-proximity Cd/Cm (citation unverified) | not obtainable (Dec 2026); seabed proximity remains table-driven without an external target |
