@@ -35,7 +35,8 @@ KEYS = {"UM": ("angularPos_UM", "angularVel_UM", None), "P": ("angularPos_CM_P",
 
 
 def cache_file(L, sea, mode, T_lag):
-    return sc.CACHE / f"td_{L}_{sea}_{mode}_lag{int(round(T_lag * 1000))}.npz"
+    tag = "_wp14" if sea == "ISS2_1" else ""     # incident from the same run's WP14 (timedomain.BAD_TEST1)
+    return sc.CACHE / f"td_{L}_{sea}_{mode}_lag{int(round(T_lag * 1000))}{tag}.npz"
 
 
 def _run(args):
@@ -45,6 +46,8 @@ def _run(args):
         return str(f)
     import timedomain as td
     out = td.simulate(L, sea, mode, T_lag=T_lag)
+    if not np.all(np.isfinite(out["theta"])):        # one 3-float run diverged at dt = 0.01 s: halve the step
+        out = td.simulate(L, sea, mode, T_lag=T_lag, dt=0.005)
     np.savez(f, time=out["time"], theta=out["theta"], dtheta=out["dtheta"], tau=out["tau_ctrl"])
     return str(f)
 
@@ -126,13 +129,13 @@ def main():
     for mode in MODES:
         sel = modes_of_rows == mode
         rr = rows[sel]
-        res["summary"][mode] = {"theta_std_ratio_median": float(np.median(rr[:, 1] / rr[:, 0])),
-                                "theta_std_ratio_p10_p90": np.percentile(rr[:, 1] / rr[:, 0], [10, 90]),
-                                "theta_nrmse_median": float(np.median(rr[:, 4])),
-                                "theta_corr_median": float(np.median(rr[:, 5]))}
+        res["summary"][mode] = {"theta_std_ratio_median": float(np.nanmedian(rr[:, 1] / rr[:, 0])),
+                                "theta_std_ratio_p10_p90": np.nanpercentile(rr[:, 1] / rr[:, 0], [10, 90]),
+                                "theta_nrmse_median": float(np.nanmedian(rr[:, 4])),
+                                "theta_corr_median": float(np.nanmedian(rr[:, 5]))}
         if mode != "UM":
-            res["summary"][mode].update({"power_ratio_median": float(np.median(rr[:, 3] / rr[:, 2])),
-                                         "power_ratio_p10_p90": np.percentile(rr[:, 3] / rr[:, 2], [10, 90])})
+            res["summary"][mode].update({"power_ratio_median": float(np.nanmedian(rr[:, 3] / rr[:, 2])),
+                                         "power_ratio_p10_p90": np.nanpercentile(rr[:, 3] / rr[:, 2], [10, 90])})
     sc.save_json(res, "layer_e.json")
     print(json.dumps(res["summary"], indent=1, default=lambda o: o.tolist()))
     print("realisation scatter", scat)

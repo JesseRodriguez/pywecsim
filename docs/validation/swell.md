@@ -11,7 +11,7 @@ the **diffracted** and **radiated** wave fields be measured separately.
 * Data: Mendeley Data doi:10.17632/n34wcksmts.2, version 2 (24 May 2023), **CC BY 4.0**. That is
   181 MATLAB files, 3.8 GB, all SHA-256 checksums verified. They are kept outside the repository
   (`/Users/scsl/Documents/WECStuff/data/swell/`).
-* Description: the accepted preprint of the paper, POLITO IRIS handle 11583/2979836, and the
+* Description: the submitted preprint of the paper, POLITO IRIS handle 11583/2979836, and the
   EWTEC 2023 overview (paper 379, doi:10.36688/ewtec-2023-379).
 * Scripts: `examples/validation/swell/` (`run_all.py` runs the whole chain). Figures and JSON are
   in `docs/assets/swell/`.
@@ -42,8 +42,15 @@ the **diffracted** and **radiated** wave fields be measured separately.
     return. Absorbing (open-water) walls are therefore the model used. The wall choice
     changes the excitation by 2–4 % and the motion by 2–6 % (median), with peaks of 20–70 % near
     the transverse sloshing frequencies.
-    **pywecsim time domain** (layer e, Tests 3 and 4 in irregular seas, L0–L5, driven by the
-    measured empty-basin wave): see [Layer (e)](#e-controlled-pto-time-series-in-irregular-seas).
+    **pywecsim time domain** (layer e) ran 54 multi-body simulations: L0–L5 × three JONSWAP seas ×
+    uncontrolled, passive and reactive control, driven by the measured empty-basin wave. Under
+    passive control the angle std is within 0–14 % with correlation 0.90–0.99, and mean power is
+    1–39 % high (7 % median in the design sea). Reactive control is over-predicted: std
+    +1…+39 %, power +2…+95 %. The array power ratio P_j/P_iso is reproduced to 0.06 (median),
+    against a measured interaction of up to −60 %. The dataset itself has problems: the
+    empty-basin record stored with every ISS2-1 file is the ISS2-2 wave, the Test 2–4 probe records
+    are offset from Test 1 by up to 90 ms, and the D2–D5 friction load cells are dead. All three
+    are documented and handled below.
 
 ## 1. Dataset inventory
 
@@ -201,6 +208,14 @@ diffracted and radiated differences. The scripts therefore shift the Test 2–4 
 the Test-1 time base using the WP14 lag (`swell_common.load_aligned`), and leave the device
 channels as published. Shifting the device channels too makes them *less* repeatable (excitation
 phase spread across WNSS1–3 of 2–10° instead of 1–6°), which supports leaving them alone.
+
+**A mislabelled record.** `inventory.py` correlates WP14 between the Test-1 run and every other
+run of every file. In all other 162 test files the peak correlation is 0.92–1.00 at lags under
+0.07 s (lowest for the small-amplitude ISS3),
+**except `*_ISS2_1.mat` in all nine layouts**. There the peak is 0.19 at a 7.5 s lag. The Test-1
+record stored with ISS2-1 is the ISS2-2 wave: it correlates 0.994 at zero lag with the ISS2-2
+Test-3 run. ISS2-1 therefore has no empty-basin record. Layer (e) drives ISS2-1 with the same
+run's WP14 record instead (WP14 is on the device row, 3.5 m to the side).
 
 ## 2. Model
 
@@ -370,7 +385,67 @@ response between closely spaced floats meet.
 
 ### (e) Controlled-PTO time series in irregular seas
 
-LAYER_E_PLACEHOLDER
+This layer uses the **pywecsim time-domain solver** (`timedomain.py`), not the frequency-domain
+model.
+
+* **Hydrodynamics.** One 6-dof body per float with full body-to-body interaction, from
+  `wecsim.bem.run_bem` → BEMIO `.h5` (radiation and excitation IRFs, 0.25–20 rad/s).
+* **Hinge.** Each float is held by a `Rotational PTO` joint at its point A, with the axis along
+  the hinge. The body mass is the displaced mass, the CoG sits on the float axis 0.307 m below A,
+  and the inertia is chosen so that I_A = 1.06 + 0.13 kg m². The 6-dof BEM projected onto the
+  hinge reproduces the 1-dof model: K 98.2 vs 98.9 Nm/rad, and A, B and F within 1 % at
+  4–8 rad/s.
+* **PTO.** A `ForcePlugin` applies τ = −(φθ̇ + ψθ), the Table 5 gains (none in Test 3), plus the
+  identified −(B_v θ̇ + ΔK θ).
+* **Waves.** `elevationImport` of the measured empty-basin elevation at WP15, the D1 centre and
+  global origin. The excitation IRF carries the propagation to every float. ISS2-1 uses the same
+  run's WP14 instead, because of the mislabelled record.
+* **Runs and statistics.** 300 s per run at dt = 0.01 s (ode4; one 3-float run needed
+  0.005 s). Statistics are taken from t = 20 s.
+
+There are 54 runs (L0–L5 × ISS1-1/2-1/3-1 × Test 3, P, PI), plus 12 with a 0.05 s first-order
+lag on the control torque (L0, L4). Values are pywecsim / measured, per device; correlation is
+of θ(t) over 20–300 s:
+
+| Sea | Mode | std(θ) ratio, median (range) | correlation of θ(t) | mean power ratio, median (range) |
+|---|---|---|---|---|
+| ISS1-1 (Tp 1.41 s) | Test 3 | 1.10 (1.06–1.17) | 0.95–0.97 | — |
+|  | P | 1.02 (1.00–1.09) | 0.97–0.99 | 1.07 (1.01–1.19) |
+|  | PI | 1.18 (1.01–1.39) | 0.71–0.95 | 1.22 (1.02–1.95) |
+| ISS2-1 (Tp 1.84 s) | Test 3 | 1.19 (1.11–1.22) | 0.89–0.94 | — |
+|  | P | 1.11 (1.05–1.14) | 0.97–0.98 | 1.20 (1.09–1.33) |
+|  | PI | 1.21 (1.13–1.33) | 0.85–0.94 | 1.41 (1.24–1.93) |
+| ISS3-1 (Tp 0.99 s) | Test 3 | 1.04 (1.00–1.17) | 0.91–0.97 | — |
+|  | P | 1.08 (1.04–1.15) | 0.90–0.97 | 1.22 (1.11–1.39) |
+|  | PI | 1.09 (1.04–1.17) | 0.89–0.97 | 1.29 (1.09–1.36) |
+
+![layer e scatter](../assets/swell/layer_e_scatter.png)
+![layer e time series](../assets/swell/layer_e_timeseries_L4_ISS1_PI.png)
+
+SWELL repeats no irregular realisation, so there is no sample-by-sample repeatability. The
+std(θ) of the two phase realisations ISS*-1/ISS*-2 (Test 3) differ by 0.2–2 %. That is a lower
+bound on the statistical noise, far below the model errors.
+
+* **Passive control is reproduced best.** The angle std is within 0–14 % and the correlation is
+  0.90–0.99. Absorbed power is 1–39 % high, 7 % (median) in the design sea ISS1.
+* **Reactive control is over-predicted.** Std is +1…+39 % and power +2…+95 %, worst for the
+  inner float D2 of L4, D3 of L5, and in ISS2. This is the regime where the identified
+  corrections matter most: ψ_PI removes a third of the hinge stiffness, so the closed-loop
+  resonance moves onto the wave spectrum. It is also where the real motor's tracking lag, stick-slip
+  friction (visible as flat spots in the measured θ(t)) and large-amplitude effects act.
+* **Tracking-lag sensitivity.** A 0.05 s lag on the control torque, matching the IO chirps
+  (15–18° at 3–10 rad/s), reduces the reactive-control std ratio from 1.05–1.27 to 0.88–1.18
+  (L0, L4). It changes reactive-control power by only −6…+6 %, because the lag also shifts the
+  force-velocity phase; passive-control power drops by 5–11 %. So the reactive-control power
+  excess is not a motor-lag artefact.
+* **Array power ratios.** For q_P = P_j^L / P_D1^L0 (Test 4), the measured interaction ranges
+  from 0.40 (D5 behind D2 in L5) to 1.29. The model error |Δq_P| is 0.064 median and 0.16 at the
+  90th percentile, against a median measured |q_P − 1| of 0.09. The model reproduces the strong D5
+  shadow (ISS3: 0.43/0.44 model vs 0.41/0.44 measured) and the inner-float reduction under reactive
+  control (L4 D2: 0.67 vs 0.54). It cannot reproduce the measured difference between mirror-image
+  floats such as L1 D1/D2 (1.00 vs 0.88, ISS1 P). The model feeds every float the WP15 wave, and
+  the empty basin is not uniform at that level: regular-wave amplitudes spread by 5–11 % across
+  the probes, which is 10–20 % in power.
 
 ## 4. Basin walls
 

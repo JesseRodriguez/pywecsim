@@ -14,6 +14,31 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import swell_common as sc  # noqa: E402
 
 
+def sync_check():
+    """Peak normalised cross-correlation (and its lag) of the control probe WP14 between the Test-1
+    record and every other run of each file: flags records whose Test-1 run is not the same wave."""
+    out = {}
+    for L in sc.LAYOUTS:
+        for s in sc.SEA_STATES:
+            d = sc.load(L, s)
+            x = d["waveElevation_UD"][sc.CONTROL_PROBE - 1]
+            x = x - x.mean()
+            row = {}
+            for r in sc.RUNS:
+                k = f"waveElevation_{r}"
+                if k not in d:
+                    continue
+                y = d[k][sc.CONTROL_PROBE - 1]
+                y = y - y.mean()
+                X, Y = np.fft.rfft(x, 2 * len(x)), np.fft.rfft(y, 2 * len(x))
+                c = np.fft.irfft(X * np.conj(Y))
+                c = np.concatenate([c[-(len(x) - 1):], c[:len(x)]]) / np.sqrt((x * x).sum() * (y * y).sum())
+                i = int(np.argmax(c))
+                row[r] = {"peak_corr": float(c[i]), "lag_s": float((i - (len(x) - 1)) / sc.FS)}
+            out[f"{L}/{s.name}"] = row
+    return out
+
+
 def main():
     import scipy.io as sio
     inv = {"layouts": {}, "motors": {}, "sea_states": {}}
@@ -46,6 +71,10 @@ def main():
         fr = sc.load_motor(dev, "Friction_tests")
         inv["motors"][f"D{dev}"] = {"IO_tests": {k: len(v) for k, v in io.items()},
                                     "Friction_tests": {k: len(v) for k, v in fr.items()}}
+    inv["sync_check_WP14"] = sync_check()
+    bad = {k: v for k, v in inv["sync_check_WP14"].items() if any(r["peak_corr"] < 0.9 for r in v.values())}
+    inv["sync_anomalies"] = bad
+    print("records whose Test-1 run does not match the other runs:", sorted(bad))
     sc.save_json(inv, "inventory.json")
     for L, v in inv["layouts"].items():
         print(L, v["devices"], {k: "+".join(r["tests"]) for k, r in v["files"].items() if "T4-P" in r["tests"]})

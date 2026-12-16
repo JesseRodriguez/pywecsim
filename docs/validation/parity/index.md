@@ -53,6 +53,18 @@ not tuned. Standard deviations of float pitch, surge and the tendon tensions are
 
 See [Triton 1:20 / 1:50 Wave Energy Prize tests](../triton_wep.md).
 
+## End-to-end validation: SWELL wave-basin array (Aalborg, 1:20 Wavestar)
+
+Faedo et al. (2023), Renew. Energy 212:699, data Mendeley doi:10.17632/n34wcksmts.2 (CC BY 4.0).
+Up to five hinged Wavestar floats in nine layouts. The empty-basin, locked, free and controlled
+runs share the same probes, which separates the diffracted and radiated fields.
+
+| Dataset | Runs | Result (pywecsim / measured; measured repeatability in brackets) |
+|---|---|---|
+| SWELL, AAU deep basin, h = 0.9 m (Mendeley n34wcksmts v2) | 9 layouts × regular + white-noise seas (layers a–d); L0–L5 × ISS1–3 × uncontrolled/P/PI control (layer e) | Excitation 0.92–1.11 (D1), 1.05–1.29 (D5) (±1–3 %). Array/isolated excitation ratio within 0.6–4 % (1–4 %), with interaction effects up to −33…+48 %. Diffracted-field NRMSE over 14 probes 0.2–0.35 for the arrays at T = 1–1.2 s (0.06–0.16). Radiated-field NRMSE with measured motion 0.14–0.4 (0.04–0.16). Motion after 3 corrections identified on one test: D1 −14…+18 %, D5 up to +60 %. Rigid side walls (images) worsen the probe fit in 65/81 cases. pywecsim time domain (54 runs): passive-control angle std 1.00–1.15, correlation 0.90–0.99, power +1…+39 %. Reactive control std +1…+39 %, power +2…+95 %. Array power ratio within 0.06 (median) (phase realisations 0.2–2 %) |
+
+See [SWELL array tests](../swell.md).
+
 ## Validation targets still to run
 
 | Target | What it tests | Access |

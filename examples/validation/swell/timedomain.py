@@ -11,7 +11,9 @@
   ``tau = -(phi dtheta + psi theta)`` (Table 5; sign fixed by pto.py) plus the identified
   ``-(B_v dtheta + dK theta)``; optional linear-motor tracking lag (pto.py).
 * Waves: ``elevationImport`` of the Test-1 elevation at WP15 (the D1 centre = global origin), so
-  the BEM excitation IRF carries the propagation to every float.
+  the BEM excitation IRF carries the propagation to every float.  ISS2_1 is the exception: its
+  stored Test-1 record is the ISS2_2 wave (inventory.py sync check), so the same run's control
+  probe WP14 (on the device row, X = 0, 3.5 m to the side) is used instead.
 """
 from __future__ import annotations
 
@@ -29,6 +31,7 @@ import swell_common as sc  # noqa: E402
 
 ZG_BELOW_A = 0.307          # gives the Table-1 gravity stiffness (5.157 kg x 0.206 m) with m = rho V
 OMEGA_TD = np.linspace(0.25, 20.0, 80)
+BAD_TEST1 = {"ISS2_1"}      # Test-1 record of these files is a different wave realisation
 
 
 def h5_path(devices):
@@ -167,6 +170,9 @@ def simulate(layout, sea, mode="UM", dt=0.01, t_end=None, T_lag=0.0, kind="ident
     d = sc.load(layout, s)
     t = d["time"]
     eta = d["waveElevation_UD"][elev_probe - 1]
+    if s.name in BAD_TEST1:
+        run = {"UM": "UM", "P": "CM_P", "PI": "CM_PI"}[mode]
+        eta = d[f"waveElevation_{run}"][sc.CONTROL_PROBE - 1]
     if t_end is None:
         t_end = float(t[-1]) - 0.5
     t_end = round(np.floor(t_end / dt) * dt, 10)        # elevationImport needs an integer number of steps
