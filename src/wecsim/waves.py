@@ -240,6 +240,21 @@ class waveClass:
         self.rngMode = "matlab-threefry"
         #: True if the random phases drawn in setup() are known to be identical to MATLAB's.
         self.phaseMatlabExact = None
+        #: Python-only (wecsim.currents): a CurrentProfile that replaces ``current`` everywhere
+        #: (Morison elements, panel drag, MoorDyn lines with ``mooring.moorDynCurrent``).
+        self.currentProfile = None
+        #: Python-only: Doppler-shift the wave field by the current (absolute frequency omega
+        #: fixed; omega = sigma(k) + k.U). See docs/user-guide/currents.md.
+        self.waveCurrentInteraction = False
+        #: reference current for the dispersion: 'surface' (ProteusDS), 'depthAverage',
+        #: 'weighted' (Kirby & Chen 1989) or an explicit (speed, direction [deg]) pair.
+        self.waveReferenceCurrent = "surface"
+        #: BEM excitation coefficients evaluated at the absolute ('absolute', default) or the
+        #: intrinsic ('intrinsic') frequency when waveCurrentInteraction is on.
+        self.currentExcitation = "absolute"
+        self.intrinsicOmega = None
+        self.wavenumberNoCurrent = None
+        self.currentBlocked = None
         # ---- internal (private-set in MATLAB) ------------------------------------------
         self.amplitude = None
         self.deepWater = None
@@ -458,6 +473,56 @@ class waveClass:
         elif self.type == "elevationImport":
             data = importdata(self.elevationFile)
             self._waveElevUser(rampTime, maxIt, np.asarray(data, float), time)
+
+        if self.waveCurrentInteraction:
+            self._applyWaveCurrentInteraction(rampTime, time, g)
+
+    # ------------------------------------------------------------------ wave-current interaction
+    def _applyWaveCurrentInteraction(self, rampTime, time, g):
+        """Python-only: replace ``wavenumber`` by the Doppler-shifted wavenumber of each component
+        (absolute frequency ``omega`` kept), store ``intrinsicOmega`` (sigma) and zero the
+        amplitude of components blocked by an opposing current. ``power`` is left at the
+        no-current value."""
+        from wecsim import currents as _cur
+        if self.type not in ("regular", "regularCIC", "irregular", "spectrumImport"):
+            raise NotImplementedError("waveCurrentInteraction supports regular/irregular/spectrumImport waves "
+                                      f"(got {self.type!r})")
+        dirs = np.atleast_1d(np.asarray(self.direction, float))
+        if dirs.size != 1:
+            raise NotImplementedError("waveCurrentInteraction requires a single wave direction "
+                                      "(the Doppler wavenumber depends on the direction)")
+        if self.currentExcitation not in ("absolute", "intrinsic"):
+            raise ValueError("waves.currentExcitation must be 'absolute' or 'intrinsic'")
+        h = np.inf if self.deepWater == 1 else float(self.waterDepth)
+        prof = self.currentProfile
+        if prof is None:
+            prof = _cur.CurrentProfile.from_wecsim(self.current)
+        elif np.isfinite(h):
+            prof = prof.with_water_depth(h)
+        w = np.atleast_1d(np.asarray(self.omega, float)).ravel()
+        U = _cur.reference_current(prof, float(dirs[0]), h, omega=w, mode=self.waveReferenceCurrent, g=g)
+        k, sigma, blocked = _cur.doppler_wavenumber(w, U, h, g)
+        self.wavenumberNoCurrent = self.wavenumber
+        if blocked.any():
+            warnings.warn(f"waveCurrentInteraction: {int(blocked.sum())} of {blocked.size} wave component(s) "
+                          "are blocked by the opposing current (no propagating solution); their amplitude is set to 0")
+            k = np.where(blocked, np.asarray(self.wavenumberNoCurrent, float).ravel() * np.ones_like(w), k)
+            sigma = np.where(blocked, w, sigma)
+        self.currentBlocked = blocked
+        regular = self.type in ("regular", "regularCIC")
+        if regular:
+            self.wavenumber = float(k[0])
+            self.intrinsicOmega = float(sigma[0])
+            if blocked[0]:
+                self.amplitude = 0.0
+                self.height = 0.0
+            self._waveElevReg(rampTime, time)
+        else:
+            self.wavenumber = k
+            self.intrinsicOmega = sigma
+            if blocked.any():
+                self.amplitude = np.where(blocked, 0.0, np.asarray(self.amplitude, float).ravel())
+            self._waveElevIrreg(rampTime, time, self.dOmega)
 
     # ------------------------------------------------------------------ info / elevation
     def listInfo(self):

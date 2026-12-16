@@ -66,7 +66,7 @@ multiplies the excitation and the stored elevation `waves.waveAmpTime`.
 | `waterDepth` | from the `.h5` | m | Depth. Infinite BEM depth sets `deepWater = 1` and `waterDepth = 200` for visualisation. |
 | `spectrumFile` | `'NOT DEFINED'` | – | Imported spectrum: text/`.mat` with columns `[f (Hz), S(f) (m²/Hz)(, phase (rad))]`, or a `.mat` struct (`frequencies`, `directions`, `spectrum`, `spread`) for `spectrumImportFullDir`. |
 | `elevationFile` | `'NOT DEFINED'` | – | Imported elevation: columns `[t (s), η (m)]`. |
-| `current` | `{option: 3, depth: 0, direction: 0, speed: 0}` | –, m, deg, m/s | Current for Morison elements: option 0 depth-independent, 1 1/7-power law, 2 linear, 3 none. |
+| `current` | `{option: 3, depth: 0, direction: 0, speed: 0}` | –, m, deg, m/s | Current for Morison elements: option 0 depth-independent, 1 1/7-power law, 2 linear, 3 none. General profiles, MoorDyn currents and wave–current interaction: [Currents](currents.md). |
 | `marker` | `{location: None, size: 10, style: 1, graphicColor: [0.26, 0.96, 0.89]}` | m | Wave markers: `location` is an N×2 array of (x, y). Their elevations are stored in `waveAmpTimeViz`. |
 | `viz` | `{numPointsX: 50, numPointsY: 50}` | – | Free-surface grid resolution for visualisation. |
 | `rngMode` :material-language-python: | `'matlab-threefry'` | – | Random number generator for the phases: `'matlab-threefry'`, `'matlab-twister'`, `'numpy'`. |
