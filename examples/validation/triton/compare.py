@@ -40,6 +40,7 @@ VARIANTS = {
     "wp1_ring": dict(WP4, ring_drag="kc"),                                   # + KC ring drag only
     "wp1": dict(WP4, ring_drag="kc", float_drag="panel"),                    # + KC ring drag + float panel drag
     "wp13": dict(WP4, ring_drag="kc", float_drag="panel", nonlinear=2),      # all of the above
+    "wp3_m1": dict(WP4, nonlinear=1),                                        # nonlinear, mean free surface
     # sensitivity variants of the original study (relative to base, WT16)
     "wg1": {"src": 0},
     "cd_half": {"cd_ring": (1.5, 2.5), "cd_float": (0.5, 0.5, 0.5)},
