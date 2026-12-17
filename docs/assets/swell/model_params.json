@@ -1,0 +1,17 @@
+{
+ "apriori": {
+  "dK": 0.0,
+  "dI": 0.0,
+  "B_v": 0.0,
+  "source": "Table 1 + float geometry + Capytaine; no extra damping"
+ },
+ "identified": {
+  "dK": -8.16535719878316,
+  "dI": 0.12949726340175263,
+  "B_v": 0.2348891940700653,
+  "source": "least squares on Z = tau_exc/theta, D1 alone (L0), WNSS2 only, 4.0-8.5 rad/s"
+ },
+ "K_hinge": 98.86314829212137,
+ "I_A": 1.06,
+ "WECCCOMP_linear_damping_for_reference": 1.8
+}

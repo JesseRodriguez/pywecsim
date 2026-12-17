@@ -519,6 +519,10 @@ class ArrayBEM:
     ----------
     device : :class:`DeviceSpec`.
     positions : ``(N, 2)`` device (x, y) positions (m); the device-local frame is translated there.
+    orientations : optional ``(N,)`` device headings in **degrees**: the device-local frame (bodies
+        and their dofs) is rotated by this angle about the local vertical axis through the device
+        reference point before being translated (e.g. 180 for a device mounted "flipped").
+        The device dofs keep their local meaning, so device matrices apply unchanged.
     omega : wave angular frequencies (rad/s).
     wave_directions : wave headings in **degrees** (0 = towards +x), as :func:`wecsim.bem.run_bem`.
     water_depth : ``np.inf`` or depth (m).
@@ -527,13 +531,16 @@ class ArrayBEM:
 
     def __init__(self, device: DeviceSpec, positions, omega, wave_directions=(0.0,), *,
                  water_depth: float = np.inf, rho: float = 1000.0, g: float = 9.81, lid: bool = True,
-                 green_function: Any = "auto", method: str = "direct"):
+                 green_function: Any = "auto", method: str = "direct", orientations=None):
         if method not in ("direct", "indirect"):
             raise ValueError("method must be 'direct' or 'indirect'")
         self.method = method
         self.device = device
         self.green_function = green_function
         self.positions = np.atleast_2d(np.asarray(positions, float))[:, :2]
+        if orientations is None:
+            orientations = np.zeros(len(self.positions))
+        self.orientations = np.broadcast_to(np.asarray(orientations, float), (len(self.positions),)).copy()
         self.omega = np.sort(np.atleast_1d(np.asarray(omega, float)))
         self.wave_directions = np.radians(np.atleast_1d(np.asarray(wave_directions, float)))
         self.water_depth = float(water_depth)
@@ -574,9 +581,10 @@ class ArrayBEM:
         if self._body is None:
             cpt = _cpt()
             bodies = []
-            for i, (x, y) in enumerate(self.positions):
+            for i, ((x, y), yaw) in enumerate(zip(self.positions, self.orientations)):
                 for pb in self._prepare_templates():
-                    bodies.append(pb.body.translated((x, y, 0.0), name=f"d{i}_{pb.name}"))
+                    b = pb.body.rotated_z(np.radians(yaw)) if yaw % 360.0 else pb.body
+                    bodies.append(b.translated((x, y, 0.0), name=f"d{i}_{pb.name}"))
             self._body = cpt.Multibody(bodies)  # also for one body: dof names "<body>__<dof>"
         return self._body
 
@@ -615,13 +623,20 @@ class ArrayBEM:
                "bodies": [[pb.name, int(pb.body.mesh.nb_faces), list(pb.body.dofs),
                            np.round(np.asarray(_mesh.merged(pb.body.mesh).faces_centers).sum(0), 6).tolist()]
                           for pb in tps]}
+        if np.any(self.orientations % 360.0):
+            cfg["orientations"] = np.round(self.orientations, 6).tolist()
         return hashlib.sha1(json.dumps(cfg, sort_keys=True).encode()).hexdigest()[:16]
 
-    def isolated(self) -> "ArrayBEM":
-        """The same device alone at the origin (same frequencies, directions, depth)."""
+    def isolated(self, device_index: int | None = None) -> "ArrayBEM":
+        """The same device alone at the origin (same frequencies, directions, depth); with
+        ``device_index``, oriented as that device of the array (default: heading 0)."""
+        if device_index is None and np.any(self.orientations % 360.0):
+            raise ValueError("the array has rotated devices: pass device_index to isolated() so the isolated "
+                             "device has the same heading (a q-factor against a heading-0 device is wrong)")
+        yaw = 0.0 if device_index is None else float(self.orientations[device_index])
         a = ArrayBEM(self.device, [[0.0, 0.0]], self.omega, np.degrees(self.wave_directions),
                      water_depth=self.water_depth, rho=self.rho, g=self.g, lid=self.lid,
-                     green_function=self.green_function, method=self.method)
+                     green_function=self.green_function, method=self.method, orientations=[yaw])
         a._templates = self._templates
         return a
 
@@ -722,6 +737,7 @@ class ArrayBEM:
         out["face_center"] = (("face", "xyz"), np.asarray(mesh.faces_centers))
         out["face_area"] = ("face", np.asarray(mesh.faces_areas))
         out["positions"] = (("device", "xy"), self.positions)
+        out["orientations"] = ("device", self.orientations)
         M, K = self.local_mass_stiffness()
         out["local_inertia"] = (("local_dof", "local_dof_2"), M)
         out["local_hydrostatic_stiffness"] = (("local_dof", "local_dof_2"), K)
@@ -847,7 +863,8 @@ class ArrayBEM:
                     xy = self.positions[d]
                     phi[:, mp] += _multipole_potential(pts[mp] - xy, rel, areas[fidx], normals[fidx], single, double,
                                                        k, k0, h, rho_max, cache=mp_cache,
-                                                       geom_key="device")  # identical copies
+                                                       geom_key=("device", float(self.orientations[d] % 360.0)))
+                    # identical copies with the same heading share their panel functions
                 if pan.any():
                     idx = np.nonzero(pan)[0]
                     idx = idx[np.argsort(rmin[idx])]
