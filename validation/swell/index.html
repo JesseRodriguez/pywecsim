@@ -1,0 +1,6683 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Python, platform-agnostic re-implementation of WEC-Sim (wave energy converter simulator) with an open-source BEM (Capytaine) replacement for the WAMIT step.">
+      
+      
+      
+        <link rel="canonical" href="https://jesserodriguez.github.io/pywecsim/validation/swell/">
+      
+      
+        <link rel="prev" href="../triton_wep/">
+      
+      
+        <link rel="next" href="../../theory/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>SWELL array tests (Aalborg, 1:20 Wavestar) - pywecsim</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#swell-wave-basin-array-tests-aalborg-120-wavestar" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="pywecsim" class="md-header__button md-logo" aria-label="pywecsim" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33m0-6h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2V6h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0C17.22 5.53 18.61 6 20 6m0 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            pywecsim
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              SWELL array tests (Aalborg, 1:20 Wavestar)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/JesseRodriguez/pywecsim" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JesseRodriguez/pywecsim
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bem/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  BEM
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../migrating/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Migrating
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../applications/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Applications
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Validation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../theory/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Theory
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../faq/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="pywecsim" class="md-nav__button md-logo" aria-label="pywecsim" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33m0-6h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2V6h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0C17.22 5.53 18.61 6 20 6m0 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33"/></svg>
+
+    </a>
+    pywecsim
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/JesseRodriguez/pywecsim" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JesseRodriguez/pywecsim
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-minute quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command-line interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/01_quickstart_rm3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01 · Quick start: the RM3 two-body point absorber
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/02_run_existing_wecsim_cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02 · Run existing WEC-Sim cases — unchanged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/03_bem_without_wamit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03 · Hydrodynamic coefficients without WAMIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/04_power_matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04 · Power matrix, capture width and annual energy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/05_control_strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05 · Control strategies: passive, reactive, latching, declutching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/06_moorings_and_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06 · Moorings and visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/07_extending_pywecsim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07 · Extending pywecsim: custom forces, controllers and states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../user-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Currents & wave–current interaction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/bodies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/constraints-ptos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Constraints & PTOs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/moorings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moorings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/ptosim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST floating wind
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/outputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outputs & visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/mcr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCR & parallel runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/arrays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WEC arrays & SWAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins & extending
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../bem/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEM
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BEM
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/meshing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meshing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/bemio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEMIO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/accuracy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accuracy & limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../migrating/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Migrating
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating/running-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running unmodified cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating/coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage & reproduced quirks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Applications
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Applications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/body-to-body-interactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Body-to-Body Interactions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Controls
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/declutching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Declutching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/latching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/mpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/passive-p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive (P)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/reactive-pi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reactive (PI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/reactivewithpto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ReactiveWithPTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/desalination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desalination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/end-stops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End Stops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/free-decay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Free Decay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/full-directional-waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Full Directional Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/generalized-body-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generalized Body Modes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_9" id="__nav_7_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load Mitigating Controls
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Load Mitigating Controls
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/load-mitigating-controls/calcimpedance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CalcImpedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/load-mitigating-controls/controltests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ControlTests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mean-drift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mean Drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_11" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/mooring/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mooring
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_11" id="__nav_7_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Mooring
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mooring/moordyn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MoorDyn
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mooring/mooringmatrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MooringMatrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/morison-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Morison Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_14" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/multiple-condition-runs/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Condition Runs
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_14" id="__nav_7_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Multiple Condition Runs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt3-seastate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT3 SeaState
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-wave-spectra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Wave Spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/nonhydro-body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonhydro Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/nonlinear-hydro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonlinear Hydro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_18" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_18" id="__nav_7_18_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWC
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_18">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OWC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/owc/floatingowc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FloatingOWC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/owc/orificemodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OrificeModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_19" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/paraview-visualization/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paraview Visualization
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_19" id="__nav_7_19_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Paraview Visualization
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/paraview-visualization/oswec-nonlinear-viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC NonLinear Viz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/paraview-visualization/rm3-moordyn-viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MoorDyn Viz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/passive-yaw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive Yaw
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21" id="__nav_7_21_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_21_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PTO-Sim
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21_1" id="__nav_7_21_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_21_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OSWEC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/oswec/oswec-hydraulic-crank-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC Hydraulic Crank PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/oswec/oswec-hydraulic-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC Hydraulic PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21_2" id="__nav_7_21_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_21_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    RM3
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/rm3/rm3-chydraulic-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 cHydraulic PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/rm3/rm3-dd-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 DD PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/radiation-force-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation Force Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/rm3-pto-extension/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 PTO Extension
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_24" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_24" id="__nav_7_24_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variable Hydro
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variable Hydro
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/variable-hydro/passive-yaw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive Yaw
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/variable-hydro/variable-mass/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variable Mass
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wave-markers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wave Markers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_26" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_26" id="__nav_7_26_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_26_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_26">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WECCCOMP
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp-fault-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP Fault Implementation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp-nonlinear-model-predictive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP Nonlinear Model Predictive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../parity/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../triton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:30 tank tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../triton_wep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:20 / 1:50 Wave Energy Prize tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWELL array tests (Aalborg, 1:20 Wavestar)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWELL array tests (Aalborg, 1:20 Wavestar)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-dataset-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Dataset inventory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Dataset inventory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#basin-wavemaker-absorbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Basin, wavemaker, absorbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PTO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#probes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#layouts-and-sea-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layouts and sea states
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests-and-which-of-them-separate-the-wave-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests, and which of them separate the wave fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-single-device-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (a) Single-device hydrodynamics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-diffracted-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (b) Diffracted field
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#radiated-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &copy; Radiated field
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diffracted-vs-radiated-error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diffracted vs radiated error
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-array-interaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (d) Array interaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#e-controlled-pto-time-series-in-irregular-seas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (e) Controlled-PTO time series in irregular seas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-basin-walls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Basin walls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-follow-up-datasets-wecfarm-ghent-university" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Follow-up datasets: WECfarm (Ghent University)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theory
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Theory
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/simulink-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulink library mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Top-level & objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solver core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bemio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEMIO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I/O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mooring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moorings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/ptosim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls & PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/array/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays & SWAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/utilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Help
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ & limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-dataset-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Dataset inventory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. Dataset inventory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#basin-wavemaker-absorbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Basin, wavemaker, absorbers
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#devices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Devices
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pto" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PTO
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#probes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#layouts-and-sea-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Layouts and sea states
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tests-and-which-of-them-separate-the-wave-fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests, and which of them separate the wave fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#a-single-device-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (a) Single-device hydrodynamics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#b-diffracted-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (b) Diffracted field
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#radiated-field" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        &copy; Radiated field
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diffracted-vs-radiated-error" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diffracted vs radiated error
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#d-array-interaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (d) Array interaction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#e-controlled-pto-time-series-in-irregular-seas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        (e) Controlled-PTO time series in irregular seas
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-basin-walls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Basin walls
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-limitations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Limitations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-follow-up-datasets-wecfarm-ghent-university" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Follow-up datasets: WECfarm (Ghent University)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/JesseRodriguez/pywecsim/edit/main/docs/validation/swell.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="swell-wave-basin-array-tests-aalborg-120-wavestar">SWELL wave-basin array tests (Aalborg, 1:20 Wavestar)<a class="headerlink" href="#swell-wave-basin-array-tests-aalborg-120-wavestar" title="Permanent link">&para;</a></h1>
+<p>This page validates pywecsim against <strong>SWELL</strong> (Standardised Wave Energy converter array Learning
+Library; Faedo, Peña-Sanchez, Pasta, Papini, Mosquera &amp; Ferri 2023, <em>Renewable Energy</em> 212:699–716,
+doi:10.1016/j.renene.2023.05.069). SWELL is an open wave-basin dataset of up to five 1:20
+Wavestar-type floats in nine layouts, with an electric PTO under force control. It is
+the only open array dataset found that has a locked-body test <em>and</em> a free-body test for every
+layout and sea state, with the same probes in both. Together with an empty-basin run, that lets
+the <strong>diffracted</strong> and <strong>radiated</strong> wave fields be measured separately.</p>
+<ul>
+<li>Data: Mendeley Data doi:10.17632/n34wcksmts.2, version 2 (24 May 2023), <strong>CC BY 4.0</strong>. That is
+  181 MATLAB files, 3.8 GB; <code>checks.py</code> verifies every file against the SHA-256 in the
+  Mendeley metadata. The data stay outside the repository; the scripts read them from
+  <code>$SWELL_DATA</code> (or <code>run_all.py --data</code>).</li>
+<li>Description: the submitted preprint of the paper, POLITO IRIS handle 11583/2979836, and the
+  EWTEC 2023 overview (paper 379, doi:10.36688/ewtec-2023-379).</li>
+<li>Scripts: <code>examples/validation/swell/</code> (<code>run_all.py</code> runs the whole chain). Figures and JSON are
+  in <code>docs/assets/swell/</code>.</li>
+</ul>
+<div class="admonition summary">
+<p class="admonition-title">Results in brief</p>
+<p>All numbers below are computed from the layer JSON files by <code>summary.py</code>
+(<code>docs/assets/swell/summary.json</code>). NRMSE is over probes WP1–13; WP14 is the timing reference
+and is excluded.</p>
+<ul>
+<li><strong>Excitation.</strong> BEM / measured excitation moment of a single float is 0.92–1.11 (D1) and
+  1.05–1.29 (D5); repeatability 0.5–3 %. The array/isolated excitation ratio q_F (magnitude
+  only) is reproduced to 0.6–4 % median per device, which is 0.2–4.3× the repeatability (above
+  it in 14 of 21 device cases). The measured interaction effect is 0.67–1.48.</li>
+<li><strong>Diffracted field</strong> (Test 2 − Test 1). Multi-float layouts at T = 1.0–1.2 s: NRMSE
+  <strong>0.19–0.67</strong> (0.20–0.54 without D5 in the layout); at all periods 0.19–1.30. Repeatability
+  0.06–0.16 (RSS4) and 0.15–0.44 (RSS2). Single floats: 0.38–1.08, i.e. an absolute error of
+  2.5–17 % of the incident amplitude against a measured field of 4–23 % and a repeatability of
+  1.5–7 %. Probe timing (alignment to WP14) is an uncertainty of up to ±0.30 on these NRMSEs.</li>
+<li><strong>Radiated field</strong> (Test 3 − Test 2, linear superposition assumed). With the <em>measured</em>
+  motions, multi-float layouts at T = 1.0–1.2 s: NRMSE <strong>0.12–0.41</strong>; at all periods
+  0.12–0.92; single floats 0.28–0.89. Repeatability 0.04–0.16. Using the <em>predicted</em> motions
+  changes the NRMSE by −0.10…+0.48. Alignment uncertainty up to ±0.33.</li>
+<li><strong>Motion.</strong> Three effective corrections are identified from one record (D1 alone, WNSS2):
+  stiffness −8 Nm/rad, inertia +0.13 kg m², damping +0.23 Nms/rad. Out of sample, D1's RAO in
+  regular waves is 0.86–1.18 of measured. The only real out-of-sample white-noise check is
+  WNSS3: impedance amplitude error 4.7 %, RAO 4.5 % (in-sample WNSS2: 2.5 %; WNSS1 rests on 2–5
+  coherent bins). The measured RAO itself varies by 25 % (median CV) between the white-noise
+  levels. D5, not used in the identification, is over-predicted by up to 61 % near resonance.
+  The motion interaction ratio q_θ is reproduced to 1.7–15 % median, 1.2–8× repeatability.</li>
+<li><strong>pywecsim time domain</strong> (54 multi-body runs, L0–L5 × ISS1-&frac12;-&#8531;-1 × uncontrolled /
+  passive / reactive control, driven by the measured wave). Passive control: angle std ratio
+  1.00–1.15, correlation 0.90–0.99, "measured-power" ratio 1.07 / 1.20 / 1.22 (median ISS1 /
+  ISS2 / ISS3; 1.16 overall, range 1.01–1.39). Reactive control: std ratio 1.01–1.39, power
+  ratio 1.31 median (1.03–1.95). Measured power here is −(torque reference) × (Kalman-filtered
+  velocity), not delivered power; the motor tracks its force reference with 34–54 % RMS error.
+  Array power ratio P_j / P_iso: model error 0.064 median, 0.16 at the 90<sup>th</sup> percentile, against
+  a median measured |q_P − 1| of 0.09 (measured range 0.40–1.29).</li>
+<li><strong>Walls.</strong> With rigid side walls (method of images) the diffracted-field error is larger in
+  66 of 81 regular-wave cases, and the early/late-window test shows no side-wall return; the
+  absorbing (open-water) model is used. Both tests are weak (see section 4). The wall choice
+  changes excitation by 2–4 % and motion by 2–6 % (median of the 1–3-reflection BEM runs).</li>
+<li><strong>Dataset problems found:</strong> the empty-basin record of every <code>*_ISS2_1.mat</code> is the ISS2-2 wave;
+  the Test 2–4 probe records are offset from Test 1 by −93…+91 ms; the D2–D5 friction-test load
+  cells are dead.</li>
+</ul>
+</div>
+<h2 id="1-dataset-inventory">1. Dataset inventory<a class="headerlink" href="#1-dataset-inventory" title="Permanent link">&para;</a></h2>
+<h3 id="basin-wavemaker-absorbers">Basin, wavemaker, absorbers<a class="headerlink" href="#basin-wavemaker-absorbers" title="Permanent link">&para;</a></h3>
+<p>The tests ran in the deep-water basin of the Ocean and Coastal Engineering Laboratory, Aalborg
+University. The basin is 19.3 × 14.6 × 1.5 m, with an active test area of 13 m (along the
+wavemaker) × 8 m (wave direction). The water depth was <strong>0.9 m</strong>. The wavemaker is a VTI
+long-stroke segmented wavemaker with 30 individually controlled paddles and active absorption,
+driven by AwaSys 7. It generated long-crested waves at 0°. The basin also has passive absorbers
+made of stainless-steel and galvanised stretch-metal sheets. The paper does not state the
+reflection coefficients, the side-wall construction or the absorber positions.</p>
+<p>Dimensions from the schematic (paper Fig. 2), in the model frame (X down-wave, Y along the
+wavemaker, origin at the D1 centre):</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Position</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wavemaker face</td>
+<td>X = −4.20 m (4.20 m from the device row)</td>
+</tr>
+<tr>
+<td>Passive absorber (down-wave end)</td>
+<td>X = +3.80 m (2.93 m behind D5)</td>
+</tr>
+<tr>
+<td>Side wall, D1 side</td>
+<td>Y = +6.21 m</td>
+</tr>
+<tr>
+<td>Side wall, D4 side</td>
+<td>Y = −6.79 m (5.62 m from D4); 13.0 m between the walls</td>
+</tr>
+</tbody>
+</table>
+<h3 id="devices">Devices<a class="headerlink" href="#devices" title="Permanent link">&para;</a></h3>
+<p>The device is a 1:20 Wavestar float on an arm hinged at an out-of-water point A, with the arm
+at ≈30° at equilibrium. It has a single degree of freedom, rotation about A. Table 1 of the paper:</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Floater mass; moment of inertia about A</td>
+<td>4 kg; 1 kg m²</td>
+</tr>
+<tr>
+<td>Arm mass; moment of inertia about A</td>
+<td>1.157 kg; 0.060 kg m²</td>
+</tr>
+<tr>
+<td>Draft; diameter at the still-water level</td>
+<td>0.110 m; 0.256 m</td>
+</tr>
+<tr>
+<td>CoG relative to A (horizontal, vertical)</td>
+<td>0.415 m, −0.206 m</td>
+</tr>
+<tr>
+<td>CoB relative to A</td>
+<td>0.437 m, −0.321 m</td>
+</tr>
+<tr>
+<td>Linkage L_AC, L_CB (eq.), L_AB, L_AE</td>
+<td>0.412, 0.381, 0.200, 0.484 m</td>
+</tr>
+</tbody>
+</table>
+<p>The float profile r(z) is taken from the WECCCOMP model of the same AAU prototype
+(<code>WEC-Sim_Applications/WECCCOMP/geometry/Float.STL</code>). With the SWELL draft of 0.110 m, its
+waterline diameter is 0.257 m (Table 1: 0.256 m). Its displaced volume is 3.46 L (the WECCCOMP
+WAMIT run gives 3.446 L), and its CoB lies 0.319 m below A (Table 1: 0.321 m). So the profile
+and the Table 1 geometry agree. A sits 0.28 m above the still-water level and 0.437 m from the
+float axis.</p>
+<p><strong>Device orientation.</strong> The paper does not say on which side of the float the hinge is. In the
+photographs and Fig. 2, D1–D4 share the front of the gantry and D5 is mounted "flipped" on its
+rear. The hinge side matters because the float moves along an arc that is tilted 30° from the
+vertical. The measured excitation settles it. At T = 0.8–1.0 s, D1 alone feels 1.3–2.2× the
+moment D5 alone feels (140 vs 63 Nm/m at RSS1, ratio 2.2). The BEM gives D1 &gt; D5 (130 vs 81,
+ratio 1.6) only with <strong>the D1–D4 hinges on the up-wave side and the D5 hinge on the down-wave
+side</strong>. The other assignment inverts the ratio (81 vs 130). This also matches the WECCCOMP model, in which the
+hinge is up-wave. This is a discrete geometric choice, not a fitted parameter.</p>
+<p><strong>Sign convention of the data.</strong> Positive <code>angularPos</code> means the float goes <em>down</em>: at RSS5
+(T = 1.5 s), θ is −(η/0.437) within 25 %. Torques follow the same sign. The scripts multiply
+both by −1, so a positive model dof lifts the float.</p>
+<p><strong>Static balance.</strong> Table 1 is not internally consistent. At a 0.110 m draft, buoyancy gives a
+moment of 14.8 Nm about A. The weight of float + arm (5.157 kg at 0.415 m) gives 21.0 Nm, and the
+float alone (4 kg) gives 16.3 Nm. Either a mass, the CoG or the draft is off, or the linkage
+carries a static load. Only the gravity term of the hinge stiffness depends on this, about
+10 % of it (see the model section).</p>
+<h3 id="pto">PTO<a class="headerlink" href="#pto" title="Permanent link">&para;</a></h3>
+<p>The PTO is a LinMot P01-37×240F linear motor on the upper link (B–C) with a LinMot E1200 drive
+(±200 N). It runs in force control: a PID loop in the drive tracks a reference force against a
+Futek LSB302 load cell. The other instruments are a laser position sensor (MicroEpsilon
+ILD-1402-600), a dual-axis accelerometer on the float (ADXL203) and a Speedgoat real-time target.
+All channels are sampled at 200 Hz and zero-phase Chebyshev-filtered at 50 rad/s. The angle and
+angular acceleration are reconstructed from the motor position and the accelerometer (paper
+Eq. 1). The angular velocity comes from a Kalman filter.</p>
+<p>Control laws (Test 4, paper Table 5) are tuned by impedance matching for D1 alone and applied
+unchanged to every device:</p>
+<table>
+<thead>
+<tr>
+<th>Sea</th>
+<th>Passive φ_P (Nms/rad)</th>
+<th>Reactive φ_PI (Nms/rad)</th>
+<th>ψ_PI (Nm/rad)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ISS1</td>
+<td>9.57</td>
+<td>2.74</td>
+<td>−32.31</td>
+</tr>
+<tr>
+<td>ISS2</td>
+<td>16.74</td>
+<td>4.14</td>
+<td>−24.73</td>
+</tr>
+<tr>
+<td>ISS3</td>
+<td>2.81</td>
+<td>2.79</td>
+<td>−2.59</td>
+</tr>
+</tbody>
+</table>
+<p><code>pto.py</code> regresses the recorded torque reference on the recorded angle and angular velocity
+(R² ≥ 0.996). This recovers the table and fixes the sign: the torque on the float is
+<strong>τ = −(φ θ̇ + ψ θ)</strong>. The negative ψ_PI of Table 5 therefore <em>softens</em> the hinge.</p>
+<p>Motor characterisation files (<code>Linear motors/D1…D5</code>):</p>
+<ul>
+<li><code>IO_tests.mat</code>: 15 N and 17.5 N chirps, 0.1–15 rad/s, reference force against load-cell force.
+  The load cell tracks the reference with gain ≈1.0 and a lag of 15–18° at 3–10 rad/s. A
+  first-order lag of 0.09–0.11 s with gain 1.2 and a 26–45 ms lead fits this. The RMS tracking
+  error is 34–54 % of the RMS reference: the stick-slip peaks that the paper attributes to
+  friction.</li>
+<li><code>Friction_tests.mat</code>: the float is moved by hand, slowly and then fast. <strong>Only D1's load-cell
+  channel is live.</strong> D2–D5 read a constant ≈ −5850 N with quantised steps, a 4–6 N band compared
+  with 22 N for D1. For D1, <code>F = m a + c v + F_c sign(v)</code> fits with R² = 0.78: moving mass
+  4.3 kg (≈0.17 kg m² at the hinge), viscous term 22 N s/m (≈0.9 Nms/rad at the hinge) and a
+  Coulomb term of 0.14 N. These numbers are not used in the model. They are a consistency check
+  on the identified corrections below.</li>
+</ul>
+<h3 id="probes">Probes<a class="headerlink" href="#probes" title="Permanent link">&para;</a></h3>
+<p>There are 19 resistive probes (VTI WG-8CH). WP15–19 sit at the device centres and are present
+only in the empty-basin test. WP14 is a "control" probe, 3.55 m to the side of D1.</p>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>X (m)</th>
+<th>Y (m)</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WP1, WP2, WP3</td>
+<td>−1.355, −1.105, −0.905</td>
+<td>0</td>
+<td>up-wave of D1</td>
+</tr>
+<tr>
+<td>WP4 … WP8</td>
+<td>0</td>
+<td>+0.195, −0.195, −0.585, −0.975, −1.365</td>
+<td>between / beside D1–D4</td>
+</tr>
+<tr>
+<td>WP9 … WP12</td>
+<td>+0.408</td>
+<td>0, −0.39, −0.78, −1.17</td>
+<td>behind D1–D4</td>
+</tr>
+<tr>
+<td>WP13</td>
+<td>+1.67</td>
+<td>−0.39</td>
+<td>behind D5</td>
+</tr>
+<tr>
+<td>WP14</td>
+<td>0</td>
+<td>+3.545</td>
+<td>control probe</td>
+</tr>
+<tr>
+<td>WP15 … WP18</td>
+<td>0</td>
+<td>0, −0.39, −0.78, −1.17</td>
+<td>D1–D4 centres (Test 1 only)</td>
+</tr>
+<tr>
+<td>WP19</td>
+<td>+0.87</td>
+<td>−0.39</td>
+<td>D5 centre (Test 1 only)</td>
+</tr>
+</tbody>
+</table>
+<p>The devices sit at D1 (0, 0), D2 (0, −0.39), D3 (0, −0.78), D4 (0, −1.17) and D5 (0.87, −0.39).
+Centre-to-centre spacing is 0.39 m = 1.5 float diameters.</p>
+<h3 id="layouts-and-sea-states">Layouts and sea states<a class="headerlink" href="#layouts-and-sea-states" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>L0</th>
+<th>L1</th>
+<th>L2</th>
+<th>L3</th>
+<th>L4</th>
+<th>L5</th>
+<th>L6</th>
+<th>L7</th>
+<th>L8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Devices</td>
+<td>D1</td>
+<td>D1 D2</td>
+<td>D1 D3</td>
+<td>D1 D4</td>
+<td>D1–D3</td>
+<td>D1 D3 D5</td>
+<td>D1–D4</td>
+<td>D1–D5</td>
+<td>D5</td>
+</tr>
+</tbody>
+</table>
+<p>There are 19 records per layout. The regular waves are RSS1–5 (T = 0.8, 0.9, 1.0, 1.2, 1.5 s,
+H = 0.05 m, 60 s), with three realisations each of RSS2 and RSS4. There is one bimodal sea. The
+irregular seas are JONSWAP ISS1 (Hs 0.063 m, Tp 1.412 s), ISS2 (0.104 m, 1.836 s) and ISS3
+(0.021 m, 0.988 s, γ = 1), with two phase realisations each and 300 s per record. The white-noise
+seas WNSS1–3 have Hs 0.01, 0.03 and 0.05 m, 0.5–10 rad/s and 300 s per record. Measured Hm0 in
+the empty basin matches the targets within 0–10 %. Across the probes, regular-wave amplitudes
+spread by 5–11 %. That is the basin's own non-uniformity.</p>
+<h3 id="tests-and-which-of-them-separate-the-wave-fields">Tests, and which of them separate the wave fields<a class="headerlink" href="#tests-and-which-of-them-separate-the-wave-fields" title="Permanent link">&para;</a></h3>
+<p>Every record of every layout holds the following runs, synchronised to the wavemaker trigger:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Devices</th>
+<th>Variables</th>
+<th>What it isolates</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Test 1</strong>, empty basin</td>
+<td>none</td>
+<td>η at WP1–19</td>
+<td><strong>incident</strong> wave, including at the device centres</td>
+</tr>
+<tr>
+<td><strong>Test 2</strong>, excitation</td>
+<td><strong>locked</strong> (motor shaft locked)</td>
+<td>torque about A per device, η at WP1–14</td>
+<td><strong>excitation</strong> moment, and the <strong>diffracted field = Test 2 − Test 1</strong></td>
+</tr>
+<tr>
+<td><strong>Test 3</strong>, uncontrolled</td>
+<td>free, PTO force reference 0</td>
+<td>angle, angular velocity, acceleration, motor position, η at WP1–14</td>
+<td>motion; <strong>radiated field ≈ Test 3 − Test 2</strong> (linear superposition)</td>
+</tr>
+<tr>
+<td><strong>Test 4</strong>, controlled (L0–L5, ISS*-1 only)</td>
+<td>P and PI control</td>
+<td>as Test 3 + torque/force reference</td>
+<td>controlled motion, absorbed power</td>
+</tr>
+<tr>
+<td>Motor I/O, friction</td>
+<td>single motor</td>
+<td>chirp reference/response; force, position, velocity</td>
+<td>PTO tracking, friction</td>
+</tr>
+</tbody>
+</table>
+<p><strong>There are no free-decay tests, no forced-oscillation tests and no still-water radiation
+tests.</strong> The radiated field can therefore only be estimated as Test 3 − Test 2, as Stratigaki et
+al. (2014) do. That estimate holds only under linear superposition: it also contains whatever is
+nonlinear in the moving-body problem.</p>
+<p><strong>Timing.</strong> The tests are separate runs. The device channels of Tests 2–4 are consistent with the
+Test-1 probes: the phase of torque / Test-1 elevation agrees within 1–6° across WNSS1–3
+(<code>checks.py</code>). The <strong>probe records of the Test 2–4 runs, however, are offset from the Test-1
+record by −93…+91 ms</strong> at the control probe WP14 (<code>inventory.json</code>), and the offset grows with
+wave amplitude (median −16, −25 and −63 ms in WNSS1, 2 and 3). At T = 1 s, 90 ms is 30° of phase,
+which would swamp the diffracted and radiated differences. The scripts therefore shift the
+Test 2–4 probe records onto the Test-1 time base using the WP14 lag (<code>swell_common.load_aligned</code>)
+and leave the device channels as published; shifting the device channels too makes them <em>less</em>
+repeatable (excitation-phase spread across WNSS1–3 of 2–10° instead of 1–6°).</p>
+<p>WP14 is not wave-free: the BEM puts a diffracted field of 3–10 % and a radiated field of up to
+~20 % of the incident amplitude there, so aligning on it absorbs up to ~6° (Test 2) and ~11°
+(Test 3) of real phase. Layers (b) and &copy; therefore (i) exclude WP14 from their error metrics and
+(ii) repeat every comparison with the lag estimated after removing the <em>modelled</em> phase at WP14
+(diffraction for Test 2; diffraction + radiation with the measured motions for Test 3). The
+difference between the two alignments is reported as an uncertainty on the field errors.</p>
+<p><strong>A mislabelled record.</strong> <code>inventory.py</code> correlates WP14 between the Test-1 run and every other
+run of every file. In all other 162 test files the peak correlation is 0.92–1.00 at lags under
+0.07 s (lowest for the small-amplitude ISS3)
+<strong>except <code>*_ISS2_1.mat</code> in all nine layouts</strong>. There the peak is 0.19 at a 7.5 s lag. The Test-1
+record stored with ISS2-1 is the ISS2-2 wave: it correlates 0.994 at zero lag with the ISS2-2
+Test-3 run (<code>checks.py</code>). ISS2-1 therefore has no empty-basin record. Layer (e) drives ISS2-1
+with the same run's WP14 record instead (WP14 is on the device row, 3.5 m to the side), with no
+timing correction and with whatever scattered wave WP14 carries.</p>
+<h2 id="2-model">2. Model<a class="headerlink" href="#2-model" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>BEM.</strong> Capytaine through <code>wecsim.array.linear.ArrayBEM</code>, water depth 0.9 m, no mesh symmetry
+  (in our runs Capytaine failed every finite-depth problem with symmetric meshes). Each float is an
+  axisymmetric quad mesh of the wetted profile (32 × 10 panels, no lid; the first irregular
+  frequency is ≈14 rad/s, above the 2–12 rad/s range). Each device has <strong>one dof: rotation
+  about the horizontal hinge axis through A</strong>, Capytaine's <code>Pitch</code> with <code>rotation_center</code> = A.
+  The arm stays out of the water. A heave-equivalent body would lose the 30° tilt of the float
+  path, and with it the D1/D5 difference that the data clearly show.</li>
+<li><strong>Flipped device.</strong> <code>ArrayBEM</code> gained an <code>orientations</code> argument for this validation: per-device
+  headings, with the bodies <em>and their dofs</em> rotated before translation. D1–D4 use heading 180°
+  and D5 heading 0°. Unit tests check that a flipped hinged float in head seas equals the
+  unflipped float in following seas, and that a finite-depth two-device layout of a non-axisymmetric
+  off-centre body at headings 0/180 is its own mirror image (forces and both free-surface field
+  methods). <code>isolated()</code> now refuses to build a heading-0 reference for a rotated array unless a
+  device index is given.</li>
+<li><strong>Hinge statics.</strong> K = ρg(I_wp,A + V z_B,A) − m g z_G,A = 99.3 − 10.8 + 10.4 = <strong>98.9 Nm/rad</strong>,
+  with m = 5.157 kg (float + arm) and z_G,A = −0.206 m. The inertia about A is I = 1.0 + 0.06 =
+  <strong>1.06 kg m²</strong> (Table 1).</li>
+<li><strong>Free surface.</strong> <code>ArrayBEM.free_surface_transfer</code> gives η_D and η_R,j at the probes. It uses
+  John's eigenfunction expansion of the finite-depth Green function, exact at any distance.</li>
+<li><strong>Identified corrections, from one test only.</strong> The intrinsic impedance Z = τ_exc/θ comes from
+  the Test-2 torque and Test-3 angle of <strong>D1 alone (L0) in WNSS2</strong>. On it, a least-squares fit
+  <code>Z_meas − Z_BEM = ΔK − ω² ΔI − iω B_v</code> over 4–8.5 rad/s gives <strong>ΔK = −8.2 Nm/rad, ΔI =
+  +0.13 kg m², B_v = +0.23 Nms/rad</strong>. The ΔI is consistent with the motor's moving mass seen in
+  the D1 friction test (≈0.17 kg m²). These three numbers are used everywhere else, in every
+  other sea state, D5, every array and every controlled test. The "a priori" model (Table 1 +
+  BEM, no corrections) is reported alongside. The WECCCOMP model of the same prototype uses
+  1.8 Nms/rad of linear damping; that would damp the resonance far more than the SWELL data
+  allow.</li>
+<li><strong>Walls.</strong> See <a href="#4-basin-walls">section 4</a>. Absorbing walls (open water) are the default.</li>
+</ul>
+<h2 id="3-results">3. Results<a class="headerlink" href="#3-results" title="Permanent link">&para;</a></h2>
+<h3 id="a-single-device-hydrodynamics">(a) Single-device hydrodynamics<a class="headerlink" href="#a-single-device-hydrodynamics" title="Permanent link">&para;</a></h3>
+<p><img alt="single device" src="../../assets/swell/layer_a_single_device.png" /></p>
+<p>Excitation moment per unit incident amplitude at the device centre, regular waves (BEM /
+measured; phase error in brackets). D1 is in L0 and D5 in L8:</p>
+<table>
+<thead>
+<tr>
+<th>Sea</th>
+<th>T (s)</th>
+<th>D1</th>
+<th>D5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RSS1</td>
+<td>0.8</td>
+<td>0.92 (+8°)</td>
+<td>1.29 (+9°)</td>
+</tr>
+<tr>
+<td>RSS2 ×3</td>
+<td>0.9</td>
+<td>1.01–1.05 (−14…−19°)</td>
+<td>1.11–1.19 (+1…+5°)</td>
+</tr>
+<tr>
+<td>RSS3</td>
+<td>1.0</td>
+<td>0.94 (−8°)</td>
+<td>1.08 (+10°)</td>
+</tr>
+<tr>
+<td>RSS4 ×3</td>
+<td>1.2</td>
+<td>1.08–1.11 (−5…−9°)</td>
+<td>1.05–1.06 (+5…+10°)</td>
+</tr>
+<tr>
+<td>RSS5</td>
+<td>1.5</td>
+<td>1.08 (−2°)</td>
+<td>1.07 (+7°)</td>
+</tr>
+</tbody>
+</table>
+<p>Repeatability of the measured excitation (coefficient of variation across the realisations) is
+2.1 / 1.3 % (D1, RSS2/RSS4) and 3.0 / 0.5 % (D5). In white noise (4–10 rad/s, coherent bins) the
+median amplitude error is 2–5 % (D1) and 7–9 % (D5). The spread between WNSS1–3 is 2–3 %.</p>
+<p>Response amplitude operator θ/η (model / measured), regular waves:</p>
+<table>
+<thead>
+<tr>
+<th>Sea</th>
+<th>D1 a priori</th>
+<th>D1 identified</th>
+<th>D5 a priori</th>
+<th>D5 identified</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RSS1</td>
+<td>1.17</td>
+<td>0.86</td>
+<td>1.77</td>
+<td>1.29</td>
+</tr>
+<tr>
+<td>RSS2</td>
+<td>0.80–0.84</td>
+<td>1.03–1.09</td>
+<td>1.17–1.24</td>
+<td>1.52–1.61</td>
+</tr>
+<tr>
+<td>RSS3</td>
+<td>0.70</td>
+<td>1.03</td>
+<td>0.96</td>
+<td>1.41</td>
+</tr>
+<tr>
+<td>RSS4</td>
+<td>0.89–0.92</td>
+<td>1.14–1.18</td>
+<td>0.88–0.89</td>
+<td>1.13–1.15</td>
+</tr>
+<tr>
+<td>RSS5</td>
+<td>0.91</td>
+<td>1.07</td>
+<td>0.91</td>
+<td>1.07</td>
+</tr>
+</tbody>
+</table>
+<p>RAO repeatability between realisations is 2.2 / 1.3 % (D1) and 2.4 / 0.6 % (D5). In white noise
+WNSS2 is the identification record, so only WNSS1 and WNSS3 are checks, and WNSS1 (Hs 1 cm) has
+just 5 coherent bins for the impedance and 2 for the RAO. D1, identified model, median amplitude
+error in 4–10 rad/s:</p>
+<table>
+<thead>
+<tr>
+<th>Record</th>
+<th>impedance Z</th>
+<th>RAO θ/η</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WNSS1</td>
+<td>36.5 % (5 bins)</td>
+<td>6.7 % (2 bins)</td>
+<td>too weak to be a test</td>
+</tr>
+<tr>
+<td>WNSS2</td>
+<td>2.5 %</td>
+<td>5.9 %</td>
+<td>in-sample (identification)</td>
+</tr>
+<tr>
+<td>WNSS3</td>
+<td>4.7 %</td>
+<td>4.5 %</td>
+<td>the out-of-sample white-noise check</td>
+</tr>
+</tbody>
+</table>
+<p>The a priori model gets 26–61 % (impedance) and 22–27 % (RAO). The measured RAO is itself
+amplitude-dependent: its median coefficient of variation across WNSS1–3 is 25 % (D1) and 15 %
+(D5), which is larger than these model errors. D5 (not identified) gets 15–18 % RAO error with the
+corrections and 21–28 % without. The real part of Z
+(<code>layer_a_impedance_real.png</code>) shows the a priori hinge stiffness about 10 % high for both
+floats. D5 resonates lower and is more heavily damped than D1, which D1-identified corrections
+cannot capture. The regular waves near resonance are large-amplitude (θ ≈ 0.17 rad, float
+excursion ±75 mm), so viscous and kinematic nonlinearities are expected there.</p>
+<h3 id="b-diffracted-field">(b) Diffracted field<a class="headerlink" href="#b-diffracted-field" title="Permanent link">&para;</a></h3>
+<p>The measured diffracted field is (η_Test2 − η_Test1) at WP1–13, per unit incident amplitude at the
+first device's centre (WP15/WP19). The model is the BEM η_D at the probe positions. NRMSE is
+√(Σ|model − meas|² / Σ|meas|²) over the 13 probes (WP14, the alignment reference, is excluded).
+Repeatability is the same metric between the three RSS2 and RSS4 realisations (÷√2), and between
+WNSS2 and WNSS3. The figure shades the alignment-sensitivity band.</p>
+<p><img alt="diffracted" src="../../assets/swell/layer_b_diffracted_nrmse.png" />
+<img alt="per probe" src="../../assets/swell/layer_b_per_probe.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>RSS1</th>
+<th>RSS2 ×3</th>
+<th>RSS3</th>
+<th>RSS4 ×3</th>
+<th>RSS5</th>
+<th>alignment shift (max)</th>
+<th>repeat RSS2 / RSS4</th>
+<th>white noise (repeat)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0 D1</td>
+<td>0.55</td>
+<td>0.71–0.96</td>
+<td>0.76</td>
+<td>0.38–0.44</td>
+<td>0.63</td>
+<td>0.30</td>
+<td>0.30 / 0.20</td>
+<td>0.66 (0.34)</td>
+</tr>
+<tr>
+<td>L1 D1 D2</td>
+<td>0.42</td>
+<td>0.23–0.26</td>
+<td>0.30</td>
+<td>0.37–0.43</td>
+<td>0.42</td>
+<td>0.19</td>
+<td>0.15 / 0.12</td>
+<td>0.32 (0.64)</td>
+</tr>
+<tr>
+<td>L2 D1 D3</td>
+<td>0.71</td>
+<td>0.69–0.80</td>
+<td>0.54</td>
+<td>0.21–0.31</td>
+<td>0.56</td>
+<td>0.22</td>
+<td>0.28 / 0.10</td>
+<td>0.41 (0.56)</td>
+</tr>
+<tr>
+<td>L3 D1 D4</td>
+<td>0.48</td>
+<td>0.37–0.57</td>
+<td>0.34</td>
+<td>0.21–0.36</td>
+<td>0.57</td>
+<td>0.29</td>
+<td>0.26 / 0.16</td>
+<td>0.71 (0.80)</td>
+</tr>
+<tr>
+<td>L4 D1–D3</td>
+<td>0.62</td>
+<td>0.21–0.36</td>
+<td>0.23</td>
+<td>0.22–0.27</td>
+<td>0.46</td>
+<td>0.21</td>
+<td>0.18 / 0.06</td>
+<td>0.35 (0.44)</td>
+</tr>
+<tr>
+<td>L5 D1 D3 D5</td>
+<td>1.07</td>
+<td>0.59–0.96</td>
+<td>0.67</td>
+<td>0.21–0.32</td>
+<td>0.58</td>
+<td>0.25</td>
+<td>0.44 / 0.16</td>
+<td>1.01 (0.35)</td>
+</tr>
+<tr>
+<td>L6 D1–D4</td>
+<td>1.30</td>
+<td>0.24–0.49</td>
+<td>0.34</td>
+<td>0.20–0.29</td>
+<td>0.49</td>
+<td>0.13</td>
+<td>0.23 / 0.10</td>
+<td>0.48 (0.57)</td>
+</tr>
+<tr>
+<td>L7 D1–D5</td>
+<td>0.31</td>
+<td>0.45–0.82</td>
+<td>0.27</td>
+<td>0.19–0.27</td>
+<td>0.50</td>
+<td>0.18</td>
+<td>0.22 / 0.08</td>
+<td>0.44 (0.44)</td>
+</tr>
+<tr>
+<td>L8 D5</td>
+<td>0.58</td>
+<td>0.52–0.65</td>
+<td>0.82</td>
+<td>0.52–0.61</td>
+<td>1.08</td>
+<td>0.10</td>
+<td>0.36 / 0.21</td>
+<td>0.95 (0.51)</td>
+</tr>
+</tbody>
+</table>
+<p>Values are the absorbing-wall NRMSE with the WP14 alignment; "alignment shift" is the largest
+change of any regular-wave NRMSE of that layout under the alternative alignment. Per-probe complex
+errors and amplitudes are in <code>layer_b.json</code>. For the single floats the field is small, so absolute
+errors are the better measure: 0.025–0.17 of the incident amplitude against a measured field of
+0.04–0.23 (RMS over probes) and a repeatability of 0.015–0.07.</p>
+<p>The diffracted field is the largest part of the error budget. For the multi-float layouts at
+T = 1.0–1.2 s the NRMSE is 0.19–0.67 (0.20–0.54 without D5), 1.5–5× the RSS4 repeatability; at
+T = 0.8–0.9 s and with D5 in the layout (L5, L8) it reaches 0.6–1.3. The D5 field is the least well
+reproduced; WP13, the only probe behind D5, and WP10 dominate there. The white-noise
+"repeatability" is poor for the single floats, whose diffracted field is ~0.05 of the incident
+amplitude.</p>
+<h3 id="radiated-field">&copy; Radiated field<a class="headerlink" href="#radiated-field" title="Permanent link">&para;</a></h3>
+<p>The measured radiated field is (η_Test3 − η_Test2) at WP1–13, normalised as in (b). The model is
+Σ_j θ_j η_R,j, either with the <strong>measured</strong> θ_j (this tests the radiated-field model alone) or
+with the <strong>predicted</strong> θ_j from the coupled array model with the identified corrections.</p>
+<p><img alt="radiated" src="../../assets/swell/layer_c_radiated_nrmse.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>RSS1</th>
+<th>RSS2 ×3</th>
+<th>RSS3</th>
+<th>RSS4 ×3</th>
+<th>RSS5</th>
+<th>alignment shift (max)</th>
+<th>repeat RSS2 / RSS4</th>
+<th>white noise (repeat)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0 D1</td>
+<td>0.37 / 0.30</td>
+<td>0.56–0.77 / 0.56–0.75</td>
+<td>0.68 / 0.69</td>
+<td>0.28–0.37 / 0.39–0.54</td>
+<td>0.72 / 0.76</td>
+<td>0.33</td>
+<td>0.14 / 0.14</td>
+<td>0.38 / 0.24 (0.58)</td>
+</tr>
+<tr>
+<td>L1 D1 D2</td>
+<td>0.20 / 0.28</td>
+<td>0.16–0.28 / 0.23–0.34</td>
+<td>0.18 / 0.21</td>
+<td>0.35–0.38 / 0.31–0.34</td>
+<td>0.39 / 0.44</td>
+<td>0.14</td>
+<td>0.10 / 0.07</td>
+<td>0.37 / 0.25 (0.15)</td>
+</tr>
+<tr>
+<td>L2 D1 D3</td>
+<td>0.92 / 0.89</td>
+<td>0.40–0.61 / 0.37–0.51</td>
+<td>0.31 / 0.29</td>
+<td>0.17–0.29 / 0.20–0.42</td>
+<td>0.60 / 0.61</td>
+<td>0.29</td>
+<td>0.15 / 0.16</td>
+<td>0.16 / 0.21 (0.16)</td>
+</tr>
+<tr>
+<td>L3 D1 D4</td>
+<td>0.33 / 0.32</td>
+<td>0.26–0.32 / 0.39–0.45</td>
+<td>0.26 / 0.32</td>
+<td>0.12–0.16 / 0.18–0.28</td>
+<td>0.39 / 0.47</td>
+<td>0.20</td>
+<td>0.11 / 0.08</td>
+<td>0.72 / 0.70 (0.27)</td>
+</tr>
+<tr>
+<td>L4 D1–D3</td>
+<td>0.53 / 0.57</td>
+<td>0.19–0.23 / 0.21–0.24</td>
+<td>0.32 / 0.31</td>
+<td>0.21–0.23 / 0.28–0.42</td>
+<td>0.55 / 0.66</td>
+<td>0.28</td>
+<td>0.08 / 0.09</td>
+<td>0.27 / 0.22 (0.10)</td>
+</tr>
+<tr>
+<td>L5 D1 D3 D5</td>
+<td>0.66 / 0.60</td>
+<td>0.27–0.49 / 0.62–0.97</td>
+<td>0.41 / 0.45</td>
+<td>0.14–0.16 / 0.15–0.16</td>
+<td>0.41 / 0.44</td>
+<td>0.16</td>
+<td>0.15 / 0.05</td>
+<td>0.46 / 0.39 (0.16)</td>
+</tr>
+<tr>
+<td>L6 D1–D4</td>
+<td>0.24 / 0.34</td>
+<td>0.25–0.29 / 0.36–0.49</td>
+<td>0.14 / 0.18</td>
+<td>0.14–0.19 / 0.20–0.21</td>
+<td>0.44 / 0.51</td>
+<td>0.20</td>
+<td>0.11 / 0.06</td>
+<td>0.31 / 0.36 (0.14)</td>
+</tr>
+<tr>
+<td>L7 D1–D5</td>
+<td>0.28 / 0.30</td>
+<td>0.27–0.38 / 0.49–0.67</td>
+<td>0.18 / 0.33</td>
+<td>0.12–0.14 / 0.17–0.22</td>
+<td>0.37 / 0.44</td>
+<td>0.15</td>
+<td>0.10 / 0.04</td>
+<td>0.35 / 0.33 (0.12)</td>
+</tr>
+<tr>
+<td>L8 D5</td>
+<td>0.89 / 0.88</td>
+<td>0.50–0.64 / 0.81–0.86</td>
+<td>0.53 / 0.56</td>
+<td>0.28–0.38 / 0.31–0.41</td>
+<td>0.37 / 0.43</td>
+<td>0.30</td>
+<td>0.52 / 0.15</td>
+<td>0.82 / 0.82 (0.23)</td>
+</tr>
+</tbody>
+</table>
+<p>Each cell is NRMSE with measured motion / predicted motion; ranges cover the three realisations
+of RSS2 and RSS4. "Alignment shift" is as in (b), for the measured-motion model.</p>
+<h3 id="diffracted-vs-radiated-error">Diffracted vs radiated error<a class="headerlink" href="#diffracted-vs-radiated-error" title="Permanent link">&para;</a></h3>
+<p>At T = 1.0–1.2 s, the radiated-field model fed with measured motion (NRMSE 0.12–0.41 for the
+multi-float layouts) is somewhat more accurate than the diffracted-field model (0.19–0.67). At the
+other periods both reach ~0.9–1.3 for some layouts (radiated: L2 at RSS1 0.92; diffracted: L6 at
+RSS1 1.30). The radiated field is larger at those periods, 0.2–0.6 of the incident amplitude
+against 0.1–0.35, so in absolute terms its error is similar. Feeding the model its own
+<em>predicted</em> motion changes the radiated NRMSE by −0.10…+0.48, the increase concentrated near
+resonance (RSS2). <strong>Motion prediction, not the radiated-wave model, is the weak link for the
+radiated field.</strong> For the diffracted field the weak points are short waves (T ≤ 0.9 s) and the D5
+surroundings. Both fields are reproduced worst for the single floats, whose scattered field is
+small compared with the basin's own non-uniformity (5–11 % between probes in the empty basin).
+The probe-timing uncertainty (±0.3 at worst) is of the same order as the differences between
+layouts, so single-case comparisons should not be over-read.</p>
+<h3 id="d-array-interaction">(d) Array interaction<a class="headerlink" href="#d-array-interaction" title="Permanent link">&para;</a></h3>
+<p>Ratios to the isolated device. The isolated device is D1 alone (L0) for D1–D4, which are
+identical, and D5 alone (L8) for D5. Each quantity is normalised by the Test-1 elevation at the
+device's own centre:
+q_F = (τ_j^L/η_j)/(τ_iso/η_iso) and q_θ = (θ_j^L/η_j)/(θ_iso/η_iso). The values below are medians
+over 4–9.5 rad/s, white noise, with WNSS2/WNSS3 giving the repeatability.</p>
+<p><img alt="L7 q" src="../../assets/swell/layer_d_L7_q.png" />
+<img alt="summary q" src="../../assets/swell/layer_d_summary.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>Device</th>
+<th>measured q_F range</th>
+<th>q_F error (repeat)</th>
+<th>measured q_θ range</th>
+<th>q_θ error (repeat)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td>D1 / D2</td>
+<td>0.99–1.21 / 0.97–1.22</td>
+<td>0.015 (0.010) / 0.031 (0.007)</td>
+<td>0.76–1.26 / 0.64–1.48</td>
+<td>0.031 (0.010) / 0.097 (0.014)</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>D1 / D3</td>
+<td>0.86–1.08 / 0.90–1.10</td>
+<td>0.014 (0.013) / 0.015 (0.013)</td>
+<td>0.84–1.21 / 0.82–1.14</td>
+<td>0.019 (0.015) / 0.035 (0.018)</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>D1 / D4</td>
+<td>0.89–1.09 / 0.91–1.09</td>
+<td>0.017 (0.017) / 0.029 (0.015)</td>
+<td>0.85–1.14 / 0.90–1.25</td>
+<td>0.017 (0.006) / 0.100 (0.014)</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>D1 / D2 / D3</td>
+<td>1.03–1.16 / 0.97–1.40 / 1.02–1.17</td>
+<td>0.008 / 0.028 / 0.013 (0.012–0.016)</td>
+<td>0.88–1.19 / 0.38–1.81 / 0.79–1.17</td>
+<td>0.028 / 0.106 / 0.057 (0.012–0.043)</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>D1 / D3 / D5</td>
+<td>0.83–1.12 / 0.83–1.12 / 0.76–0.96</td>
+<td>0.006 / 0.011 / 0.014 (0.008–0.023)</td>
+<td>0.80–1.29 / 0.84–1.22 / 0.45–1.06</td>
+<td>0.021 / 0.033 / 0.040 (0.018–0.026)</td>
+</tr>
+<tr>
+<td>L6</td>
+<td>D1 / D2 / D3 / D4</td>
+<td>1.06–1.21 / 1.00–1.37 / 1.01–1.37 / 1.00–1.17</td>
+<td>0.019 / 0.012 / 0.015 / 0.040 (0.011–0.031)</td>
+<td>0.71–1.14 / 0.47–1.57 / 0.61–1.54 / 0.81–1.37</td>
+<td>0.147 / 0.089 / 0.070 / 0.058 (0.018–0.028)</td>
+</tr>
+<tr>
+<td>L7</td>
+<td>D1 / D2 / D3 / D4 / D5</td>
+<td>1.06–1.23 / 1.01–1.48 / 1.02–1.44 / 1.00–1.24 / 0.67–0.93</td>
+<td>0.020 / 0.008 / 0.017 / 0.026 / 0.027 (0.014–0.043)</td>
+<td>0.66–1.26 / 0.47–1.63 / 0.57–1.59 / 0.79–1.38 / 0.11–1.07</td>
+<td>0.132 / 0.100 / 0.055 / 0.051 / 0.055 (0.019–0.037)</td>
+</tr>
+</tbody>
+</table>
+<p>These are magnitude comparisons only (|q|); phases are not compared. The excitation interaction
+is captured to within 0.2–4.3× the repeatability: the error exceeds the repeatability in 14 of 21
+device cases, by 2–4× for L1 D2, L3 D4, L6 D4 and L7 D4. That is still small against the
+interaction itself, e.g. the +48 % enhancement on the inner floats of the 5-float row and the
+−33 % shadowing of D5 behind D2. The motion interaction is captured in shape (see the L7 figure),
+with median errors of 1.7–15 %, 1.2–8× the repeatability. The largest errors are on L6/L7 D1 (an
+end float) and on the inner float D2 of L4/L7, above 8 rad/s. There, the model's resonance shift (identified on D1 alone) and the narrow trapped
+response between closely spaced floats meet.</p>
+<h3 id="e-controlled-pto-time-series-in-irregular-seas">(e) Controlled-PTO time series in irregular seas<a class="headerlink" href="#e-controlled-pto-time-series-in-irregular-seas" title="Permanent link">&para;</a></h3>
+<p>This layer uses the <strong>pywecsim time-domain solver</strong> (<code>timedomain.py</code>), not the frequency-domain
+model.</p>
+<ul>
+<li><strong>Hydrodynamics.</strong> One 6-dof body per float with full body-to-body interaction, from
+  <code>wecsim.bem.run_bem</code> → BEMIO <code>.h5</code> (radiation and excitation IRFs, 0.25–20 rad/s).</li>
+<li><strong>Hinge.</strong> Each float is held by a <code>Rotational PTO</code> joint at its point A, with the axis along
+  the hinge. The body mass is the displaced mass, the CoG sits on the float axis 0.307 m below A,
+  and the inertia is chosen so that I_A = 1.06 + 0.13 kg m². The 6-dof BEM projected onto the
+  hinge reproduces the 1-dof model (<code>checks.py</code>): K 98.2 vs 98.9 Nm/rad, and A, B and F within
+  1 % at 4–8 rad/s.</li>
+<li><strong>PTO.</strong> A <code>ForcePlugin</code> applies τ = −(φθ̇ + ψθ), the Table 5 gains (none in Test 3), plus the
+  identified −(B_v θ̇ + ΔK θ).</li>
+<li><strong>Waves.</strong> <code>elevationImport</code> of the measured empty-basin elevation at WP15, the D1 centre and
+  global origin. The excitation IRF carries the propagation to every float. ISS2-1 uses the same
+  run's WP14 instead, because of the mislabelled record, without timing correction; WP14 also
+  carries a weak scattered wave, which partly explains the lower ISS2-1 correlations.</li>
+<li><strong>Runs and statistics.</strong> 300 s per run at dt = 0.01 s (ode4; one 3-float run needed
+  0.005 s). Statistics are taken from t = 20 s.</li>
+</ul>
+<p>There are 54 runs (L0–L5 × ISS1-&frac12;-&#8531;-1 × Test 3, P, PI), plus 12 with a 0.05 s first-order
+lag on the control torque (L0, L4). Values are pywecsim / measured, per device; correlation is
+of θ(t) over 20–300 s:</p>
+<table>
+<thead>
+<tr>
+<th>Sea</th>
+<th>Mode</th>
+<th>std(θ) ratio, median (range)</th>
+<th>correlation of θ(t)</th>
+<th>"measured-power" ratio, median (range)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ISS1-1 (Tp 1.41 s)</td>
+<td>Test 3</td>
+<td>1.10 (1.06–1.17)</td>
+<td>0.95–0.97</td>
+<td>—</td>
+</tr>
+<tr>
+<td></td>
+<td>P</td>
+<td>1.02 (1.00–1.09)</td>
+<td>0.97–0.99</td>
+<td>1.07 (1.01–1.19)</td>
+</tr>
+<tr>
+<td></td>
+<td>PI</td>
+<td>1.18 (1.01–1.39)</td>
+<td>0.71–0.95</td>
+<td>1.22 (1.02–1.95)</td>
+</tr>
+<tr>
+<td>ISS2-1 (Tp 1.84 s)</td>
+<td>Test 3</td>
+<td>1.19 (1.11–1.22)</td>
+<td>0.89–0.94</td>
+<td>—</td>
+</tr>
+<tr>
+<td></td>
+<td>P</td>
+<td>1.11 (1.05–1.14)</td>
+<td>0.97–0.98</td>
+<td>1.20 (1.09–1.33)</td>
+</tr>
+<tr>
+<td></td>
+<td>PI</td>
+<td>1.21 (1.13–1.33)</td>
+<td>0.85–0.94</td>
+<td>1.41 (1.24–1.93)</td>
+</tr>
+<tr>
+<td>ISS3-1 (Tp 0.99 s)</td>
+<td>Test 3</td>
+<td>1.04 (1.00–1.17)</td>
+<td>0.91–0.97</td>
+<td>—</td>
+</tr>
+<tr>
+<td></td>
+<td>P</td>
+<td>1.08 (1.04–1.15)</td>
+<td>0.90–0.97</td>
+<td>1.22 (1.11–1.39)</td>
+</tr>
+<tr>
+<td></td>
+<td>PI</td>
+<td>1.09 (1.04–1.17)</td>
+<td>0.89–0.97</td>
+<td>1.29 (1.09–1.36)</td>
+</tr>
+</tbody>
+</table>
+<p><img alt="layer e scatter" src="../../assets/swell/layer_e_scatter.png" />
+<img alt="layer e time series" src="../../assets/swell/layer_e_timeseries_L4_ISS1_PI.png" /></p>
+<p><strong>What "measured power" means.</strong> SWELL records the torque <em>reference</em> sent to the motor, not the
+delivered torque, so "measured power" here is −(torque reference) × (Kalman-filtered angular
+velocity). The motor tracks its force reference with a 34–54 % RMS error (IO chirps), so this is
+not the delivered power. Under passive control the reference is φθ̇ exactly, so the power ratio is
+just the squared velocity-std ratio and adds no independent information.</p>
+<p>SWELL repeats no irregular realisation, so there is no sample-by-sample repeatability. The
+std(θ) of the two phase realisations ISS*-1/ISS*-2 (Test 3) differ by 0.3–4 %. That is a lower
+bound on the statistical noise, below the model errors.</p>
+<ul>
+<li><strong>Passive control is reproduced best.</strong> The angle std ratio is 1.00–1.15 and the correlation
+  0.90–0.99. The power ratio is 1.07 / 1.20 / 1.22 (median, ISS1 / ISS2 / ISS3; 1.16 overall,
+  range 1.01–1.39).</li>
+<li><strong>Reactive control is over-predicted.</strong> Std ratio 1.01–1.39 and power ratio 1.03–1.95 (median
+  1.31), worst for the inner float D2 of L4, D3 of L5, and in ISS2. This is the regime where the
+  identified corrections matter most: ψ_PI removes a third of the hinge stiffness, so the
+  closed-loop resonance moves onto the wave spectrum. It is also where the real motor's tracking
+  lag, stick-slip friction (visible as flat spots in the measured θ(t)) and large-amplitude
+  effects act.</li>
+<li><strong>Tracking-lag sensitivity.</strong> A 0.05 s lag on the control torque, matching the IO chirps
+  (15–18° at 3–10 rad/s), reduces the reactive-control std ratio from 1.05–1.27 to 0.88–1.18
+  (L0, L4). It changes reactive-control power by only −5…+4 %, because the lag also shifts the
+  force-velocity phase; passive-control power drops by 4–11 %. So the reactive-control power
+  excess is not a motor-lag artefact.</li>
+<li><strong>Array power ratios.</strong> For q_P = P_j^L / P_D1^L0 (Test 4), the measured interaction ranges
+  from 0.40 (D5 behind D2 in L5) to 1.29, with a median |q_P − 1| of 0.09. The model error
+  |Δq_P| is 0.064 median and 0.16 at the 90<sup>th</sup> percentile: comparable to the typical interaction,
+  much smaller than the strong cases. The model reproduces the strong D5 shadow (ISS3: 0.43/0.44
+  model vs 0.41/0.44 measured) and the inner-float reduction under reactive control (L4 D2: 0.67 vs
+  0.54). It cannot reproduce the measured difference between mirror-image floats such as L1 D1/D2
+  (1.00 vs 0.88, ISS1 P). The model feeds every float the WP15 wave, and the empty basin is not
+  uniform at that level: regular-wave amplitudes spread by 5–11 % across the probes, which is
+  10–20 % in power.</li>
+</ul>
+<h2 id="4-basin-walls">4. Basin walls<a class="headerlink" href="#4-basin-walls" title="Permanent link">&para;</a></h2>
+<p><strong>Assumption.</strong> The wall positions are taken from the active test area drawn in paper Fig. 2
+(13 m × 8 m, walls 6.21 m and 6.79 m from the array). The paper says Fig. 2 is not to scale and
+gives the whole basin as 19.3 × 14.6 m, so the side boundaries could be farther away or be
+absorbers rather than walls. At T = 0.8–1.5 s the side walls are 1.9–6.8 wavelengths from the
+array. The preprint (Sec. 4.1, Fig. 17) notes that in the <em>empty</em> basin, during ISS1-1, wave
+reflections arrive from one side (near WP8), so the side boundaries are not perfect absorbers
+either. Three questions were asked (<code>walls.py</code>).</p>
+<p><strong>Method of images and convergence.</strong> For waves travelling parallel to the walls, the incident
+wave already satisfies the wall condition. The scattered field of the image array at a probe
+equals the real array's field at the mirrored probe (<code>field.py</code>), weighted by R per reflection.
+For rigid walls (R = 1) the image sum is a slowly (conditionally) convergent sum of cylindrical
+waves that decay as 1/√r. It converges except at the channel cut-off frequencies kW = nπ, where it
+resonates. At the probes it still oscillates by ±10–20 % of the single-float field after 16
+reflections. The cut-offs are ~0.15 rad/s apart at 8–10 rad/s, finer than the 0.25 rad/s BEM grid,
+so the spikes at 7.9 and 9.5 rad/s in the diffracted-field figure (and the peak values in the table
+below) are under-resolved. A physically meaningful steady state also needs either absorption
+(R &lt; 1) or a finite time window: within a 60 s regular-wave record only 0–5 reflections can arrive.</p>
+<p><img alt="image convergence" src="../../assets/swell/walls_image_convergence.png" /></p>
+<p><strong>What the probes say.</strong> Against the diffracted field (WP1–13):</p>
+<ul>
+<li>With the time-limited rigid-wall image sum, the error is larger than with absorbing walls in
+  <strong>66 of 81</strong> regular-wave cases. This tally treats reflections that arrive part-way through the
+  15–45 s fit window as if they were steady, which biases it towards "absorbing".</li>
+<li>In an <em>early</em> window that ends before any scattered wave can have returned from a side wall,
+  the absorbing-wall error for the arrays is 0.12–0.37 (L1, L4, L6, L7 at RSS3–RSS4).</li>
+<li>In the <em>late</em> window it grows to 0.21–0.45. Adding the rigid-wall images does not reduce it
+  (0.23–0.44).</li>
+</ul>
+<p>So the late-record degradation is not explained by rigid side walls. It may come from the
+down-wave absorber, re-reflection from the wavemaker, partial side reflections, or the basin
+non-uniformity already visible in the empty-basin probes. The probe data mildly favour
+<strong>absorbing side walls</strong>, and that is the model used; the evidence is not strong enough to rule
+out partial reflection.</p>
+<p><strong>How much it matters.</strong> Image floats were put inside the BEM, so the wall-mediated hydrodynamic
+interaction is included. Results over 4–10 rad/s, median (max), with the a priori impedance. With
+1–3 reflections these are indications, not bounds (the image sum is not converged), and the
+maxima are under-resolved in frequency:</p>
+<table>
+<thead>
+<tr>
+<th>Layout, reflections</th>
+<th>Excitation change</th>
+<th>Impedance change</th>
+<th>Motion change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0, 1 / 2 / 3</td>
+<td>3.0 (6.1) / 4.3 (10) / 3.8 (12) %</td>
+<td>4.2 / 7.6 / 7.5 %</td>
+<td>3.0 (10) / 4.7 (16) / 5.2 (20) %</td>
+</tr>
+<tr>
+<td>L4, 1 / 2</td>
+<td>1.8 (5.4) / 2.4 (9.0) %</td>
+<td>4.0 / 4.4 %</td>
+<td>1.8 (25) / 2.4 (65) %</td>
+</tr>
+<tr>
+<td>L7, 1</td>
+<td>2.9 (21) %</td>
+<td>3.8 %</td>
+<td>6.3 (70) %</td>
+</tr>
+</tbody>
+</table>
+<p>The wall treatment is a few-percent effect in the median, comparable to the excitation errors and
+smaller than the diffracted-field errors, but it can reach tens of percent near the transverse
+sloshing modes. For synthetic layout datasets in open water, the absorbing-wall (open-water) model
+is the relevant one anyway.</p>
+<h2 id="5-limitations">5. Limitations<a class="headerlink" href="#5-limitations" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>No radiation or decay tests.</strong> The radiated field is Test 3 − Test 2 under linear
+  superposition, and the motion model needs three corrections identified from one white-noise
+  test. Their physical origin (motor moving mass, residual force-loop dynamics, linkage
+  stiffness) cannot be separated with SWELL alone.</li>
+<li><strong>D5 differs from D1–D4.</strong> D5 resonates lower and is more damped, and its diffracted field is
+  the least well reproduced. Plausible causes: the mounting of the flipped device, different motor
+  friction (its friction-test load cell is dead), or a slightly different position.</li>
+<li><strong>Large motions near resonance.</strong> In the regular waves near resonance, θ ≈ 0.17 rad and the
+  float moves ±75 mm against a 110 mm draft. Linear hydrostatics and radiation are stretched
+  there, and the resonant RAO error is largest.</li>
+<li><strong>Basin non-uniformity.</strong> Regular-wave amplitudes in the empty basin vary by 5–11 % between
+  probes. The model is driven by a single incident reference: the elevation at each device
+  centre for forces and motion, and at the first device's centre for the probe fields.</li>
+<li><strong>Probe timing.</strong> The Test 2–4 probe records had to be re-aligned to Test 1 with the control
+  probe WP14, which carries a 3–20 % scattered/radiated wave of its own. The two alignments
+  (raw WP14 vs model-corrected) differ by up to 0.30 (diffracted) and 0.33 (radiated) in NRMSE.</li>
+<li><strong>Power.</strong> The "measured" power uses the torque reference, not the delivered torque.</li>
+<li><strong>Phase in white noise.</strong> Excitation phases differ by up to 10–20° at 9–10 rad/s between the
+  white-noise levels for some floats. That is the practical phase-repeatability limit at high
+  frequency.</li>
+</ul>
+<h2 id="6-follow-up-datasets-wecfarm-ghent-university">6. Follow-up datasets: WECfarm (Ghent University)<a class="headerlink" href="#6-follow-up-datasets-wecfarm-ghent-university" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Contents</th>
+<th>Licence</th>
+<th>Field separation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WECfarm, AAU two-WEC row (Vervaet et al.), Mendeley doi:10.17632/hfcy92wkm8.1, 2025, 4.3 GB</td>
+<td>52 Speedgoat logs (1 kHz) of two heaving point absorbers with active PTOs. Single- and both-WEC <strong>locked</strong> tests in JONSWAP seas; <strong>still-water torque chirps</strong> on one WEC with the other free, locked or also chirped; resistive and reactive power absorption, decentralised and centralised (cross-coupled) control; wave-only runs; AwaSys paddle-gauge records. Companion paper: Vervaet et al. 2024, Ocean Eng. 309:118399</td>
+<td>CC BY 4.0</td>
+<td>Excitation (locked) and <strong>radiation/intrinsic impedance including cross-coupling from the still-water chirps</strong>: the forced-motion tests SWELL lacks. No in-basin wave-probe field in the file list (only the 30 paddle gauges), so no diffracted/radiated <em>field</em></td>
+</tr>
+<tr>
+<td>WECfarm, Ghent COB array (Vervaet, Cromheeke, Quartier, Streicher, Stratigaki, Troch), Zenodo doi:10.5281/zenodo.15188315, 2025, 31.9 GB</td>
+<td>One to five WECfarm heaving point absorbers in irregular <strong>long- and short-crested</strong> seas, centralised control. Simulink logs (1 kHz), VTI wave gauges in and around the array (40 Hz), wavemaker logs, a wave-only characterisation setup. Companion paper: Appl. Ocean Res. 156:104467</td>
+<td>CC BY 4.0</td>
+<td>Wave-only setup gives the incident field and the gauges give the total field. The record does not say whether locked runs exist for each array, so separating the fields needs a closer look at the test list (not downloaded)</td>
+</tr>
+</tbody>
+</table>
+<p>The AAU WECfarm chirps would close SWELL's main gap: a direct radiation-impedance (and
+cross-radiation) measurement for an array. The COB dataset adds short-crested seas and a
+larger array.</p>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>examples/validation/swell/run_all.py<span class="w"> </span>--data<span class="w"> </span>/path/to/SWELL<span class="w"> </span>--jobs<span class="w"> </span><span class="m">10</span>
+</span></code></pre></div>
+<p><code>--data</code> (or <code>$SWELL_DATA</code>) is required. This runs the inventory, PTO checks, BEM of all nine
+layouts, layers (a)–(d), the wall study, the pywecsim time-domain runs, <code>checks.py</code> (SHA-256,
+timing, hinge projection, ISS2-1) and <code>summary.py</code> (the numbers quoted on this page). The raw files
+are read with <code>python -I</code> and never written to.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../triton_wep/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Triton 1:20 / 1:50 Wave Energy Prize tests">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Triton 1:20 / 1:50 Wave Energy Prize tests
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../theory/" class="md-footer__link md-footer__link--next" aria-label="Next: Theory: equations of motion">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Theory: equations of motion
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      pywecsim is an independent, unofficial re-implementation. WEC-Sim is developed by NREL and Sandia National Laboratories; see NOTICE for attribution.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.tooltips"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>
