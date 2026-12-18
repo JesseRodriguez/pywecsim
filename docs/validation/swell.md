@@ -31,6 +31,9 @@ the **diffracted** and **radiated** wave fields be measured separately.
       0.06–0.16 (RSS4) and 0.15–0.44 (RSS2). Single floats: 0.38–1.08, i.e. an absolute error of
       2.5–17 % of the incident amplitude against a measured field of 4–23 % and a repeatability of
       1.5–7 %. Probe timing (alignment to WP14) is an uncertainty of up to ±0.30 on these NRMSEs.
+      The BEM fields are mesh-converged. Refining the float mesh to 128 × 40 panels, adding a lid
+      or changing the field evaluation moves them by < 0.01 of the measured field, so the
+      short-wave error is not a resolution issue.
     * **Radiated field** (Test 3 − Test 2, linear superposition assumed). With the *measured*
       motions, multi-float layouts at T = 1.0–1.2 s: NRMSE **0.12–0.41**; at all periods
       0.12–0.92; single floats 0.28–0.89. Repeatability 0.04–0.16. Using the *predicted* motions
@@ -237,7 +240,10 @@ timing correction and with whatever scattered wave WP14 carries.
 * **BEM.** Capytaine through `wecsim.array.linear.ArrayBEM`, water depth 0.9 m, no mesh symmetry
   (in our runs Capytaine failed every finite-depth problem with symmetric meshes). Each float is an
   axisymmetric quad mesh of the wetted profile (32 × 10 panels, no lid; the first irregular
-  frequency is ≈14 rad/s, above the 2–12 rad/s range). Each device has **one dof: rotation
+  frequency is ≈14 rad/s, above the 2–12 rad/s range). The mesh, the lid and the field evaluation
+  are checked at the regular-wave periods in
+  [Short-wave convergence](#short-wave-convergence-of-the-bem-fields): the fields change by < 0.01
+  of the measured field. Each device has **one dof: rotation
   about the horizontal hinge axis through A**, Capytaine's `Pitch` with `rotation_center` = A.
   The arm stays out of the water. A heave-equivalent body would lose the 30° tilt of the float
   path, and with it the D1/D5 difference that the data clearly show.
@@ -388,6 +394,77 @@ surroundings. Both fields are reproduced worst for the single floats, whose scat
 small compared with the basin's own non-uniformity (5–11 % between probes in the empty basin).
 The probe-timing uncertainty (±0.3 at worst) is of the same order as the differences between
 layouts, so single-case comparisons should not be over-read.
+
+### Short-wave convergence of the BEM fields
+
+The diffracted-field error is largest at T = 0.8–0.9 s and around D5 (W6 in the SWELL improvement
+plan). The float mesh (32 × 10 panels, no lid) had never been checked at short waves.
+`convergence.py` re-solves L0 (D1), L8 (D5), L5 (D1 D3 D5) and L7 (D1–D5) at the five
+regular-wave periods. It uses 16 × 5, 32 × 10, 64 × 20 and 128 × 40 panels per float, a refinement
+ratio of 2 in both directions. The 32 × 10 and 64 × 20 meshes are also solved with an interior
+lid. The fields at WP1–13 are evaluated four ways:
+
+* the default John eigenfunction expansion;
+* the same expansion with the series tolerances tightened from 10⁻⁶/10⁻⁷ to 10⁻¹¹/10⁻¹²;
+* Capytaine's Green function (exact panel integration) for every probe within 0.15 m of a panel.
+  This covers the between-float probes WP4–8, 0.065 m from the waterline;
+* Capytaine's Green function for every probe.
+
+The reference is the Richardson extrapolation of the three finest meshes; the observed order is
+1.8–1.9. A field change is given as ‖η_mesh − η_ref‖ / ‖η_measured‖ over WP1–13, the same
+normalisation as the NRMSE. That makes it directly comparable with the repeatability. The 32 × 10
+model reproduces the layer (b)/(c) NRMSEs exactly.
+
+**Report-only sensitivity.** Nothing here is fitted to the probe fields. The script also perturbs:
+
+* every device position by N(0, 1 cm) in x and y (12 draws);
+* every probe position, including the reference probe at the device centre, by N(0, 1 cm)
+  (48 draws);
+* the float draft by ±5 mm;
+* the hinge position A by ±1 cm horizontally and vertically.
+
+The survey uncertainty is not published: the positions are read off the paper's Fig. 2. 1 cm is an
+assumed value. The field changes scale roughly linearly with σ.
+
+![convergence](../assets/swell/convergence.png)
+
+Diffracted field (radiated field: measured motion; ranges over the nine regular records unless noted):
+
+| Layout | 32 × 10 vs Richardson, T 0.8–0.9 / 1.0–1.5 s | radiated, all T | NRMSE change | lid on/off | Capytaine GF field | device pos. σ = 1 cm (T 0.8–0.9 s, rms) | probe pos. σ = 1 cm (T 0.8–0.9 s, rms) | draft ±5 mm | repeat RSS2 / RSS4 | NRMSE T 0.8–0.9 s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| L0 D1 | 0.005 / 0.006 | 0.006 | 0.003 | 0.001 | 0.004 | 0.075 | 0.086 | 0.024 | 0.30 / 0.20 | 0.55–0.96 |
+| L8 D5 | 0.005 / 0.006 | 0.006 | 0.003 | 0.001 | 0.003 | 0.065 | 0.070 | 0.026 | 0.36 / 0.21 | 0.52–0.65 |
+| L5 D1 D3 D5 | 0.006 / 0.007 | 0.006 | 0.003 | 0.001 | 0.004 | 0.116 | 0.070 | 0.032 | 0.44 / 0.16 | 0.59–1.07 |
+| L7 D1–D5 | 0.009 / 0.006 | 0.007 | 0.005 | 0.002 | 0.007 | 0.119 | 0.076 | 0.028 | 0.22 / 0.08 | 0.31–0.82 |
+
+* **Mesh.** At 32 × 10 the largest panel is 0.021 m, which is λ/48 at T = 0.8 s (λ = 1.0 m). That
+  is far below λ/8. Against the Richardson limit, the 32 × 10 fields change by at most 0.009 of the
+  measured field. That is 25–50× below the RSS2 repeatability (0.22–0.44) and 10–25× below the
+  RSS4 repeatability (0.08–0.21). The NRMSE against the measurement moves by at most 0.005.
+  Excitation, added mass and radiation damping change by at most 0.7 %, 0.7 % and 1.1 % (16 × 5:
+  3.1 %, 3.0 %, 4.4 %). The excitation repeatability is 0.5–3 %.
+* **Irregular frequencies.** The lid changes the fields by at most 0.002 and the excitation by at
+  most 0.3 %. The first irregular frequency (≈14 rad/s) is well above the 7.9 rad/s of T = 0.8 s.
+* **Field evaluation.** The tighter series tolerances change the fields by < 10⁻⁸. Exact panel
+  integration for the near probes changes them by ≤ 0.002. Capytaine's Green function everywhere
+  changes them by ≤ 0.007. That is a second, independent evaluation of the same source
+  distribution.
+* **Positions and geometry.** A 1 cm position uncertainty of the devices or the probes moves the
+  short-wave diffracted field by 0.07–0.12. The 5–95 % band of the NRMSE across draws is at most
+  0.13 wide (L7 RSS1, 0.28–0.41), and is mostly ±0.02–0.05. The draft changes the field by ≤ 0.03.
+  The hinge position does not affect the diffracted field at all (the float is locked in Test 2)
+  and changes the radiated field by ≤ 0.03.
+
+**Verdict.** The 32 × 10 mesh is converged and stays the default. The short-wave diffracted-field
+error is **not a resolution, irregular-frequency or field-evaluation issue**. Plausible device and
+probe position errors are the largest of the candidates checked, but at σ = 1 cm they are still
+below the repeatability and explain a small fraction of the 0.3–1.1 short-wave NRMSE. To close
+the gap they would have to be of order 5 cm. Not tested here:
+
+* wave steepness: H/λ = 0.05 at T = 0.8 s, so nonlinear diffraction is possible;
+* the basin non-uniformity (W5);
+* the probe timing (±0.3, W9);
+* partial wall reflection (W8).
 
 ### (d) Array interaction
 
@@ -557,6 +634,11 @@ is the relevant one anyway.
 * **D5 differs from D1–D4.** D5 resonates lower and is more damped, and its diffracted field is
   the least well reproduced. Plausible causes: the mounting of the flipped device, different motor
   friction (its friction-test load cell is dead), or a slightly different position.
+* **Short-wave diffracted field.** At T = 0.8–0.9 s the NRMSE is 0.3–1.1. The BEM mesh, lid and
+  field evaluation are converged to < 0.01, and 1 cm position errors account for ≤ 0.12, so the
+  cause lies elsewhere. It is not yet identified: wave steepness, basin non-uniformity, probe
+  timing and partial wall reflection remain (see
+  [Short-wave convergence](#short-wave-convergence-of-the-bem-fields)).
 * **Large motions near resonance.** In the regular waves near resonance, θ ≈ 0.17 rad and the
   float moves ±75 mm against a 110 mm draft. Linear hydrostatics and radiation are stretched
   there, and the resonant RAO error is largest.
@@ -589,6 +671,7 @@ python examples/validation/swell/run_all.py --data /path/to/SWELL --jobs 10
 ```
 
 `--data` (or `$SWELL_DATA`) is required. This runs the inventory, PTO checks, BEM of all nine
-layouts, layers (a)–(d), the wall study, the pywecsim time-domain runs, `checks.py` (SHA-256,
-timing, hinge projection, ISS2-1) and `summary.py` (the numbers quoted on this page). The raw files
+layouts, layers (a)–(d), the wall study, the short-wave convergence study (`convergence.py`), the
+pywecsim time-domain runs, `checks.py` (SHA-256, timing, hinge projection, ISS2-1) and
+`summary.py` (the numbers quoted on this page). The raw files
 are read with `python -I` and never written to.

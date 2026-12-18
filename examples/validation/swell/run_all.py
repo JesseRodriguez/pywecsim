@@ -11,9 +11,11 @@
 6. layer_c.py     radiated field at the probes (Test 3 - Test 2)      -> layer_c.{json,png}
 7. layer_d.py     array interaction ratios (excitation, motion)       -> layer_d.{json,png}
 8. walls.py       image convergence, wall-mediated interaction, early/late windows -> walls.{json,png}
-9. layer_e.py     pywecsim time-domain runs of Tests 3/4 (irregular)  -> layer_e.{json,png}
-10. checks.py     SHA-256, timing, hinge-projection and ISS2-1 checks  -> checks.json
-11. summary.py    headline numbers quoted in swell.md                  -> summary.json
+9. convergence.py short-wave mesh / lid / field-evaluation convergence and report-only position,
+                  draft and hinge sensitivity (SW-11)                  -> convergence{,_sensitivity}.json, .png
+10. layer_e.py    pywecsim time-domain runs of Tests 3/4 (irregular)  -> layer_e.{json,png}
+11. checks.py     SHA-256, timing, hinge-projection and ISS2-1 checks  -> checks.json
+12. summary.py    headline numbers quoted in swell.md                  -> summary.json
 
 The raw data (Mendeley doi:10.17632/n34wcksmts.2, CC BY 4.0) are read from ``--data`` (default:
 ``$SWELL_DATA``; one of the two is required) and never written to.  BEM
@@ -58,6 +60,7 @@ def main():
     run("layer_c.py")
     run("layer_d.py")
     run("walls.py")
+    run("convergence.py", "--jobs", min(a.jobs, 5))
     if not a.skip_td:
         run("layer_e.py", "--jobs", a.jobs)
         run("checks.py")
