@@ -158,6 +158,8 @@ def _interp1_linear(xd, yd, xq) -> np.ndarray:
 def importdata(path):
     """Minimal ``importdata``: .mat with one variable -> that array (2-D as stored);
     .mat with several variables -> :class:`MStruct`; text -> numeric 2-D array."""
+    if isinstance(path, np.ndarray):        # pywecsim: in-memory data (e.g. waves.elevationFile = [t, eta])
+        return np.atleast_2d(np.asarray(path, float))
     path = Path(path)
     if path.suffix.lower() == ".mat":
         try:
@@ -350,7 +352,7 @@ class waveClass:
                 '"waveClass.current" structure must only include fields: "option", "depth", "direction", "speed"'
             )
         if self.type == "elevationImport":
-            if self.elevationFile == "NOT DEFINED":
+            if isinstance(self.elevationFile, str) and self.elevationFile == "NOT DEFINED":
                 raise ValueError('The "waves.elevationFile" must be defined when using the "elevationImport" wave type')
             if not _isempty(self.period) or not _isempty(self.height):
                 warnings.warn('"waves.period" and "waves.height" are not used for "etaImport" wave types')

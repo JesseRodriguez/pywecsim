@@ -287,6 +287,9 @@ def read_bemio_h5(filename: str | os.PathLike, number: int, meanDrift: int = 0) 
                 ex.impulse_response_fun.f = irf_f
             if irf_t is not None:
                 ex.impulse_response_fun.t = _vec(irf_t)
+            irf_w = _ds(f, f"{hcb}/excitation/impulse_response_fun/w")
+            if irf_w is not None:     # frequency grid of the IRF (used by body-specific incident waves)
+                ex.impulse_response_fun.w = _vec(irf_w)
 
         qbase = f"{hcb}/excitation/QTF{number}"
         if qbase.lstrip("/") in f:
@@ -494,6 +497,8 @@ def rebuild_hydro_struct(hydro: HydroData, iBod: int, meanDrift: int = 0) -> Str
             ex.impulse_response_fun.f = hydro.ex_K[s]
         if hydro.ex_t is not None:
             ex.impulse_response_fun.t = np.asarray(hydro.ex_t).ravel()
+        if getattr(hydro, "ex_w", None) is not None:
+            ex.impulse_response_fun.w = np.asarray(hydro.ex_w).ravel()
     if hydro.QTFs is not None and iBod <= len(hydro.QTFs) and "Sum" in hydro.QTFs[iBod - 1]:
         q = hydro.QTFs[iBod - 1]
         keep = ("PER_i", "BETA_i", "BETA_j", "PHS_F_ij", "Re_F_ij", "Im_F_ij")

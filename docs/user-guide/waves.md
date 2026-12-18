@@ -206,6 +206,46 @@ The excitation is the convolution of the ramped elevation with the excitation IR
 (`body.userDefinedExcitation`), so the `.h5` must contain `excitationIRF` data. As in WEC-Sim, the
 force is ramped a second time inside the excitation block.
 
+`elevationFile` may also be an in-memory `(n, 2)` array `[t, eta]` (pywecsim extension).
+
+## Body-specific incident waves (pywecsim extension)
+
+By default every body is driven by the global wave object, and the BEM excitation coefficients
+(referenced to the global origin) carry the propagation to each body. A body can instead be
+given its own incident wave, defined at a reference point of its own:
+
+```python
+w1 = waveClass("elevationImport")
+w1.elevationFile = np.column_stack([t, eta_at_float1])   # e.g. a probe at the float centre
+body[0].setIncidentWave(w1, reference=(x1, y1))          # global (x, y) where eta was measured
+```
+
+* Any wave type works except `spectrumImportFullDir`: `elevationImport`, `irregular`/
+  `spectrumImport` (phases at the reference point), `regularCIC`, or `regular` with a `regular`
+  global wave of the same frequency.
+* The excitation coefficients `X(omega)` are re-referenced from the global origin to the
+  reference point, `X exp(+i k (x cos(beta) + y sin(beta)))`, so the BEM propagation phase is
+  removed. For `elevationImport` the excitation IRF is recomputed from these coefficients (the
+  `excitationIRF` formula on the time/frequency grids of the `.h5`). Feeding each body the record
+  of a uniform wave at its reference point reproduces the global-wave result: exactly for spectral
+  waves, to the IRF discretisation for imported elevations.
+* `reference=None` means the global origin: the wave object simply replaces the global one for that
+  body.
+* Scope: the linear excitation and mean drift. The global wave still sets the radiation treatment
+  (`regular` vs convolution) and drives everything else (outputs, Morison/panel drag, moorings).
+  Passive yaw, QTFs, nonlinear hydro and Morison elements raise `NotImplementedError` with a
+  body-specific wave.
+* With body-to-body interaction, the part of a body's excitation that comes from waves scattered by
+  the other bodies is scaled with that body's incident wave too (a local-plane-wave approximation,
+  exact for a uniform wave).
+
+The frequency-domain counterpart is
+`wecsim.array.linear.solve_response(arr, incident=a, incident_reference=r)`: complex incident
+amplitude per device (shape `(N,)`, `(omega, N)` or `(omega, direction, N)`) at the device
+points (default the device positions). `device_incident_phase(arr)` gives the amplitudes of the
+uniform wave. The SWELL validation uses both
+([section 3(f)](../validation/swell.md#f-per-device-incident-wave-sw-10)).
+
 ## Wave markers and plots
 
 ```python
