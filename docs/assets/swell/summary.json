@@ -345,5 +345,64 @@
    0.003,
    0.041
   ]
+ },
+ "convergence": {
+  "layouts": [
+   "L0",
+   "L8",
+   "L5",
+   "L7"
+  ],
+  "base_mesh": "32x10",
+  "levels": [
+   "16x5",
+   "32x10",
+   "64x20",
+   "128x40"
+  ],
+  "panel_size_over_lambda_min_base": 0.0208,
+  "dD_base_vs_richardson_short": 0.0085,
+  "dD_base_vs_richardson_T1.0-1.5": 0.0065,
+  "dR_base_vs_richardson_all": 0.0072,
+  "nrmse_D_change_base_to_richardson": 0.0055,
+  "nrmse_R_change_base_to_richardson": 0.0048,
+  "dF_base_vs_finest": 0.0074,
+  "dA_base_vs_finest": 0.0068,
+  "dB_base_vs_finest": 0.0106,
+  "richardson_order_D": [
+   1.757,
+   1.941
+  ],
+  "lid_dD": 0.0016,
+  "lid_dF": 0.0034,
+  "field_eval_tight_series_dD": 0.0,
+  "field_eval_near_capytaine_dD": 0.0017,
+  "field_eval_capytaine_dD": 0.0074,
+  "repeat_RSS2_D": [
+   0.216,
+   0.44
+  ],
+  "repeat_RSS4_D": [
+   0.083,
+   0.21
+  ],
+  "nrmse_D_short_base": [
+   0.309,
+   1.067
+  ],
+  "sensitivity": {
+   "sigma_device_m": 0.01,
+   "sigma_probe_m": 0.01,
+   "n_draws": 12,
+   "device_position_dD_rms_short": 0.1187,
+   "device_position_dD_rms_all": 0.1187,
+   "probe_position_dD_rms_short": 0.0864,
+   "probe_position_dD_rms_all": 0.0864,
+   "draft_5mm_dD": 0.0317,
+   "draft_5mm_dR": 0.0472,
+   "hinge_1cm_dD": 0.0001,
+   "hinge_1cm_dR": 0.0281,
+   "position_nrmse_D_p95_minus_p05_max": 0.1305
+  }
  }
 }

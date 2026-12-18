@@ -110,8 +110,62 @@ def main():
                 "realisation_rel_diff": rng(list(e["realisation_scatter_theta_std"].values()))}
     w = load("walls.json")
     out["b"]["rigid_worse_cases"] = w["layer_b_tally"]
+    if (sc.ASSETS / "convergence.json").exists():
+        out["convergence"] = convergence_summary()
     sc.save_json(out, "summary.json")
     print(json.dumps(out, indent=1))
+
+
+def convergence_summary():
+    """SW-11 headline numbers (convergence.py): change of the 32 x 10 model under refinement and
+    the report-only sensitivities, all normalised like the NRMSE (÷ ||measured field||)."""
+    cv = load("convergence.json")
+    base = cv["base"]
+    L = cv["layouts"]
+    sh = {k: np.isin(np.asarray(v["period"]), (0.8, 0.9)) for k, v in L.items()}
+    mx = lambda f: round(float(max(np.max(f(k, v)) for k, v in L.items())), 4)  # noqa: E731
+    lv = lambda v: v["levels"][base]  # noqa: E731
+    out = {
+        "layouts": list(L), "base_mesh": base, "levels": cv["levels"],
+        "panel_size_over_lambda_min_base": round(lv(L["L0"])["panel_over_lambda_min"], 4),
+        "dD_base_vs_richardson_short": mx(lambda k, v: np.asarray(lv(v)["dD_vs_richardson"])[sh[k]]),
+        "dD_base_vs_richardson_T1.0-1.5": mx(lambda k, v: np.asarray(lv(v)["dD_vs_richardson"])[~sh[k]]),
+        "dR_base_vs_richardson_all": mx(lambda k, v: lv(v)["dR_vs_richardson"]),
+        "nrmse_D_change_base_to_richardson": mx(lambda k, v: np.abs(np.subtract(lv(v)["nrmse_D"], v["richardson_nrmse_D"]))),
+        "nrmse_R_change_base_to_richardson": mx(lambda k, v: np.abs(np.subtract(lv(v)["nrmse_R"], v["richardson_nrmse_R"]))),
+        "dF_base_vs_finest": mx(lambda k, v: lv(v)["dF_rel"]),
+        "dA_base_vs_finest": mx(lambda k, v: lv(v)["dA_rel"]),
+        "dB_base_vs_finest": mx(lambda k, v: lv(v)["dB_rel"]),
+        "richardson_order_D": rng([v["richardson_order"]["D"] for v in L.values()]),
+        "lid_dD": mx(lambda k, v: [np.max(x["dD"]) for x in v["lid"].values()]),
+        "lid_dF": mx(lambda k, v: [np.max(x["dF_rel"]) for x in v["lid"].values()]),
+        "field_eval_tight_series_dD": mx(lambda k, v: [np.max(x["eigen_tight"]["dD"]) for x in v["field_eval"].values()]),
+        "field_eval_near_capytaine_dD": mx(lambda k, v: [np.max(x["near_capytaine"]["dD"]) for x in v["field_eval"].values()]),
+        "field_eval_capytaine_dD": mx(lambda k, v: [np.max(x["capytaine"]["dD"]) for x in v["field_eval"].values()]),
+        "repeat_RSS2_D": rng([cv["repeatability"][k]["D_RSS2"] for k in L]),
+        "repeat_RSS4_D": rng([cv["repeatability"][k]["D_RSS4"] for k in L]),
+        "nrmse_D_short_base": rng(np.concatenate([np.asarray(lv(v)["nrmse_D"])[sh[k]] for k, v in L.items()])),
+    }
+    if (sc.ASSETS / "convergence_sensitivity.json").exists():
+        s = load("convergence_sensitivity.json")
+        S = s["layouts"]
+        sm = lambda f: round(float(max(np.max(f(k, v)) for k, v in S.items())), 4)  # noqa: E731
+        geo = lambda v, names, q: [np.max(v["geometry"][g][q]) for g in names]  # noqa: E731
+        out["sensitivity"] = {
+            "sigma_device_m": s["sigma_device_m"], "sigma_probe_m": s["sigma_probe_m"], "n_draws": s["n_draws"],
+            "device_position_dD_rms_short": sm(lambda k, v: np.asarray(v["device_position"]["dD_rms"])[sh[k]]),
+            "device_position_dD_rms_all": sm(lambda k, v: v["device_position"]["dD_rms"]),
+            "probe_position_dD_rms_short": sm(lambda k, v: np.asarray(v["probe_position"]["dD_rms"])[sh[k]]),
+            "probe_position_dD_rms_all": sm(lambda k, v: v["probe_position"]["dD_rms"]),
+            "draft_5mm_dD": sm(lambda k, v: geo(v, ("draft-5mm", "draft+5mm"), "dD")),
+            "draft_5mm_dR": sm(lambda k, v: geo(v, ("draft-5mm", "draft+5mm"), "dR")),
+            "hinge_1cm_dD": sm(lambda k, v: geo(v, ("hinge_dx-1cm", "hinge_dx+1cm", "hinge_dz-1cm", "hinge_dz+1cm"), "dD")),
+            "hinge_1cm_dR": sm(lambda k, v: geo(v, ("hinge_dx-1cm", "hinge_dx+1cm", "hinge_dz-1cm", "hinge_dz+1cm"), "dR")),
+            "position_nrmse_D_p95_minus_p05_max": sm(lambda k, v: np.maximum(
+                np.subtract(v["device_position"]["nrmse_D_p95"], v["device_position"]["nrmse_D_p05"]),
+                np.subtract(v["probe_position"]["nrmse_D_p95"], v["probe_position"]["nrmse_D_p05"]))),
+        }
+    return out
 
 
 if __name__ == "__main__":
