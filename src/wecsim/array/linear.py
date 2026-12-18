@@ -67,7 +67,7 @@ from ..bem.solve import BodySpec, prepare_body, default_n_jobs
 
 LOG = logging.getLogger(__name__)
 
-__all__ = ["DeviceSpec", "ArrayBEM", "solve_response", "wave_field", "disturbance_coefficient",
+__all__ = ["DeviceSpec", "ArrayBEM", "solve_response", "device_incident_phase", "wave_field", "disturbance_coefficient",
            "eta_power_transfer", "directional_spectrum", "spectral_power", "q_factor", "energy_balance",
            "kochin_from_sources", "kochin_from_densities", "relative_dof_matrix", "sphere_device", "cylinder_device", "rm3_device", "rm3_spar_mesh",
            "incident_energy_flux", "group_velocity", "far_field_factor"]
@@ -929,8 +929,22 @@ def _blockdiag(local, n_dev):
     return out
 
 
+def device_incident_phase(arr: ArrayBEM, reference=None, k=None):
+    """Complex incident elevation ``(omega, wave_direction, device)`` at each device reference
+    point per unit amplitude at the global origin (Capytaine convention, ``exp(+i k.r)``).
+    ``reference`` defaults to the device positions."""
+    ds = arr._require() if k is None else None
+    k = ds.wavenumber.values if k is None else np.asarray(k, float)
+    ref = arr.positions if reference is None else np.atleast_2d(np.asarray(reference, float))[:, :2]
+    if ref.shape != (arr.n_devices, 2):
+        raise ValueError(f"incident_reference must be ({arr.n_devices}, 2)")
+    b = arr.wave_directions
+    proj = ref[None, :, 0] * np.cos(b)[:, None] + ref[None, :, 1] * np.sin(b)[:, None]   # (dir, dev)
+    return np.exp(1j * k[:, None, None] * proj[None])
+
+
 def solve_response(arr: ArrayBEM, *, pto_damping=None, pto_stiffness=None, mooring_stiffness=None,
-                   viscous_damping=None, wave_amplitude: float = 1.0):
+                   viscous_damping=None, wave_amplitude: float = 1.0, incident=None, incident_reference=None):
     """Complex motions and absorbed power of the full array (all hydrodynamic interactions).
 
     Device matrices default to those of ``arr.device`` (overrides take the same forms; they are
@@ -938,6 +952,15 @@ def solve_response(arr: ArrayBEM, *, pto_damping=None, pto_stiffness=None, moori
     ``(omega, wave_direction, dof)``, ``power`` ``(omega, wave_direction, device)`` (W, mean, for
     amplitude ``wave_amplitude``), ``power_viscous``, ``capture_width`` (m) = power / incident flux,
     ``incident_flux`` (W/m), and the assembled matrices.
+
+    Per-device incident wave (``incident``): complex incident amplitude at each device's
+    reference point (``incident_reference``, ``(N, 2)``, default the device positions), shape
+    ``(N,)``, ``(omega, N)`` or ``(omega, wave_direction, N)``; multiplied by
+    ``wave_amplitude``. The excitation of device ``d`` becomes ``F_d * a_d / exp(i k.r_d)``: the
+    BEM excitation re-referenced to the device point and driven by that device's own amplitude
+    (a local-plane-wave approximation; ``a_d = exp(i k.r_d)`` reproduces the uniform wave
+    exactly). ``incident_flux`` / ``capture_width`` stay per unit ``wave_amplitude`` of the
+    reference wave, and :func:`wave_field` is not defined for such a response.
     """
     import xarray as xr
     ds = arr._require()
@@ -961,6 +984,15 @@ def solve_response(arr: ArrayBEM, *, pto_damping=None, pto_stiffness=None, moori
     A = np.swapaxes(A, 1, 2)
     B = np.swapaxes(B, 1, 2)
     F = ds.excitation_force.transpose("omega", "wave_direction", "influenced_dof").values * wave_amplitude
+    if incident is not None:
+        a = np.asarray(incident, complex)
+        if a.ndim == 1:
+            a = a[None, None, :]
+        elif a.ndim == 2:
+            a = a[:, None, :]
+        a = np.broadcast_to(a, (len(w), F.shape[1], N))
+        fac = a / device_incident_phase(arr, incident_reference, ds.wavenumber.values)
+        F = F * fac[..., arr.device_of_dof()]
     W = w[:, None, None]
     Z = -W ** 2 * (M + A) - 1j * W * (B + Bpto + Bvis) + K
     xi = np.linalg.solve(Z[:, None], F[..., None])[..., 0]  # (omega, dir, dof)
@@ -989,7 +1021,8 @@ def solve_response(arr: ArrayBEM, *, pto_damping=None, pto_stiffness=None, moori
                       "B_pto": (("omega", "dof", "dof_2"), Bpto),
                       "B_viscous": (("omega", "dof", "dof_2"), Bvis)},
                      coords={**coords, "dof_2": dofs})
-    out.attrs.update(wave_amplitude=wave_amplitude, water_depth=arr.water_depth, rho=arr.rho, g=arr.g)
+    out.attrs.update(wave_amplitude=wave_amplitude, water_depth=arr.water_depth, rho=arr.rho, g=arr.g,
+                     per_device_incident=int(incident is not None))
     return out
 
 
@@ -1001,6 +1034,8 @@ def wave_field(resp, fs):
     diffracted + radiated) components.
     """
     import xarray as xr
+    if resp.attrs.get("per_device_incident", 0):
+        raise ValueError("wave_field needs a response to the uniform incident wave (no per-device incident)")
     a = resp.attrs.get("wave_amplitude", 1.0)
     xi = resp.xi.values / a
     er = fs.eta_radiation.values  # (w, dof, p)

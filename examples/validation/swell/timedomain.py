@@ -157,10 +157,13 @@ class HingePTO:
         return _P(*a, **kw)
 
 
-def simulate(layout, sea, mode="UM", dt=0.01, t_end=None, T_lag=0.0, kind="identified", elev_probe=15):
+def simulate(layout, sea, mode="UM", dt=0.01, t_end=None, T_lag=0.0, kind="identified", elev_probe=15,
+             incident="uniform"):
     """Run pywecsim for one SWELL record.  ``mode``: ``UM`` (Test 3, zero PTO force reference),
-    ``P`` or ``PI`` (Test 4).  Returns dict with time, theta (model dof, float up > 0), dtheta,
-    tau_ctrl ``(n_t, n_dev)`` and the absorbed power ``-tau_ctrl * dtheta``."""
+    ``P`` or ``PI`` (Test 4).  ``incident``: ``"uniform"`` (every float driven by the WP15 wave,
+    propagated by the BEM) or ``"device"`` (each float driven by the Test-1 record at its own
+    centre, ``bodyClass.setIncidentWave``; see incident.py).  Returns dict with time, theta (model
+    dof, float up > 0), dtheta, tau_ctrl ``(n_t, n_dev)`` and the absorbed power ``-tau_ctrl * dtheta``."""
     import warnings
     from wecsim import bodyClass, ptoClass, simulationClass, waveClass
     from wecsim.run import wecSim
@@ -178,9 +181,6 @@ def simulate(layout, sea, mode="UM", dt=0.01, t_end=None, T_lag=0.0, kind="ident
     if t_end is None:
         t_end = float(t[-1]) - 0.5
     t_end = round(np.floor(t_end / dt) * dt, 10)        # elevationImport needs an integer number of steps
-    sc.CACHE.mkdir(parents=True, exist_ok=True)
-    ef = sc.CACHE / f"eta_{layout}_{sea}.txt"
-    np.savetxt(ef, np.column_stack([t, eta]))
     simu = simulationClass()
     simu.startTime, simu.endTime, simu.dt, simu.rampTime = 0.0, t_end, dt, 0.0
     simu.solver = "ode4"
@@ -189,14 +189,25 @@ def simulate(layout, sea, mode="UM", dt=0.01, t_end=None, T_lag=0.0, kind="ident
     simu.verbose = 0
     simu.b2b = 1 if len(devs) > 1 else 0
     waves = waveClass("elevationImport")
-    waves.elevationFile = str(ef)
+    waves.elevationFile = np.column_stack([t, eta])      # in memory (parallel runs share no file)
     waves.waterDepth = sc.DEPTH
+    recs = None
+    if incident == "device":
+        import incident as inc
+        recs = inc.device_records(layout, s.name, mode, d)
+    elif incident != "uniform":
+        raise ValueError(f"incident must be 'uniform' or 'device', not {incident!r}")
     body = []
     for j, dv in enumerate(devs):
         b = bodyClass(str(h5))
         spec = float_spec(dv)
         b.mass = float(spec.mass)
         b.inertia = list(np.diag(spec.inertia))
+        if recs is not None:
+            wb = waveClass("elevationImport")
+            wb.elevationFile = np.column_stack([t, recs[dv]])
+            wb.waterDepth = sc.DEPTH
+            b.setIncidentWave(wb, reference=sc.DEVICE_XY[dv])
         body.append(b)
     ptos = []
     for j, dv in enumerate(devs):

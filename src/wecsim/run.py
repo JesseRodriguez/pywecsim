@@ -76,6 +76,17 @@ def initialize(simu, waves, body, constraint=None, pto=None, mooring=None):
     else:
         for wv in waves_list:
             wv.setup(None, None, simu.rampTime, simu.dt, simu.maxIt, simu.time, simu.gravity, simu.rho)
+    for b in bodies[:nh]:
+        # pywecsim extension: body-specific incident waves (bodyClass.setIncidentWave)
+        if b.incidentWave is not None:
+            iw = b.incidentWave
+            if any(iw is wv for wv in waves_list):
+                raise ValueError("body.incidentWave must be a separate waveClass object, not a global wave")
+            iw.checkInputs()
+            spb = b.hydroData[b.variableHydro["hydroForceIndexInitial"] - 1].simulation_parameters
+            iw.setup(np.asarray(spb.w, float).ravel(), spb.waterDepth, simu.rampTime, simu.dt, simu.maxIt,
+                     simu.time, simu.gravity, simu.rho)
+            b.checkIncidentWave(waves_list)
     for b in bodies:
         if b.nonlinearHydro > 0 or simu.paraview.get("option", 0) == 1 or b.morisonElement["option"] or \
                 (b.geometryFile not in (None, "", "NONE") and b.nonlinearHydro):

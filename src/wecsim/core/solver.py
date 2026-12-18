@@ -158,7 +158,8 @@ class BodyModel:
         # nonlinear hydro (spec 2.4): linear restoring replaced by the STL-based plugin force
         self.nonlinear = int(body.nonlinearHydro or 0)
         if self.hydro:
-            self.exc = Excitation(body, waves_list, simu, iH)
+            exc_waves = waves_list if body.incidentWave is None else [body.incidentWave]   # setIncidentWave
+            self.exc = Excitation(body, exc_waves, simu, iH)
             self.Khs = np.asarray(hf.linearHydroRestCoef, float)[:6, :6]
             self.volume = hf.volume
             self.cb = np.asarray(hf.centerBuoyancy, float).ravel()
@@ -219,7 +220,7 @@ class BodyModel:
                 cgk = np.asarray(h.centerGravity, float).ravel()
                 mk = float(getattr(h, "mass", self.mass))
                 self.sets.append(dict(
-                    exc=Excitation(body, waves_list, simu, k), Khs=np.asarray(h.linearHydroRestCoef, float)[:6, :6],
+                    exc=Excitation(body, exc_waves, simu, k), Khs=np.asarray(h.linearHydroRestCoef, float)[:6, :6],
                     cg_bem=cgk, netBuoy=self._net_buoy(mk, float(h.volume), cbk, cgk, rho, g),
                     quadDrag=np.asarray(h.quadDrag, float)[:6, :6], linDamp=np.asarray(h.linearDamping, float)[:6, :6],
                     fDamping=np.asarray(h.fDamping, float), fAddedMass=np.asarray(h.fAddedMass, float),

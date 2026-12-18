@@ -87,6 +87,12 @@ class bodyClass:
         #                    friction='deadzone'|'tanh', points=None (mesh panels)|(N,3), areas,
         #                    mesh, max_panels, seabed=None (flat at -waterDepth)|z|Seabed|file)
         self.seabedContact = None
+        # body-specific incident wave (pywecsim extension, see setIncidentWave and the waves guide,
+        # "Body-specific incident waves"): None (default: the global wave object drives the
+        # excitation) or a waveClass whose elevation/phase is defined at ``incidentReference``
+        self.incidentWave = None
+        #: (x, y) point at which ``incidentWave`` is defined; None = the global origin
+        self.incidentReference = None
         self.quadDrag = {"drag": np.zeros((6, 6)), "cd": np.zeros(6), "area": np.zeros(6)}
         self.QTFs = 0
         self.paraview = 1
@@ -231,12 +237,18 @@ class bodyClass:
         wavesList = waves if isinstance(waves, (list, tuple)) else [waves]
         wv = wavesList[0]
         w = wv.omega
-        direction = wv.direction
+        # pywecsim extension: a body-specific incident wave drives the excitation (the global wave
+        # still sets the radiation treatment); see setIncidentWave
+        ew = wv
+        if self.incidentWave is not None:
+            self.checkIncidentWave(wavesList)
+            ew = self.incidentWave
+        direction = ew.direction
         # Python-only wave-current interaction option: excitation coefficients at the intrinsic
         # frequency sigma (exact for Froude-Krylov on a uniform current; see wecsim.currents)
-        w_exc = w
-        if getattr(wv, "waveCurrentInteraction", False) and getattr(wv, "currentExcitation", "absolute") == "intrinsic":
-            w_exc = wv.intrinsicOmega
+        w_exc = ew.omega
+        if getattr(ew, "waveCurrentInteraction", False) and getattr(ew, "currentExcitation", "absolute") == "intrinsic":
+            w_exc = ew.intrinsicOmega
         rho, g = simu.rho, simu.gravity
         B2B = simu.b2b
         hf = self._hf(iH)
@@ -275,34 +287,38 @@ class bodyClass:
         hf.centerBuoyancy = np.asarray(hd.properties.centerBuoyancy, float).ravel()
         hf.centerGravity = np.asarray(hd.properties.centerGravity, float).ravel()
         wtype = wv.type
-        if wtype == "noWave":
+        etype = ew.type
+        if wtype not in ("noWave", "noWaveCIC", "regular", "regularCIC", "irregular", "spectrumImport",
+                         "spectrumImportFullDir", "elevationImport"):
+            raise ValueError(f"unknown wave type {wtype}")
+        # excitation: from the body's incident wave (the global wave unless incidentWave is set)
+        ref = self._incidentReferenceXY()
+        if etype in ("noWave", "noWaveCIC"):
             self.noExcitation(iH)
-            self.constAddedMassAndDamping(w, rho, B2B, iH)
-        elif wtype == "noWaveCIC":
-            self.noExcitation(iH)
-            self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
-        elif wtype == "regular":
+        elif etype in ("regular", "regularCIC"):
             self.regExcitation(w_exc, direction, rho, g, iH)
-            self.constAddedMassAndDamping(w, rho, B2B, iH)
-        elif wtype == "regularCIC":
-            self.regExcitation(w_exc, direction, rho, g, iH)
-            self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
-        elif wtype in ("irregular", "spectrumImport", "spectrumImportFullDir"):
+        elif etype in ("irregular", "spectrumImport", "spectrumImportFullDir"):
             dirBins = None
-            fds = getattr(wv, "fullDirectionalSpectrum", None)
+            fds = getattr(ew, "fullDirectionalSpectrum", None)
             if fds is not None:
                 dirBins = get(fds, "directions")
                 if isinstance(dirBins, str) or (dirBins is not None and np.size(dirBins) == 0):
                     dirBins = None
-            self.irrExcitation(w_exc, wv.bem["count"] if isinstance(wv.bem, dict) else wv.bem.count,
+            self.irrExcitation(w_exc, ew.bem["count"] if isinstance(ew.bem, dict) else ew.bem.count,
                                direction, rho, g, dirBins, iH)
-            self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
-        elif wtype == "elevationImport":
-            hf.userDefinedFe = np.zeros((len(wv.waveAmpTime[:, 1]), self.dof))
-            self.userDefinedExcitation(wv.waveAmpTime, simu.dt, direction, rho, g, iH)
-            self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
+        elif etype == "elevationImport":
+            hf.userDefinedFe = np.zeros((len(ew.waveAmpTime[:, 1]), self.dof))
+            self.userDefinedExcitation(ew.waveAmpTime, simu.dt, direction, rho, g, iH, reference=ref,
+                                       waterDepth=ew.waterDepth, deepWater=ew.deepWater)
         else:
-            raise ValueError(f"unknown wave type {wtype}")
+            raise ValueError(f"unknown wave type {etype}")
+        if ref is not None and etype in ("regular", "regularCIC", "irregular", "spectrumImport"):
+            self._shiftExcitationReference(hf.fExt, ew, ref)
+        # radiation: set by the global wave type
+        if wtype in ("noWave", "regular"):
+            self.constAddedMassAndDamping(w, rho, B2B, iH)
+        else:
+            self.irfInfAddedMassAndDamping(simu.cicTime, simu.stateSpace, rho, B2B, iH)
         if self.gbmDOF and self.gbmDOF > 0:
             gbm = hd.gbm
             hf.gbm = SimpleNamespace()
@@ -322,6 +338,118 @@ class bodyClass:
         if self.QTFs >= 1:
             from ..core.qtf import qtf_excitation
             qtf_excitation(self, wavesList, iH)
+
+    # ---------------------------------------------------------------- body-specific incident wave
+    def setIncidentWave(self, wave, reference=None):
+        """Drive this body's linear excitation with its own incident wave (pywecsim extension).
+
+        ``wave`` is a :class:`~wecsim.waves.waveClass` (any type but ``spectrumImportFullDir``;
+        ``elevationImport`` may be given an in-memory ``(n, 2)`` array as ``elevationFile``).
+        Its elevation and phases are taken to be those of the incident wave at the horizontal
+        point ``reference = (x, y)`` (global frame; ``None`` = the global origin, i.e. the wave
+        object simply replaces the global one for this body).
+
+        The BEM excitation coefficients ``X(omega, beta)`` are per unit incident amplitude *at
+        the global origin*. For a wave defined at ``r`` they are re-referenced to that point,
+        ``X_r = X exp(+i k (x cos(beta) + y sin(beta)))`` (WEC-Sim's ``eta = A cos(w t - k.x + phi)``),
+        so a body fed the record of a uniform wave measured at ``r`` gets exactly the excitation
+        it would get from that wave defined at the origin. For ``elevationImport`` the
+        excitation impulse response is recomputed from the re-referenced coefficients
+        (``wecsim.bemio.excitation_irf`` formula, same time and frequency grids as stored).
+
+        Scope: the linear BEM excitation (and mean drift) only. The radiation treatment
+        follows the global wave; the global wave still drives everything else (outputs,
+        Morison/panel drag, moorings, visualisation). Not supported with passive yaw, QTFs,
+        nonlinear hydro, Morison elements or full directional spectra. The interaction part of
+        the BEM excitation (waves scattered by the other bodies) is re-scaled with this body's
+        incident wave too: a local-plane-wave approximation, exact for a uniform wave.
+        """
+        self.incidentWave = wave
+        self.incidentReference = None if reference is None else tuple(np.asarray(reference, float).ravel()[:2])
+        return self
+
+    def _incidentReferenceXY(self):
+        if self.incidentWave is None or self.incidentReference is None:
+            return None
+        r = np.asarray(self.incidentReference, float).ravel()
+        if r.size < 2:
+            raise ValueError("body.incidentReference must be an (x, y) point")
+        return float(r[0]), float(r[1])
+
+    def checkIncidentWave(self, waves):
+        """Validate ``incidentWave`` against the global wave and the body options."""
+        wavesList = waves if isinstance(waves, (list, tuple)) else [waves]
+        wv, ew = wavesList[0], self.incidentWave
+        if not hasattr(ew, "type") or not hasattr(ew, "setup"):
+            raise TypeError("body.incidentWave must be a waveClass")
+        if ew.type == "spectrumImportFullDir" or wv.type == "spectrumImportFullDir":
+            raise NotImplementedError("body-specific incident waves are not supported with full directional spectra")
+        if wv.type in ("noWave", "regular"):
+            # constant (frequency-domain) radiation coefficients at the global wave frequency
+            if ew.type != "regular" or wv.type != "regular" or \
+                    not np.isclose(float(np.atleast_1d(ew.omega)[0]), float(np.atleast_1d(wv.omega)[0])):
+                raise ValueError("with a 'regular' (or 'noWave') global wave, body.incidentWave must be a "
+                                 "'regular' wave of the same frequency (use the *CIC types otherwise)")
+        elif ew.type == "regular":
+            raise ValueError("body.incidentWave of type 'regular' needs a 'regular' global wave; use 'regularCIC'")
+        if int(self.yaw.get("option", 0)) == 1:
+            raise NotImplementedError("body-specific incident waves are not supported with passive yaw")
+        if self.QTFs:
+            raise NotImplementedError("body-specific incident waves are not supported with QTFs")
+        if self.nonlinearHydro:
+            raise NotImplementedError("body-specific incident waves are not supported with nonlinear hydro")
+        if int(np.asarray(self.morisonElement.get("option", 0)).ravel()[0]):
+            raise NotImplementedError("body-specific incident waves are not supported with Morison elements")
+
+    @staticmethod
+    def _referencePhase(k, direction_deg, ref):
+        """``k (x cos(beta) + y sin(beta))``, broadcast as ``(ndir, nk)``."""
+        beta = np.deg2rad(np.atleast_1d(np.asarray(direction_deg, float)).ravel())
+        k = np.atleast_1d(np.asarray(k, float)).ravel()
+        return k[None, :] * (ref[0] * np.cos(beta)[:, None] + ref[1] * np.sin(beta)[:, None])
+
+    def _shiftExcitationReference(self, fExt, ew, ref):
+        """Re-reference the excitation coefficients (regular / irregular) to the point ``ref``."""
+        re = np.asarray(fExt.re, float)
+        im = np.asarray(fExt.im, float)
+        ph = self._referencePhase(ew.wavenumber, ew.direction, ref)        # (ndir, nw)
+        if re.ndim == 1:                                                    # regular: (dof,)
+            ph = ph[0, 0]
+        else:                                                               # (ndir, nw, dof)
+            if ph.shape[0] != re.shape[0]:
+                ph = np.broadcast_to(ph[:1], re.shape[:2])
+            ph = ph[:, :, None]
+        c, s = np.cos(ph), np.sin(ph)
+        fExt.re, fExt.im = re * c - im * s, re * s + im * c
+
+    def _shiftedExcitationIRF(self, iH, ref, direction, rho, g, waterDepth, deepWater):
+        """Excitation IRF (dof, ndir_bem, nt) of the coefficients re-referenced to ``ref``,
+        recomputed with the ``excitation_irf`` formula on the stored time grid (and frequency
+        grid if stored, else BEMIO's default 1001 points over the BEM range)."""
+        from ..bemio._util import interp1_linear
+        from ..bemio.wavenumber import calc_wave_number
+        hd = self._hd(iH)
+        ex = hd.hydro_coeffs.excitation
+        irf = ex.impulse_response_fun
+        t = np.asarray(irf.t, float).ravel()
+        bw = np.asarray(hd.simulation_parameters.w, float).ravel()
+        wg = get(irf, "w", None)
+        wg = np.linspace(bw.min(), bw.max(), 1001) if wg is None or np.size(wg) == 0 else np.asarray(wg, float).ravel()
+        re = interp1_linear(bw, np.asarray(ex.re, float), wg)                 # (dof, ndir, nw)
+        im = interp1_linear(bw, np.asarray(ex.im, float), wg)
+        k = calc_wave_number(wg, waterDepth, g, deepWater)
+        ph = self._referencePhase(k, np.atleast_1d(direction)[0], ref)[0]     # (nw,)
+        c, s = np.cos(ph), np.sin(ph)
+        re, im = re * c - im * s, re * s + im * c
+        C = np.cos(wg[None, :] * t[:, None])
+        S = np.sin(wg[None, :] * t[:, None])
+        dw = np.diff(wg)
+        K = np.zeros(re.shape[:2] + (t.size,))
+        for i in range(re.shape[0]):
+            for j in range(re.shape[1]):
+                Y = re[i, j][None, :] * C - im[i, j][None, :] * S
+                K[i, j, :] = (1 / np.pi) * (((Y[:, :-1] + Y[:, 1:]) @ dw) / 2.0)
+        return K * rho * g
 
     # ---------------------------------------------------------------- excitation preprocessing
     def noExcitation(self, iH):
@@ -427,11 +555,17 @@ class bodyClass:
         hf.fExt.fEHIM = onto_w(im)
         hf.fExt.fEHMD = onto_w(md)
 
-    def userDefinedExcitation(self, waveAmpTime, dt, direction, rho, g, iH):
+    def userDefinedExcitation(self, waveAmpTime, dt, direction, rho, g, iH, reference=None, waterDepth=None,
+                              deepWater=0):
         hf = self._hf(iH)
         hd = self._hd(iH)
         irf = hd.hydro_coeffs.excitation.impulse_response_fun
-        kf = np.asarray(irf.f, float) * rho * g
+        if reference is None:
+            kf = np.asarray(irf.f, float) * rho * g
+        else:   # body-specific incident record defined at ``reference`` (setIncidentWave)
+            if waterDepth is None:
+                waterDepth = float(np.asarray(hd.simulation_parameters.waterDepth).ravel()[0])
+            kf = self._shiftedExcitationIRF(iH, reference, direction, rho, g, waterDepth, deepWater)
         kt = np.asarray(irf.t, float).ravel()
         n = int(np.floor((kt.max() - kt.min()) / dt + 1e-9))
         t = kt.min() + dt * np.arange(n + 1)
