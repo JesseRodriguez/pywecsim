@@ -108,6 +108,47 @@ def main():
                 "q_P_measured_dev_median": round(float(np.median(q1)), 3),
                 "q_P_measured_range": rng(np.concatenate([v["q_meas"] for v in q.values()])),
                 "realisation_rel_diff": rng(list(e["realisation_scatter_theta_std"].values()))}
+    if (sc.ASSETS / "incident.json").exists():           # SW-10: per-device incident (incident.py)
+        f = load("incident.json")
+        nu = f["nonuniformity"]
+        fe = {}
+        for inc in ("uniform", "device"):
+            cs = f["layer_e"][inc]["cases"]
+            byf = {}
+            for mode in ("UM", "P", "PI"):
+                for sea in ("ISS1_1", "ISS2_1", "ISS3_1", "all"):
+                    sr, pr, cc = [], [], []
+                    for k, v in cs.items():
+                        if not k.endswith("_" + mode) or (sea != "all" and sea not in k):
+                            continue
+                        sr += list(np.array(v["theta_std_model"], float) / np.array(v["theta_std_meas"], float))
+                        cc += list(v["theta_corr"])
+                        if mode != "UM":
+                            pr += list(np.array(v["power_model"], float) / np.array(v["power_meas"], float))
+                    byf[f"{mode}_{sea}"] = {"std_ratio": rng(sr), "std_ratio_median": round(float(np.nanmedian(sr)), 3),
+                                            "corr": rng(cc)}
+                    if pr:
+                        byf[f"{mode}_{sea}"].update(power_ratio=rng(pr),
+                                                    power_ratio_median=round(float(np.nanmedian(pr)), 3))
+            qs = f["layer_e"][inc]["power_ratio_summary"]
+            fe[inc] = {"by_mode_sea": byf, "q_P_err_median": round(qs["abs_err_median"], 3),
+                       "q_P_err_p90": round(qs["abs_err_p90"], 3), "q_P_corr": round(qs["corr_model_meas"], 3)}
+        L1 = {inc: {k: [round(x, 3) for x in f["layer_e"][inc]["power_ratio"][f"L1_{k}"]["q_model"]]
+                    for k in ("ISS1_1_P", "ISS1_1_PI", "ISS2_1_P", "ISS3_1_P")} for inc in ("uniform", "device")}
+        L1["measured"] = {k: [round(x, 3) for x in f["layer_e"]["uniform"]["power_ratio"][f"L1_{k}"]["q_meas"]]
+                          for k in ("ISS1_1_P", "ISS1_1_PI", "ISS2_1_P", "ISS3_1_P")}
+        out["f"] = {"centre_ratio_dev_median_max": [round(x, 3) for x in nu["centre_ratio_dev_median_max"]],
+                    "realisation_change_median_max": [round(x, 3) for x in nu["realisation_change_median_max"]],
+                    "half_spacing_change_median_max": [round(x, 3) for x in nu["half_spacing_change_median_max"]],
+                    "regular_repeat_spread_median_max": [round(x, 3) for x in nu["regular_repeat_spread_median_max"]],
+                    "ISS_centre_ratio": {sn: {k: round(v, 3) for k, v in nu["sea_states"][sn]["centre_ratio"].items()}
+                                         for sn in ("ISS1_1", "ISS2_2", "ISS3_1")},
+                    "uniform_vs_layer_e_max_rel_diff_theta_std": f["uniform_vs_layer_e_max_rel_diff_theta_std"],
+                    "e": fe, "L1_q_P": L1,
+                    "pairs": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in f["pairs_summary"].items()},
+                    "d_qT": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in f["layer_d"]["summary"].items()},
+                    "d_qT_plane_phase": {k: (round(v, 3) if isinstance(v, float) else v)
+                                         for k, v in f["layer_d_plane_phase"]["summary"].items()}}
     w = load("walls.json")
     out["b"]["rigid_worse_cases"] = w["layer_b_tally"]
     sc.save_json(out, "summary.json")

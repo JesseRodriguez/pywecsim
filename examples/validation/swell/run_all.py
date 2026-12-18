@@ -12,8 +12,10 @@
 7. layer_d.py     array interaction ratios (excitation, motion)       -> layer_d.{json,png}
 8. walls.py       image convergence, wall-mediated interaction, early/late windows -> walls.{json,png}
 9. layer_e.py     pywecsim time-domain runs of Tests 3/4 (irregular)  -> layer_e.{json,png}
-10. checks.py     SHA-256, timing, hinge-projection and ISS2-1 checks  -> checks.json
-11. summary.py    headline numbers quoted in swell.md                  -> summary.json
+10. incident.py   per-device (Test-1 centre probe) incident wave, uniform vs per device (SW-10)
+                                                                       -> incident.{json,png}
+11. checks.py     SHA-256, timing, hinge-projection and ISS2-1 checks  -> checks.json
+12. summary.py    headline numbers quoted in swell.md                  -> summary.json
 
 The raw data (Mendeley doi:10.17632/n34wcksmts.2, CC BY 4.0) are read from ``--data`` (default:
 ``$SWELL_DATA``; one of the two is required) and never written to.  BEM
@@ -60,6 +62,7 @@ def main():
     run("walls.py")
     if not a.skip_td:
         run("layer_e.py", "--jobs", a.jobs)
+        run("incident.py", "--jobs", a.jobs)
         run("checks.py")
         run("summary.py")
 
