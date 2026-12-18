@@ -20,6 +20,12 @@ seconds of each analysis window (the measured statistics use the same window).  
 runs are depth-matched from the three BEM depths of ``triton/submerged.py``.  The output is the
 5-95 % band of each statistic and whether the measurement lies inside it
 (``docs/assets/triton/ensemble.json``, ``ensemble.png``).  Nothing is fitted.
+
+The band is the 5th-95th percentile (linear interpolation) of ``n`` members; with the default
+n = 20 that is essentially the 2nd-19th order statistic, so a coverage count carries a sampling
+noise of about one output.  Not covered: the drag reference area of the ring / plate (annulus or
+full disc, a factor 3; see the ``wp1_disc`` sensitivity variant of ``compare.py`` / ``compare20.py``),
+the alternative heave-plate datasets, the KC length (OD or ID) and the submerged static imbalance.
 """
 from __future__ import annotations
 
@@ -46,7 +52,15 @@ COMMON = [Param("law", dist="choice", values=LAWS), Param("cd_scale", 0.7, 1.4, 
           Param("friction_scale", 0.8, 1.2), Param("inertia_scale_u", 0.0, 1.0), Param("kt_u", 0.0, 1.0)]
 INERTIA = {"30": (0.85, 1.15), "20": (0.8, 1.2)}
 KT = {"30": (2.0e4, 8.0e4), "20": (2.5e4, 1.0e5)}
-DATA20 = "/Users/scsl/Documents/WECStuff/data/triton_wep/1to20/extracted"
+
+
+def data20():
+    """1:20 data directory: ``--data20`` (passed to the workers through ``TRITON_WEP_DATA``) or
+    the default of ``triton_wep/wep20_data.py``."""
+    import os
+    import wep20_data as wd
+    return os.environ.get("TRITON_WEP_DATA") or str(wd.DEFAULT_DATA)
+
 CHANNELS30 = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_bow")
 CHANNELS20 = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_1")
 CHANNELS_SUB = ("pitch", "payout_bow", "payout_port", "tension_bow", "tension_port")
@@ -134,8 +148,8 @@ def run_member(args):
     dx0 = json.loads((REPO / "docs/assets/triton_wep/comparison_baseline.json").read_text())["dx0"]
     w0 = pto20.WINDOW
     window = (w0[0], min(w0[1], w0[0] + max_dur)) if max_dur else w0
-    C2.simulate(t, "base", DATA20, dx0[wd.TEST_SEA[t]], window, tag="_" + label, opts_override=opts20(s, model))
-    return stats20(C2.compare_run(t, "base", DATA20, tag="_" + label)[0])
+    C2.simulate(t, "base", data20(), dx0[wd.TEST_SEA[t]], window, tag="_" + label, opts_override=opts20(s, model))
+    return stats20(C2.compare_run(t, "base", data20(), tag="_" + label)[0])
 
 
 def measured(run, max_dur):
@@ -148,7 +162,7 @@ def measured(run, max_dur):
         import submerged as S
         return stats_sub(S.compare_sub(run, f"{label}_{ARGS.model}", S.td.DEFAULT_DATA)[0], "meas")
     import compare20 as C2
-    return stats20(C2.compare_run(int(run[1:]), "base", DATA20, tag=f"_{label}_{ARGS.model}")[0], "meas")
+    return stats20(C2.compare_run(int(run[1:]), "base", data20(), tag=f"_{label}_{ARGS.model}")[0], "meas")
 
 
 def figure(cov, out):
@@ -197,7 +211,11 @@ def main():
     ap.add_argument("--model", default="wp1", choices=sorted(MODEL))
     ap.add_argument("--runs", nargs="+", default=["WT16", "WT17", "WT18", "T15", "T19", "WT23", "WT24"])
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton"))
+    ap.add_argument("--data20", default=None, help="1:20 data directory (default: wep20_data.DEFAULT_DATA)")
     ARGS = a = ap.parse_args()
+    if a.data20:
+        import os
+        os.environ["TRITON_WEP_DATA"] = a.data20
     ens = Ensemble(COMMON, n=a.n, seed=a.seed)
     jobs = [(i, s, rn, a.model, a.max_dur) for i, s in enumerate(ens.samples) for rn in a.runs]
     from concurrent.futures import ProcessPoolExecutor

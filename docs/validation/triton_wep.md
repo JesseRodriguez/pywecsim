@@ -79,7 +79,7 @@ which is git-ignored.
 | `wep20_params.py` | every model parameter with its source | `model_params.json` |
 | `bem20.py` | Capytaine BEM (float + plate, h = 6.1 m), one per tether setting | `_cache/triton20_L*.h5` |
 | `model20.py` | pywecsim model (shared plugins + Morison drag) | – |
-| `compare20.py` | per-sea dx0 identification, runs of every model version (`base`, `wp4`, `wp1_plate`, `wp1`), metrics, repeatability, sensitivity, figures | `comparison.json`, `before_after.png`, `spectra.png`, `timeseries.png`, `summary_ratios.png` |
+| `compare20.py` | per-sea dx0 identification, runs of every model version (`base`, `wp4`, `wp1_plate`, `wp1`, cross-validated `wp4_cv`, `wp1_cv`), metrics, repeatability, the `--variants` sensitivity runs (now `wp1_disc`; the original study's sensitivity variants are kept in `comparison_baseline.json`), figures | `comparison.json`, `before_after.png`, `spectra.png`, `timeseries.png`, `summary_ratios.png` |
 | `wep50_data.py`, `wep50.py`, `xlsx_lite.py` | 1:50 reader, PTO identification, scaled model, team model | `wep50.json`, `wep50_rao.png` |
 | `run_all.py` | the whole chain in order | all of the above |
 

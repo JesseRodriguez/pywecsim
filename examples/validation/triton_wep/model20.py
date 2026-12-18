@@ -39,7 +39,8 @@ def morison_plate(p, cd_heave=3.0, cd_horiz=1.5, n=12):
     zc = p["plate"]["z_top"] - 4 * mb.PLATE_A / (3 * np.pi)
     rg = np.column_stack([p["plate"]["dx"] + mb.PLATE_RM * np.cos(th) - cg[0], mb.PLATE_RM * np.sin(th),
                           np.full(n, zc - cg[2])])
-    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (mb.PLATE_RM - mb.PLATE_B) ** 2)
+    # heave reference area: the annulus (default) or the full disc of diameter OD (``area='disc'``)
+    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (0.0 if area == "disc" else (mb.PLATE_RM - mb.PLATE_B) ** 2))
     A_side = 2 * (mb.PLATE_RM + mb.PLATE_B) * mb.PLATE_A
     area = np.tile([A_side / n, A_side / n, A_plan / n], (n, 1))
     cd = np.tile([cd_horiz, cd_horiz, cd_heave], (n, 1))
@@ -48,7 +49,7 @@ def morison_plate(p, cd_heave=3.0, cd_horiz=1.5, n=12):
 
 
 def morison_plate_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_horiz=1.5, cd_scale=1.0,
-                     ca_scale=1.0, added_mass=None, n=12):
+                     ca_scale=1.0, added_mass=None, n=12, area="annulus"):
     """Plate drag from published heave-plate laws per element from the instantaneous KC
     (``wecsim.core.heave_plate``, KC = 2 pi a / OD): heave elements on the plan area, horizontal
     elements on the side area (Cd(KC) of ``surge_law`` or the constant ``cd_horiz``), optional
@@ -60,10 +61,11 @@ def morison_plate_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_h
     rg = np.column_stack([p["plate"]["dx"] + mb.PLATE_RM * np.cos(th) - cg[0], mb.PLATE_RM * np.sin(th),
                           np.full(n, zc - cg[2])])
     OD = 2 * (mb.PLATE_RM + mb.PLATE_B)
-    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (mb.PLATE_RM - mb.PLATE_B) ** 2)
+    # heave reference area: the annulus (default) or the full disc of diameter OD (``area='disc'``)
+    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (0.0 if area == "disc" else (mb.PLATE_RM - mb.PLATE_B) ** 2))
     A_side = 2 * (mb.PLATE_RM + mb.PLATE_B) * mb.PLATE_A
     z0 = np.zeros((n, 3))
-    sets = [dict(rg=rg, cd=np.tile([0.0, 0.0, 3.0], (n, 1)), ca=z0, area=np.tile([0, 0, A_plan / n], (n, 1)),
+    sets = [dict(rg=rg, cd=np.tile([0.0, 0.0, 3.0 * cd_scale], (n, 1)), ca=z0, area=np.tile([0, 0, A_plan / n], (n, 1)),
                  V=np.zeros(n)),
             dict(rg=rg, cd=np.tile([cd_horiz * cd_scale, cd_horiz * cd_scale, 0.0], (n, 1)), ca=z0,
                  area=np.tile([A_side / n, A_side / n, 0.0], (n, 1)), V=np.zeros(n))]
@@ -138,7 +140,7 @@ def build_case(p, h5, stl, wave_file, t_end, dt=0.01, ramp=20.0, cd_plate=(3.0, 
                pto_friction=False, pto_inertia=False, friction_scale=1.0,
                plate_drag="constant", plate_law="triton_d5_heave", plate_surge_law="triton_d5_surge",
                plate_cd_scale=1.0, plate_ca_scale=1.0, float_drag="morison", panel_cd=PANEL_CD, float_cd_scale=1.0,
-               inertia_scale=(1.0, 1.0, 1.0)):
+               inertia_scale=(1.0, 1.0, 1.0), plate_area="annulus"):
     """pywecsim case of the 1:20 model.  Defaults = the original model; options as in the 1:30
     ``model.build_case`` (PTO friction/inertia, KC plate drag, float panel drag, ensemble scales)."""
     from wecsim import bodyClass, constraintClass, simulationClass, waveClass
@@ -171,7 +173,8 @@ def build_case(p, h5, stl, wave_file, t_end, dt=0.01, ramp=20.0, cd_plate=(3.0, 
         info = json.loads((Path(h5).parent / f"bem_info_L{int(round(p['tether_pct'] * 10))}.json").read_text())
         bp.morisonElement = morison_plate_kc(p, plate_law, plate_surge_law, cd_horiz=cd_plate[1], cd_scale=plate_cd_scale,
                                              ca_scale=plate_ca_scale,
-                                             added_mass=(info["plate_added_mass_heave"], info["plate_added_mass_surge"]))
+                                             added_mass=(info["plate_added_mass_heave"], info["plate_added_mass_surge"]),
+                                             area=plate_area)
     else:
         bp.morisonElement = morison_plate(p, cd_plate[0] * plate_cd_scale, cd_plate[1] * plate_cd_scale)
     c1 = constraintClass("c1", "Floating (6DOF)", base="world", follower=1)

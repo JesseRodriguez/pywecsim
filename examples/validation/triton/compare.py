@@ -42,6 +42,12 @@ VARIANTS = {
     "wp13": dict(WP4, ring_drag="kc", float_drag="panel", nonlinear=2),      # all of the above
     "wp3_m1": dict(WP4, nonlinear=1),                                        # nonlinear, mean free surface
     "wp1_impl": dict(WP4, ring_drag="kc", float_drag="panel", pto_inertia="implicit"),  # wp1, implicit PTO inertia
+    # cross-validated PTO law: spring, damper, friction and inertia identified on WT16 only
+    # (calibration run), applied to WT17-18 (validation runs); the end stop stays pooled
+    "wp4_cv": dict(WP4, pto_calib="WT16"),
+    "wp1_cv": dict(WP4, ring_drag="kc", float_drag="panel", pto_calib="WT16"),
+    # ring heave Cd referred to the full disc (pi OD^2/4) instead of the annulus (3.0x the area)
+    "wp1_disc": dict(WP4, ring_drag="kc", float_drag="panel", pto_calib="WT16", ring_area="disc"),
     # sensitivity variants of the original study (relative to base, WT16)
     "wg1": {"src": 0},
     "cd_half": {"cd_ring": (1.5, 2.5), "cd_float": (0.5, 0.5, 0.5)},
@@ -53,7 +59,7 @@ VARIANTS = {
 }
 
 
-MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13")
+MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13", "wp4_cv", "wp1_cv")
 
 
 def simulate(name, variant, data, force=False, max_dur=None, opts_override=None, tag=None):
@@ -65,6 +71,11 @@ def simulate(name, variant, data, force=False, max_dur=None, opts_override=None,
     p = json.loads((tp.ASSETS / "model_params.json").read_text())
     opts = dict(VARIANTS[variant]) if opts_override is None else dict(opts_override)
     src = opts.pop("src", 1)
+    wave_scale = opts.pop("wave_scale", 1.0)
+    calib = opts.pop("pto_calib", None)
+    if calib:
+        p["pto"] = tp.pto_block_from_run(json.loads((tp.ASSETS / "pto_identification.json").read_text()),
+                                         calib, p["pto"])
     if opts.get("c_linear") == "fit":
         pid = json.loads((tp.ASSETS / "pto_identification.json").read_text())["summary"]
         opts["c_linear"] = [pid[t]["c_linear"] for t in ("bow", "port", "stbd")]
@@ -73,7 +84,7 @@ def simulate(name, variant, data, force=False, max_dur=None, opts_override=None,
     if max_dur:
         t1 = min(t1, t0 + max_dur)
     wf = HERE / "_cache" / f"waves_{name}_{tag or variant}.txt"   # one file per job (parallel runs)
-    M.spectrum_file(r, t0, t1, wf, src=src, t_pre=T_PRE)
+    M.spectrum_file(r, t0, t1, wf, src=src, t_pre=T_PRE, scale=wave_scale)
     case = M.build_case(name, p, HERE / "_cache/triton.h5", wf, t_end=T_PRE + (t1 - t0), **opts)
     out, bal = M.run_case(case)
     b0, b1 = out.bodies[0], out.bodies[1]
@@ -346,7 +357,7 @@ def main():
     payload = {"headline": a.headline, "runs": results[a.headline], "variants": results, "variant_table": table,
                "sensitivity": {"run": a.sens_run, "variants": sens},
                "definitions": {k: str(v) for k, v in VARIANTS.items()}}
-    Path(a.out, "comparison.json").write_text(json.dumps(payload, indent=1))
+    Path(a.out, "comparison.json").write_text(json.dumps(payload, separators=(",", ":")))  # compact
     for v in mv:
         for rn in a.runs:
             t = table[v][rn]
