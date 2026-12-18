@@ -125,3 +125,39 @@ def test_inertia_warning_for_large_time_step():
     p = _plugin(inertia=50.0)
     with pytest.warns(UserWarning, match="inertia"):
         p.setup(_model(dt=0.05))
+
+
+def _relax(p, m, n=400, dt=0.01, z=0.01):
+    """March the payout state with forward Euler, a major update before every step; the top
+    body is held 10 mm above its still-water position, so s relaxes to T = F0 + k s."""
+    s = np.zeros(1)
+    hist = []
+    for i in range(n):
+        ctx = _Ctx([[0, 0, z], [0, 0, -2.0]], s=s, t=i * dt)
+        p.major_update(m, ctx)
+        s = s + dt * p._eval(m, _Ctx([[0, 0, z], [0, 0, -2.0]], s=s, t=i * dt + 1e-9))[3]
+        hist.append(s[0])
+    return np.array(hist)
+
+
+def test_implicit_inertia_is_stable_where_explicit_diverges():
+    m = _model(dt=0.01)
+    s_eq = 0.01 * 4e4 / (4e4 + 1000.0)              # k_t (z - s) = k s
+    with pytest.warns(UserWarning, match="inertia"):
+        ex = _plugin(inertia=30.0)                  # m / (c dt) = 6
+        ex.setup(m)
+    assert not np.all(np.abs(_relax(ex, m)) < 1.0)  # explicit lagged acceleration blows up
+    im = _plugin(inertia=30.0, inertia_scheme="implicit")
+    im.setup(m)
+    h = _relax(im, m)
+    assert np.all(np.isfinite(h)) and h[-1] == pytest.approx(s_eq, rel=1e-3)
+
+
+def test_implicit_and_explicit_inertia_agree_for_small_mass():
+    m = _model(dt=0.001)
+    a = _plugin(inertia=0.05); a.setup(m)
+    b = _plugin(inertia=0.05, inertia_scheme="implicit"); b.setup(m)
+    ha, hb = _relax(a, m, n=300, dt=0.001), _relax(b, m, n=300, dt=0.001)
+    assert np.max(np.abs(ha - hb)) < 1e-2 * np.max(np.abs(ha))     # both first order in dt
+    with pytest.raises(ValueError):
+        _plugin(inertia_scheme="rk4")

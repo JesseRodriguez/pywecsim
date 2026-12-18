@@ -41,6 +41,7 @@ VARIANTS = {
     "wp1": dict(WP4, ring_drag="kc", float_drag="panel"),                    # + KC ring drag + float panel drag
     "wp13": dict(WP4, ring_drag="kc", float_drag="panel", nonlinear=2),      # all of the above
     "wp3_m1": dict(WP4, nonlinear=1),                                        # nonlinear, mean free surface
+    "wp1_impl": dict(WP4, ring_drag="kc", float_drag="panel", pto_inertia="implicit"),  # wp1, implicit PTO inertia
     # sensitivity variants of the original study (relative to base, WT16)
     "wg1": {"src": 0},
     "cd_half": {"cd_ring": (1.5, 2.5), "cd_float": (0.5, 0.5, 0.5)},
@@ -319,7 +320,7 @@ def main():
     ap.add_argument("--runs", nargs="+", default=list(td.RUNS))
     ap.add_argument("--model-variants", nargs="+", default=list(MODEL_VARIANTS),
                     help="model versions run on every sea state (the first is the baseline)")
-    ap.add_argument("--headline", default="wp4", help="model version shown in the figures and in 'runs'")
+    ap.add_argument("--headline", default="wp1", help="model version shown in the figures and in 'runs'")
     ap.add_argument("--variants", nargs="*", default=[], help="sensitivity variants (run on --sens-run only)")
     ap.add_argument("--sens-run", default="WT16", help="run used for the sensitivity variants")
     ap.add_argument("--jobs", type=int, default=3)

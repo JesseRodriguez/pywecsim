@@ -456,7 +456,7 @@ def main():
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton_wep"))
     ap.add_argument("--tests", type=int, nargs="+", default=list(TESTS))
     ap.add_argument("--model-variants", nargs="+", default=list(MODEL_VARIANTS))
-    ap.add_argument("--headline", default="wp4")
+    ap.add_argument("--headline", default="wp1")
     ap.add_argument("--variants", nargs="*", default=[], help="sensitivity variants (on --sens-tests only)")
     ap.add_argument("--sens-tests", type=int, nargs="+", default=[15, 19])
     ap.add_argument("--jobs", type=int, default=8)

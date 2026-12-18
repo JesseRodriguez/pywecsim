@@ -60,3 +60,11 @@ def test_failed_members_are_skipped():
 def test_parallel_matches_serial():
     ens = Ensemble([Param("a", 0.0, 1.0), Param("b", 1.0, 2.0)], n=6, seed=3)
     assert ens.run(_model, jobs=2) == [_model(s) for s in ens.samples]
+
+
+def test_diverged_member_is_dropped_from_every_band():
+    good = [dict(a=1.0 + 0.1 * i, b=10.0 + i) for i in range(9)]
+    bad = dict(a=float("nan"), b=2e39)                 # a blown-up run: NaN in one key, huge in another
+    cov = coverage(dict(a=1.4, b=14.0), good + [bad])
+    assert cov["a"]["n"] == 9 and cov["b"]["n"] == 9
+    assert cov["b"]["hi"] < 20.0 and cov["b"]["inside"]

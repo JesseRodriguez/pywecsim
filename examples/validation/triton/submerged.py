@@ -344,7 +344,7 @@ def main():
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton"))
     ap.add_argument("--runs", nargs="+", default=list(td.RUNS_SUB))
     ap.add_argument("--variants", nargs="+", default=["wp4", "wp1"])
-    ap.add_argument("--headline", default="wp4")
+    ap.add_argument("--headline", default="wp1")
     ap.add_argument("--jobs", type=int, default=24)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()

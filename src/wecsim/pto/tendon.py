@@ -16,10 +16,14 @@ Equations (per tendon ``j``)::
 ``F0`` is the still-water tension (spring preload); ``L0`` follows from it.  The payout ``s`` is
 a continuous plugin state.  The dissipative laws are combined and inverted by table,
 ``s' = (F_d + F_f)^-1 (T - F0 - k s - F_e(s) - m a)``, where ``a`` is the payout acceleration
-estimated by a backward difference of ``s'`` over the previous major time step.  That explicit
-treatment of the (small) sheave inertia is stable and accurate when the inertial time constant
-``m / c0`` (``c0`` = slope of the dissipative law at v = 0) is much shorter than the time step;
-:class:`TendonPTOPlugin` warns when ``m / (c0 dt) > 0.2``.  A slack tendon (T = 0) lets the
+estimated by a backward difference of ``s'`` over the previous major time step
+(``inertia_scheme='explicit'``, the default).  That explicit treatment of the (small) sheave
+inertia is stable and accurate when the inertial time constant ``m / c`` (``c`` = slope of the
+dissipative law) is much shorter than the time step; :class:`TendonPTOPlugin` warns when
+``m / (c0 dt) > 0.2`` at v = 0, but a shear-thinning damper can violate the condition at high
+payout rates and the step then diverges.  ``inertia_scheme='implicit'`` uses
+``m (s' - s'_prev) / dt`` (backward Euler in the payout rate, ``s'_prev`` from the previous major
+step) and inverts ``F_d + F_f + (m/dt) v`` instead, which is unconditionally stable.  A slack tendon (T = 0) lets the
 spring reel the sheave in through the damper.  The tendon forces are applied at the actual
 attachment points as external wrenches on both bodies, so every rigid-body mode drives the PTOs.
 
@@ -145,11 +149,13 @@ class TendonPTOPlugin(ForcePlugin):
     endstop_k, endstop_x0 : end-stop stiffness [N/m] and free payout [m] (scalar or (N,)).
     friction : None or dict with ``Fc`` [N], ``c_v`` [N s/m], ``v_eps`` [m/s] (scalars or (N,)).
     inertia : effective sheave/chain mass at the tendon [kg] (scalar or (N,)); 0 = massless PTO.
+    inertia_scheme : ``"explicit"`` (lagged acceleration, default) or ``"implicit"`` (backward Euler
+        in the payout rate; unconditionally stable).
     b_top, b_bot : 0-based body indices; ``prefix`` : output-name prefix.
     """
 
     def __init__(self, fairlead, padeye, F0, k, k_t, dampers, endstop_k=0.0, endstop_x0=1e9,
-                 friction=None, inertia=0.0, b_top=0, b_bot=1, prefix="body1_"):
+                 friction=None, inertia=0.0, b_top=0, b_bot=1, prefix="body1_", inertia_scheme="explicit"):
         self.Pf0 = np.atleast_2d(np.asarray(fairlead, float))
         self.Pr0 = np.atleast_2d(np.asarray(padeye, float))
         self.n = n = self.Pf0.shape[0]
@@ -174,14 +180,22 @@ class TendonPTOPlugin(ForcePlugin):
         self.m = _per_tendon(inertia, n, "inertia")
         if np.any(self.m < 0):
             raise ValueError("inertia must be >= 0")
+        if inertia_scheme not in ("explicit", "implicit"):
+            raise ValueError("inertia_scheme must be 'explicit' or 'implicit'")
+        self.inertia_scheme = inertia_scheme
+        self._laws = []
         # combined dissipative law (damper + friction) and its inverse
         self.inv = []
         for j, (Fd, inv) in enumerate(dampers):
             if self.Fc[j] == 0.0 and self.cv[j] == 0.0:
                 self.inv.append(inv)
+                self._laws.append(Fd)
             else:
                 law = (lambda v, _F=Fd, _j=j: _F(v) + friction_force(v, self.Fc[_j], self.cv[_j], self.veps[_j]))
                 self.inv.append(TableInverse(law, vsmall=max(0.05, 20 * self.veps[j])))
+                self._laws.append(law)
+        self._vprev = np.zeros(n)
+        self._mdt = np.zeros(n)
         self.b_top, self.b_bot, self.prefix = b_top, b_bot, prefix
         self._acc = np.zeros(n)
         self._last = None          # (t, sdot) at the previous major step
@@ -209,8 +223,18 @@ class TendonPTOPlugin(ForcePlugin):
         self._acc = np.zeros(self.n)
         self._last = None
         self._cache_key = None
+        self._vprev = np.zeros(self.n)
         dt = float(getattr(model.simu, "dt", 0.0) or 0.0)
-        if dt > 0 and np.any(self.m > 0):
+        if self.inertia_scheme == "implicit" and np.any(self.m > 0):
+            if dt <= 0:
+                raise ValueError("inertia_scheme='implicit' needs simu.dt > 0")
+            self._mdt = self.m / dt
+            for j in range(self.n):
+                if self.m[j] > 0:
+                    law = (lambda v, _L=self._laws[j], _c=self._mdt[j]: _L(v) + _c * v)
+                    vs = max(0.05, 20 * self.veps[j]) if self.Fc[j] > 0 else 0.05
+                    self.inv[j] = TableInverse(law, vsmall=vs)
+        elif dt > 0 and np.any(self.m > 0):
             for j in range(self.n):
                 c0 = _slope0(self.Fd[j]) + self.cv[j] + (self.Fc[j] / self.veps[j])
                 if self.m[j] / (c0 * dt) > 0.2:
@@ -236,7 +260,10 @@ class TendonPTOPlugin(ForcePlugin):
         u = dv / d[:, None]
         e = d - self.L0 - s
         T = np.where(e > 0, self.kt * e, 0.0)
-        Fnet = T - self.F0 - self.k * s - endstop_force(s, self.k_es, self.x0_es) - self.m * self._acc
+        if self.inertia_scheme == "implicit":
+            Fnet = T - self.F0 - self.k * s - endstop_force(s, self.k_es, self.x0_es) + self._mdt * self._vprev
+        else:
+            Fnet = T - self.F0 - self.k * s - endstop_force(s, self.k_es, self.x0_es) - self.m * self._acc
         sdot = np.array([self.inv[j](Fnet[j]) for j in range(self.n)], float)
         Ff = -T[:, None] * u                      # force on the top body at each fairlead
         W = np.zeros((2, 6))
@@ -252,6 +279,12 @@ class TendonPTOPlugin(ForcePlugin):
         if not np.any(self.m > 0):
             return
         sdot = self._eval(model, ctx)[3]
+        if self.inertia_scheme == "implicit":
+            self._acc = (sdot - self._vprev) * self._mdt / np.where(self.m > 0, self.m, 1.0)
+            self._vprev = sdot.copy()
+            self._cache_key = None
+            self._last = (ctx.t, sdot.copy())
+            return
         if self._last is not None and ctx.t > self._last[0]:
             self._acc = (sdot - self._last[1]) / (ctx.t - self._last[0])
             self._cache_key = None

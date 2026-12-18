@@ -170,6 +170,13 @@ def figure(cov, out):
         a.set_yticks(range(len(keys)))
         a.set_yticklabels(keys, fontsize=7)
         a.set_xscale("log")
+        from matplotlib.ticker import FixedLocator, NullFormatter, NullLocator, FormatStrFormatter
+        lo, hi = a.get_xlim()
+        ticks = [t for t in (0.25, 0.5, 1.0, 2.0, 4.0, 8.0) if lo <= t <= hi] or [1.0]
+        a.xaxis.set_major_locator(FixedLocator(ticks))
+        a.xaxis.set_major_formatter(FormatStrFormatter("%g"))
+        a.xaxis.set_minor_locator(NullLocator())
+        a.xaxis.set_minor_formatter(NullFormatter())
         a.set_title(rn, fontsize=9)
         a.grid(alpha=0.3)
         a.set_xlabel("model band / measured")

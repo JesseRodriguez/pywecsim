@@ -16,7 +16,25 @@ largest operational seas tested:
 | WT18 | Hs 0.208 m, Tp 3.47 s | Hs 6.25 m, Tp 19.0 s | Hm0 0.203 m, Tp 3.60 s | 1153 s |
 
 !!! summary "Result in one paragraph (December 2026 update)"
-    <<SUMMARY>>
+    Four work packages ([section 6](#6-closing-the-gaps-december-2026)) add physics without tuning
+    to any reported channel. **PTO friction and sheave inertia**, identified from the PTO load
+    cells (WP4), cut the mean-power over-prediction from +45–48 % to +21–31 %. **Replacing the
+    constant ring drag by the D5 Cd(KC) law of the Triton ring**, evaluated per element from the
+    instantaneous KC (WP1), removes the rest. In the headline model `wp1`, which also has
+    literature panel drag on the float, mean power is **0.88–0.92 ×** the measured value, bow payout
+    1.03–1.17 ×, stern payout 0.81–0.91 × and the tensions 0.86–1.08 ×, with unchanged correlations
+    (0.62–0.90). Part of this agreement is for the wrong reason: the bow PTO absorbs 1.09–1.11 ×
+    and the stern PTOs 0.68–0.77 × the measured power, because pitch is 12–17 % low, and heave is
+    still 15–31 % low. **Nonlinear hydrostatics and Froude–Krylov** on a watertight hull (WP3) do
+    not close the heave deficit and lower the correlations, so they are not in the headline model.
+    **The submerged runs WT23–28** (WP2, own BEM at three depths) show that the stroke
+    over-prediction is not hydrostatic. There the tensions are 3–60 % high, but the payouts are
+    1.2–4 × and the power 2–5 × the measured values, and the error is largest where the stroke is
+    smallest. That points to small-amplitude PTO behaviour (stiction), which a law identified on
+    the floating runs does not contain. A 20-member Latin-hypercube ensemble over the
+    undocumented inputs brackets the measured power and largest tension in all three floating
+    runs, but not heave, the submerged stroke or most 1:20 channels: 14 of 30, 5 of 20 and
+    3 of 16 outputs lie inside the 5–95 % band.
 
 ??? note "Original summary (baseline model, before the December 2026 work packages)"
     The model's only inputs are the drawings, the documented masses, a PTO law identified from the
@@ -447,14 +465,15 @@ hydrodynamics (the PTO load cells). The model versions are cumulative and are al
 The tendon PTO is now a core plugin, `wecsim.pto.TendonPTOPlugin`, with viscous + regularised
 Coulomb friction and the sheave/chain inertia (see
 [Constraints & PTOs](../user-guide/constraints-ptos.md#tendon-ptos-pywecsim-extension)); the
-identification is in section 1. The friction dissipates 3.5–5 N on each tendon, which is
-comparable to the damper force at small payout rates. With friction and inertia the mean power ratio falls from 1.45–1.48 to **1.21–1.31** and the
+identification is in section 1. The Coulomb friction force is 3.6–5.2 N on each tendon, which
+is comparable to the damper force at small payout rates. With friction and inertia, the mean
+power ratio falls from 1.45–1.48 to **1.21–1.31** and the
 payout std ratio from 1.18–1.40 to 1.12–1.31 (bow) and from 1.22–1.27 to 1.12–1.13 (stern).
 Heave, pitch, surge and the tensions change by less than 4 %. Friction therefore removes about a
 third (WT16) to a half (WT18) of the power excess (power is the damper force times the payout
 rate, as measured; the friction dissipates energy that the dampers then do not see, and slightly
-reduces the stroke). The inertia term is small (2.4 kg on the bow sheave, ≤ 0.7 kg on the stern ones). The
-friction parameters come from the load-cell force balance only, so none of the reported channels
+reduces the stroke). The inertia term is small (2.4 kg on the bow sheave, ≤ 0.7 kg on the stern
+ones). The friction parameters come from the load-cell force balance only, so none of the reported channels
 was used.
 
 ### WP3: nonlinear hydrostatics and Froude–Krylov
@@ -627,11 +646,103 @@ window. Runs: WT16–18, the 1:20 Tests 15 (IWS2) and 19 (IWS4), and the submerg
 
 ![ensemble](../assets/triton/ensemble.png)
 
-<<ENSTEXT>>
+**Ensemble 5–95 % band divided by the measured value (median in brackets); in = measured value inside the band.** 1:30 floating:
+
+| Output | WT16 | WT17 | WT18 |
+|---|---|---|---|
+| heave | 0.46–0.75 (0.69) **out** | 0.64–0.85 (0.82) **out** | 0.71–0.89 (0.87) **out** |
+| pitch | 0.49–0.96 (0.85) **out** | 0.63–0.99 (0.87) **out** | 0.69–0.97 (0.87) **out** |
+| surge | 0.76–0.97 (0.82) **out** | 0.77–1.06 (0.85) **in** | 0.80–1.04 (0.88) **in** |
+| bow payout | 1.00–1.18 (1.08) **in** | 1.07–1.56 (1.27) **out** | 1.13–1.75 (1.31) **out** |
+| port payout | 0.55–1.08 (0.89) **in** | 0.80–1.11 (0.95) **in** | 0.88–1.25 (1.05) **in** |
+| bow tension | 1.01–1.14 (1.05) **out** | 1.04–1.30 (1.15) **out** | 1.04–1.38 (1.16) **out** |
+| port tension | 0.65–1.05 (0.93) **in** | 0.78–1.03 (0.90) **in** | 0.83–0.99 (0.92) **out** |
+| bow mooring | 0.46–0.58 (0.50) **out** | 0.56–0.79 (0.64) **out** | 0.61–0.80 (0.69) **out** |
+| mean power | 0.66–1.30 (0.98) **in** | 0.78–1.24 (1.02) **in** | 0.80–1.25 (1.10) **in** |
+| max tension | 0.89–1.09 (0.99) **in** | 0.91–1.11 (0.99) **in** | 0.97–1.21 (1.02) **in** |
+| **inside the band** | **5 / 10** | **5 / 10** | **4 / 10** |
+
+1:20 (Tests 15, IWS2, and 19, IWS4):
+
+| Output | T15 | T19 |
+|---|---|---|
+| heave | 0.78–1.00 (0.95) **out** | 0.85–0.95 (0.93) **out** |
+| pitch | 0.53–0.70 (0.67) **out** | 0.83–0.99 (0.92) **out** |
+| surge | 1.16–1.34 (1.26) **out** | 0.57–0.67 (0.62) **out** |
+| bow payout | 0.86–1.16 (1.04) **in** | 0.68–1.21 (1.05) **in** |
+| port payout | 0.58–0.88 (0.77) **out** | 0.56–0.93 (0.84) **out** |
+| bow tension | 0.73–0.95 (0.86) **out** | 0.65–1.07 (0.94) **in** |
+| port tension | 0.60–0.84 (0.77) **out** | 0.54–0.77 (0.71) **out** |
+| mooring 1 | 0.78–0.84 (0.82) **out** | 0.65–0.73 (0.69) **out** |
+| mean power | 0.46–0.91 (0.74) **out** | 0.42–1.18 (0.92) **in** |
+| max tension | 0.91–0.95 (0.92) **out** | 0.95–1.02 (1.00) **in** |
+| **inside the band** | **1 / 10** | **4 / 10** |
+
+1:30 submerged (wave-frequency part, depth-matched):
+
+| Output | WT23 | WT24 |
+|---|---|---|
+| pitch (wf) | 0.48–0.93 (0.82) **out** | 0.44–1.38 (1.07) **in** |
+| bow payout (wf) | 1.55–2.13 (1.70) **out** | 1.68–2.90 (1.86) **out** |
+| port payout (wf) | 2.31–3.63 (2.51) **out** | 2.73–4.86 (3.16) **out** |
+| bow tension (wf) | 1.14–1.38 (1.21) **out** | 1.07–1.56 (1.14) **out** |
+| port tension (wf) | 1.36–1.81 (1.43) **out** | 1.33–1.92 (1.44) **out** |
+| mean power | 2.90–5.47 (3.37) **out** | 2.82–6.95 (3.56) **out** |
+| bow tension pk-pk | 0.97–1.25 (1.04) **in** | 0.87–1.32 (0.95) **in** |
+| bow payout pk-pk | 1.03–1.56 (1.15) **out** | 1.12–2.10 (1.26) **out** |
+| **inside the band** | **1 / 8** | **2 / 8** |
+
+Coverage (measured value inside the 5–95 % band): **14 of 30 outputs for WT16–18, 5 of 20 for
+the 1:20 tests and 3 of 16 for WT23–24.**
+
+* **Floating 1:30.** Mean power and the largest tension are inside the band in all three runs,
+  and the power band is wide (0.66–1.30 × in WT16): the open inputs alone allow about ±30 % in
+  power. Heave is outside the band, below it, in every run, so the input uncertainties cannot
+  explain the heave deficit. The upper edge of the pitch band (0.96–0.99) just misses. In WT17–18
+  the bow payout and tension bands lie above the measurement. The bow mooring band lies far below
+  it, because the model has no drift force.
+* **1:20.** In IWS4 (Test 19) power, bow payout and bow tension are inside. In IWS2 (Test 15) only
+  the bow payout is: the measured power lies above the band (0.46–0.91 ×), and pitch, surge, the
+  stern channels and the mooring are outside. The plate drag law over-damps the 1:20 model over
+  its whole uncertainty range.
+* **Submerged.** Only the bow tension pk-pk (and WT24 pitch) are inside. The stroke and power
+  excess (power band 2.8–7 ×) is far outside the input uncertainty, so it is a structural model
+  error, not a parameter error (see WP2).
+* **Cost and failures.** 20 members × 7 runs = 220 simulations of 600 s (the submerged runs at
+  three depths each), about 3.5 h on 28 cores. One WT16 member (tendon stiffness 7.3·10⁴ N/m,
+  lower drag envelope) diverged in the explicit PTO-inertia update, because the shear-thinning
+  damper's slope at high payout rate is too small for the lagged-acceleration scheme. It is
+  dropped (WT16 uses 19 members). The new `inertia_scheme="implicit"` of `TendonPTOPlugin` is
+  unconditionally stable (unit test). For the headline WT16 run the implicit and explicit schemes
+  agree within 0.15 % on every reported statistic (`sensitivity` → `wp1_impl` in
+  `comparison.json`), so the published runs are unaffected.
 
 ### What remains unexplained
 
-<<REMAINS>>
+1. **Heave is 15–31 % low in every model version** (WT16 worst), including the nonlinear one. The
+   candidates are the reconstructed hull (no CAD: displacement and waterplane area are right, but
+   the flare is not known), the undocumented PhaseSpace reference point (if it is not at the
+   float origin, the "heave" channel mixes in pitch), and second-order and bound-wave content in
+   the steep WT16 input (the measured 0.8 Hz energy).
+2. **Pitch is 12–17 % low with the new drag**, so the bow/stern power split is wrong: bow
+   1.09–1.11 ×, stern 0.68–0.77 ×. The pitch inertia is from the drawings; the ensemble varies it
+   by ±15 %.
+3. **The ring drag below the measured KC.** The flume KC (0.02–0.4) lies under the smallest D5 KC
+   (0.52 heave, 0.79 surge). The extrapolation, clamped at a factor 3 in KC, is the largest single
+   assumption of the headline model. The same law over-damps the 1:20 trough
+   ([1:20 page](triton_wep.md#8-closing-the-gaps-december-2026)). Forced-oscillation data for an
+   annular ring at KC 0.02–0.5 are needed; none of the four published datasets reaches below
+   KC 0.2 for this geometry.
+4. **The submerged stroke excess**: the small-amplitude PTO law (stiction, backlash), the
+   submerged-float hydrodynamics, the line-float geometry (upper line 1.05 m solved against
+   1.67 m documented) and the long-period floating → submerged reduction (WT18 → WT25: 0.38–0.48
+   simulated against 0.71 measured).
+5. **Low-frequency surge and the mean mooring tension.** There is still no second-order drift
+   force, and the bow mooring std is now 30–50 % low.
+6. **Sway, roll and yaw** come from tank asymmetries that the symmetric model does not contain
+   (unchanged).
+7. **Snap loads.** The WT28 bow tendon goes slack and then snaps four times in the tank (minimum
+   −117 N on the load cell); the model does not reproduce this.
 
 ## Assumptions not fixed by the documents
 

@@ -19,7 +19,20 @@ plugin, quasi-static mooring legs, the static-balance correction, panel utilitie
 comparison metrics. The 1:30 scripts import them, and a 25 s 1:30 run is bit-identical before
 and after the move.
 
-!!! summary "Result in one paragraph"
+!!! summary "Result in one paragraph (December 2026 update)"
+    The [section 8](#8-closing-the-gaps-december-2026) work packages add PTO friction identified
+    from the PTO force balance (WP4) and a KC-dependent plate drag law chosen by geometry (WP1);
+    nothing is tuned to the reported channels. **Friction alone brings the mean power from
+    1.12–1.24 to 0.94–1.07 × the measured value in IWS2 and IWS1, and from 1.68–1.75 to
+    1.33–1.36 × in IWS4**; heave, pitch and surge change by ≤ 4 %. The plate drag law (the D5
+    Triton-ring curve, extrapolated to the basin KC of 0.04–0.34) then **over-damps** the 1:20
+    model. In the headline version `wp1`, power is 0.70–0.82 × (IWS2, IWS1) and 0.85–0.87 × (IWS4).
+    The bow payout becomes right in IWS2 and IWS4 (0.98–1.03), and the IWS4 end-stop hits
+    disappear as in the tank, but the stern payouts and tensions fall 20–32 % low in IWS2 and
+    IWS4 and pitch is 7–34 % low. Heave stays at 0.92–1.01. The 1:20 trough evidently needs its own drag data; the
+    1:20 results cannot be used to re-select the law without tuning to them.
+
+??? note "Original summary (baseline model, before the December 2026 work packages)"
     Eight 1:20 runs were compared, in three low-steepness seas: IWS2 × 4 repeats, IWS1 × 2 and
     IWS4 × 2, all without end-stop hits. The model's inputs are the drawings, the documented
     target masses, PTO laws identified per run from the PTO load cells, and the wave measured at
@@ -66,7 +79,7 @@ which is git-ignored.
 | `wep20_params.py` | every model parameter with its source | `model_params.json` |
 | `bem20.py` | Capytaine BEM (float + plate, h = 6.1 m), one per tether setting | `_cache/triton20_L*.h5` |
 | `model20.py` | pywecsim model (shared plugins + Morison drag) | – |
-| `compare20.py` | per-sea dx0 identification, runs, metrics, repeatability, sensitivity, figures | `comparison.json`, `spectra.png`, `timeseries.png`, `summary_ratios.png` |
+| `compare20.py` | per-sea dx0 identification, runs of every model version (`base`, `wp4`, `wp1_plate`, `wp1`), metrics, repeatability, sensitivity, figures | `comparison.json`, `before_after.png`, `spectra.png`, `timeseries.png`, `summary_ratios.png` |
 | `wep50_data.py`, `wep50.py`, `xlsx_lite.py` | 1:50 reader, PTO identification, scaled model, team model | `wep50.json`, `wep50_rao.png` |
 | `run_all.py` | the whole chain in order | all of the above |
 
@@ -279,6 +292,11 @@ dx = dx0 − x̄_NP, as in the 1:30 work:
 
 ## 5. Results, 1:20
 
+The tables of sections 5 and 6 are the **original (baseline) model**; their numbers are kept in
+`comparison_baseline.json`. The December 2026 versions are compared in
+[section 8](#8-closing-the-gaps-december-2026); the figures of this section now show the headline
+version `wp1`.
+
 All metrics are over the 1500 s window 250–1750 s, about 680 peak periods in IWS2. The figures
 of each run are in `comparison.json`. "Correlation" is the zero-lag correlation of the model
 and measured time series, means removed. Surge, sway, yaw and the mooring tensions are also
@@ -392,6 +410,9 @@ Findings:
 
 ## 6. What limits the agreement (1:20)
 
+This is the diagnosis of the baseline model; points 1 and 4 were addressed in
+[section 8](#8-closing-the-gaps-december-2026).
+
 Most to least important, as far as the data and the sensitivity runs show:
 
 1. **Viscous damping of the plate and the float.** The bow payout and power excess, and the
@@ -486,3 +507,98 @@ All entries are model/measured ratios of the first-harmonic amplitude (power: me
   and its pitch dynamics evidently differ. The scaled 1:20 model reproduces the 1:50 heave and the
   stern-PTO response, but not the bow PTO or pitch. A proper 1:50 validation needs at least the
   float mass properties, the tether length and the plate weight.
+
+## 8. Closing the gaps (December 2026)
+
+The work packages of the [1:30 page](triton.md#6-closing-the-gaps-december-2026) were applied to
+the 1:20 model with the same rule: nothing is tuned to a reported channel. The model versions are
+cumulative and all kept in `comparison.json` (`variants`, `variant_table`); `comparison_baseline.json`
+holds the original numbers of section 5.
+
+| Version | Contents |
+|---|---|
+| `base` | the original model (sections 4–5) |
+| `wp4` | + Coulomb/viscous PTO friction identified per run from the force balance |
+| `wp1_plate` | `wp4` + KC-dependent plate drag (D5 heave and surge laws, instantaneous KC per element) |
+| `wp1` | `wp1_plate` + panel drag on the float hull (C_d 1.9 normal to the bottom, 1.0 horizontal) — **headline** |
+
+WP3 (nonlinear hydrostatics) was not run at 1:20: heave is already inside the repeatability band,
+and at 1:30 it made the phase worse. The 1:20 float has no submerged runs (WP2).
+
+![before / after, 1:20](../assets/triton_wep/before_after.png)
+
+**Standard-deviation ratio pywecsim / measured (power: ratio of the means)**
+
+| Channel (1 / 6 / 15 / 16 / 4 / 17 / 8 / 19) | `base` | `wp4` | `wp1_plate` | `wp1` |
+|---|---|---|---|---|
+| heave | 1.01 / 1.02 / 1.00 / 1.02 / 1.07 / 1.03 / 0.93 / 0.93 | 1.03 / 1.04 / 1.03 / 1.04 / 1.10 / 1.07 / 0.95 / 0.96 | 0.98 / 0.98 / 0.97 / 0.98 / 1.02 / 1.02 / 0.93 / 0.93 | 0.96 / 0.97 / 0.95 / 0.97 / 1.01 / 1.01 / 0.92 / 0.93 |
+| pitch | 0.77 / 0.77 / 0.72 / 0.75 / 0.87 / 0.82 / 1.05 / 1.08 | 0.80 / 0.80 / 0.74 / 0.78 / 0.91 / 0.86 / 1.06 / 1.09 | 0.72 / 0.72 / 0.67 / 0.70 / 0.83 / 0.81 / 0.93 / 0.95 | 0.71 / 0.71 / 0.66 / 0.69 / 0.82 / 0.80 / 0.91 / 0.93 |
+| surge | 1.31 / 1.31 / 1.32 / 1.31 / 1.47 / 1.30 / 0.62 / 0.63 | 1.31 / 1.32 / 1.33 / 1.31 / 1.48 / 1.31 / 0.63 / 0.64 | 1.23 / 1.23 / 1.23 / 1.22 / 1.40 / 1.26 / 0.60 / 0.62 | 1.22 / 1.22 / 1.22 / 1.21 / 1.39 / 1.25 / 0.60 / 0.62 |
+| bow payout | 1.31 / 1.32 / 1.29 / 1.32 / 0.96 / 0.96 / 1.36 / 1.40 | 1.17 / 1.20 / 1.17 / 1.20 / 0.90 / 0.89 / 1.25 / 1.28 | 1.02 / 1.04 / 1.02 / 1.04 / 0.83 / 0.82 / 0.99 / 1.01 | 1.00 / 1.03 / 1.00 / 1.03 / 0.83 / 0.82 / 0.98 / 1.00 |
+| port payout | 1.05 / 1.07 / 1.01 / 1.05 / 1.30 / 1.23 / 1.33 / 1.32 | 0.95 / 0.98 / 0.90 / 0.94 / 1.20 / 1.12 / 1.00 / 0.99 | 0.80 / 0.83 / 0.76 / 0.79 / 1.01 / 0.96 / 0.82 / 0.81 | 0.78 / 0.80 / 0.74 / 0.77 / 0.98 / 0.93 / 0.80 / 0.79 |
+| bow tension | 0.97 / 0.99 / 0.97 / 0.99 / 0.82 / 0.78 / 1.14 / 1.16 | 0.96 / 0.98 / 0.96 / 0.98 / 0.85 / 0.81 / 1.11 / 1.13 | 0.85 / 0.88 / 0.85 / 0.88 / 0.79 / 0.76 / 0.90 / 0.91 | 0.85 / 0.87 / 0.85 / 0.87 / 0.79 / 0.76 / 0.89 / 0.90 |
+| port tension | 0.87 / 0.91 / 0.84 / 0.87 / 1.10 / 1.00 / 0.86 / 0.85 | 0.90 / 0.93 / 0.87 / 0.90 / 1.15 / 1.05 / 0.81 / 0.80 | 0.79 / 0.81 / 0.76 / 0.78 / 1.00 / 0.93 / 0.70 / 0.69 | 0.77 / 0.80 / 0.74 / 0.77 / 0.98 / 0.91 / 0.69 / 0.68 |
+| mooring 1 | 0.82 / 0.92 / 0.85 / 0.93 / 1.03 / 0.90 / 0.91 / 0.73 | 0.83 / 0.92 / 0.85 / 0.93 / 1.03 / 0.90 / 0.92 / 0.74 | 0.81 / 0.90 / 0.83 / 0.91 / 1.01 / 0.88 / 0.93 / 0.74 | 0.80 / 0.88 / 0.81 / 0.89 / 0.99 / 0.86 / 0.87 / 0.70 |
+| mean power | 1.21 / 1.24 / 1.12 / 1.21 / 1.21 / 1.12 / 1.68 / 1.75 | 1.01 / 1.05 / 0.94 / 1.02 / 1.07 / 0.98 / 1.33 / 1.36 | 0.77 / 0.80 / 0.72 / 0.78 / 0.85 / 0.79 / 0.87 / 0.89 | 0.74 / 0.78 / 0.70 / 0.75 / 0.82 / 0.77 / 0.85 / 0.87 |
+| max bow tension | 0.92 / 0.92 / 0.91 / 0.93 / 0.92 / 0.92 / 1.68 / 1.99 | 0.92 / 0.93 / 0.92 / 0.94 / 0.93 / 0.92 / 1.18 / 1.27 | 0.90 / 0.90 / 0.89 / 0.91 / 0.90 / 0.90 / 0.99 / 0.99 | 0.89 / 0.89 / 0.88 / 0.90 / 0.91 / 0.90 / 0.99 / 0.99 |
+
+**Zero-lag correlation with the measured time series**
+
+| Channel (1 / 6 / 15 / 16 / 4 / 17 / 8 / 19) | `base` | `wp4` | `wp1_plate` | `wp1` |
+|---|---|---|---|---|
+| heave | 0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.95 | 0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.96 | 0.96 / 0.97 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95 | 0.96 / 0.97 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95 |
+| pitch | 0.80 / 0.80 / 0.74 / 0.78 / 0.86 / 0.81 / 0.66 / 0.65 | 0.80 / 0.80 / 0.74 / 0.78 / 0.85 / 0.81 / 0.62 / 0.62 | 0.83 / 0.84 / 0.78 / 0.81 / 0.85 / 0.81 / 0.64 / 0.64 | 0.83 / 0.84 / 0.78 / 0.81 / 0.85 / 0.81 / 0.65 / 0.65 |
+| surge | 0.75 / 0.71 / 0.70 / 0.73 / 0.42 / 0.47 / 0.54 / 0.54 | 0.75 / 0.71 / 0.70 / 0.73 / 0.42 / 0.47 / 0.52 / 0.53 | 0.76 / 0.73 / 0.72 / 0.74 / 0.45 / 0.52 / 0.62 / 0.63 | 0.74 / 0.71 / 0.70 / 0.72 / 0.44 / 0.50 / 0.60 / 0.61 |
+| bow payout | 0.81 / 0.79 / 0.81 / 0.82 / 0.56 / 0.80 / 0.84 / 0.87 | 0.82 / 0.80 / 0.82 / 0.82 / 0.57 / 0.80 / 0.83 / 0.86 | 0.79 / 0.77 / 0.80 / 0.80 / 0.53 / 0.79 / 0.80 / 0.84 | 0.80 / 0.78 / 0.81 / 0.81 / 0.53 / 0.80 / 0.81 / 0.85 |
+| port payout | 0.95 / 0.95 / 0.95 / 0.95 / 0.92 / 0.92 / 0.48 / 0.53 | 0.95 / 0.95 / 0.95 / 0.95 / 0.91 / 0.92 / 0.52 / 0.57 | 0.95 / 0.95 / 0.95 / 0.95 / 0.89 / 0.92 / 0.56 / 0.62 | 0.95 / 0.95 / 0.94 / 0.94 / 0.89 / 0.92 / 0.57 / 0.63 |
+| bow tension | 0.74 / 0.71 / 0.76 / 0.76 / 0.47 / 0.76 / 0.78 / 0.82 | 0.79 / 0.75 / 0.79 / 0.80 / 0.50 / 0.78 / 0.79 / 0.84 | 0.77 / 0.72 / 0.78 / 0.78 / 0.46 / 0.77 / 0.76 / 0.82 | 0.77 / 0.73 / 0.79 / 0.79 / 0.47 / 0.78 / 0.76 / 0.82 |
+| port tension | 0.96 / 0.95 / 0.95 / 0.95 / 0.90 / 0.92 / 0.40 / 0.46 | 0.95 / 0.95 / 0.93 / 0.94 / 0.90 / 0.90 / 0.47 / 0.51 | 0.95 / 0.95 / 0.94 / 0.95 / 0.89 / 0.91 / 0.52 / 0.57 | 0.95 / 0.95 / 0.93 / 0.94 / 0.89 / 0.91 / 0.54 / 0.59 |
+| mooring 1 | 0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.65 / 0.71 | 0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.64 / 0.70 | 0.68 / 0.67 / 0.67 / 0.77 / 0.48 / 0.60 / 0.69 / 0.75 | 0.68 / 0.66 / 0.66 / 0.76 / 0.47 / 0.59 / 0.68 / 0.74 |
+
+
+End-stop events of the bow tether in IWS4 (Tests 8 / 19; measured 0 / 1): `base` 4 / 6, `wp4`
+3 / 2, `wp1_plate` and `wp1` 0 / 0.
+
+### WP4: PTO friction
+
+The force-balance residual (tether tension − spring − damper force) is fitted per run with a
+regularised Coulomb term plus viscous friction and an inertia term (`identify_friction_inertia`):
+F_c = 4.4–7.4 N, c_v = 0–9 N s/m (bow) and 23–50 N s/m (stern), no measurable inertia. The
+residual falls from 6.1–7.8 N RMS to 2.5–4.4 N RMS, and the parameters repeat to within ±1 N
+between the IWS2 runs (`pto_identification.json`, `friction`). With friction, **mean power falls
+from 1.12–1.24 to 0.94–1.07 in IWS2 and IWS1 and from 1.68–1.75 to 1.33–1.36 in IWS4**; the bow
+payout excess falls from 29–32 % to 17–20 % in IWS2. Heave, pitch and surge change by ≤ 4 %.
+Friction alone thus closes most of the 1:20 power gap in the moderate seas.
+
+### WP1: plate and float drag
+
+The 1:20 reaction body is a half-elliptic annular trough. Of the published datasets
+([heave-plate laws](../user-guide/bodies.md#heave-plate-laws)) the geometrically closest is again
+the D5 Triton reaction ring: an annulus with a deep section, not a thin flat plate (Brown et al.
+2018, Li et al. 2013, Tao & Thiagarajan 2003 are all thin plates or disks). In the basin the plate
+works at heave KC 0.04–0.34 (5–95 %, median 0.15–0.19) and horizontal KC 0.03–0.19, so the D5
+law is extrapolated as at 1:30: heave Cd ≈ 6–9 (held constant below KC 0.17), horizontal Cd ≈ 24 (held constant below
+KC 0.26).
+
+* **The plate law over-damps the 1:20 model.** `wp1_plate` lowers power to 0.72–0.85 in IWS2/IWS1
+  and 0.87–0.89 in IWS4, the tensions to 0.69–1.00 and pitch to 0.67–0.95. The bow payout becomes
+  right in IWS2 (1.02–1.04) and IWS4 (0.99–1.01), and the IWS4 end-stop hits disappear, as in the
+  tank. Heave stays within −7…+2 %, but in IWS2 the stern payouts and tensions (`base` 0.84–1.07)
+  fall to 0.76–0.83 and the bow tension to 0.85–0.88.
+* **Float panel drag** (`wp1`) changes the 1:20 responses by only 1–3 %.
+* At 1:30 the same law brought the power from 1.21–1.31 to 0.88–0.92. At 1:20 it overshoots:
+  0.94–1.07 → 0.70–0.82 in IWS2/IWS1. The D5 law, measured at KC ≥ 0.52 on a different annulus,
+  and its extrapolation to KC 0.04–0.3 are therefore not a reliable drag model for the 1:20
+  trough. The 1:20 data cannot be used to re-select it without violating the no-tuning rule, so
+  the headline stays `wp1` and the over-damping is reported. A forced-oscillation measurement of
+  the trough at KC 0.05–0.5 would settle it.
+
+### Uncertainty ensemble (1:20)
+
+Tests 15 (IWS2) and 19 (IWS4) are part of the 1:30 ensemble run (same sampled inputs; float
+inertia ×0.8–1.2 and tendon stiffness 2.5–10·10⁴ N/m for the 1:20 design targets). Results are on
+the [1:30 page](triton.md#uncertainty-ensemble) and in `docs/assets/triton/ensemble.json`.
+In short: in IWS4 (Test 19) power, bow payout, bow tension and the largest tension are inside the
+5–95 % band. In IWS2 (Test 15) only the bow payout is; the measured power lies above the band
+(0.46–0.91 × the measured value). The plate drag law over-damps the model over its whole
+uncertainty range.

@@ -240,8 +240,16 @@ T = k_t max(d − L₀ − s, 0)  and  T = F₀ + k s + F_d(ṡ) + F_f(ṡ) + F_
 
 with the payout s a plugin state, any damper law F_d (`damper_pair("linear" | "carreau" |
 "power", ...)`), symmetric end stops F_e, viscous + regularised Coulomb friction
-F_f = c_v ṡ + F_c tanh(ṡ/v_ε) and an effective sheave/chain mass m (explicit, from the payout
-acceleration of the previous step; a warning is raised if m/(c₀ dt) > 0.2).
+F_f = c_v ṡ + F_c tanh(ṡ/v_ε) and an effective sheave/chain mass m. The inertia term is
+treated in one of two ways:
+
+* `inertia_scheme="explicit"` (default): the payout acceleration of the previous major step.
+  A warning is raised if m/(c₀ dt) > 0.2 at ṡ = 0. A shear-thinning damper has a lower slope at
+  high payout rates, so the condition can still fail there and the run then diverges. One of
+  the 140 jobs of the Triton ensemble did this.
+* `inertia_scheme="implicit"`: m (ṡ − ṡ_prev)/dt, backward Euler in the payout rate; the
+  combined law F_d + F_f + (m/dt) ṡ is inverted instead. It is unconditionally stable, and the
+  recommended choice for a heavy sheave or a stiff tendon.
 
 ```python
 from wecsim.pto import TendonPTOPlugin, damper_pair

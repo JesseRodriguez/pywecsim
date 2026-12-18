@@ -112,10 +112,18 @@ def band(values, q=(5, 95)):
     return dict(lo=float(lo), hi=float(hi), median=float(np.median(v)), n=int(v.size))
 
 
+def _finite(r):
+    vals = [v for v in r.values() if isinstance(v, (int, float, np.floating, np.integer))]
+    return bool(np.all(np.isfinite(np.asarray(vals, float)))) if vals else True
+
+
 def coverage(measured, results, q=(5, 95)):
     """For every key of ``measured``: the ensemble band of that output and whether the measured
     value lies inside it (``inside``), with the signed distance to the band in band widths
-    (``excess``: 0 inside, > 0 above, < 0 below)."""
+    (``excess``: 0 inside, > 0 above, < 0 below).  A member whose result contains any non-finite
+    number (a diverged simulation) is dropped from every band, not only from the affected key;
+    ``n`` gives the number of members used."""
+    results = [r if r is not None and _finite(r) else None for r in results]
     out = {}
     for key, m in measured.items():
         b = band([r.get(key) if r else None for r in results], q)

@@ -68,6 +68,8 @@ class TendonPTOPlugin(tc.TendonPTOPlugin):
                                    v_eps=fr["v_eps"])
         if fr is not None and inertia:
             fkw["inertia"] = fr["m"]
+            if inertia == "implicit":            # backward Euler in the payout rate (stable)
+                fkw["inertia_scheme"] = "implicit"
         super().__init__(t["fairlead"], t["ring_attach"], pto["F0"], pto["k"], t["k_t"], dampers,
                          endstop_k=k_es, endstop_x0=x0_es, **fkw)
 
