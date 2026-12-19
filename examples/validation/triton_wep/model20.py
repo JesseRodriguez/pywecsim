@@ -39,8 +39,7 @@ def morison_plate(p, cd_heave=3.0, cd_horiz=1.5, n=12):
     zc = p["plate"]["z_top"] - 4 * mb.PLATE_A / (3 * np.pi)
     rg = np.column_stack([p["plate"]["dx"] + mb.PLATE_RM * np.cos(th) - cg[0], mb.PLATE_RM * np.sin(th),
                           np.full(n, zc - cg[2])])
-    # heave reference area: the annulus (default) or the full disc of diameter OD (``area='disc'``)
-    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (0.0 if area == "disc" else (mb.PLATE_RM - mb.PLATE_B) ** 2))
+    A_plan = np.pi * ((mb.PLATE_RM + mb.PLATE_B) ** 2 - (mb.PLATE_RM - mb.PLATE_B) ** 2)
     A_side = 2 * (mb.PLATE_RM + mb.PLATE_B) * mb.PLATE_A
     area = np.tile([A_side / n, A_side / n, A_plan / n], (n, 1))
     cd = np.tile([cd_horiz, cd_horiz, cd_heave], (n, 1))

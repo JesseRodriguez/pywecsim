@@ -6,7 +6,8 @@
 A Latin hypercube over the inputs that the documents leave open (bounds in ``PARAMS_*``):
 
 * heave-plate drag: the D5 curve (lower envelope / median / upper envelope, ``choice``) times a
-  reference-area / Reynolds factor (log-uniform 0.7-1.4);
+  Reynolds / edge factor (log-uniform 0.7-1.4; it does not cover the factor-3 annulus / disc
+  reference-area ambiguity);
 * reaction-body added mass: factor 0.85-1.25 on the BEM value (D5: experiments 2.5-3.0, CFD
   2.3-2.5, BEM 2.35 on the displaced volume);
 * float drag: factor 0.5-2 on the panel-drag coefficients;

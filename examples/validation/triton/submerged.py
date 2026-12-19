@@ -70,7 +70,7 @@ from compare import VARIANTS  # noqa: E402
 #: 79-88 N too heavy in water and the StaticBalancePlugin holds it up with a constant lift on the
 #: float; ``wp1_lead`` removes that weight from the lead (8.4 kg: the lead is inside the
 #: pressurised hull, so its volume is already in the displaced volume), ``wp1_line`` uses the
-#: documented 1.67 m upper mooring lines instead of the 1.05-1.11 m solved from the measured
+#: documented 1.67 m upper mooring lines instead of the 1.05-1.20 m solved from the measured
 #: still-water mooring tension, ``wp1_lead_line`` both.
 LEAD_DEFICIT = 8.4
 SENS = {"wp1_lead": dict(VARIANTS["wp1"], lead_mass=LEAD_MASS - LEAD_DEFICIT),
@@ -175,7 +175,7 @@ def bem_sub(depth, p, nw=60, n_jobs=-1, force=False):
 def mooring_sub(p, T0, fixed=False):
     """Survival mooring: bow and stern legs from the hull eyes (at the hull depth) via the line
     float to the floor anchors.  The upper length is solved for the measured still-water tension;
-    it comes out at 1.05-1.11 m, *not* the documented 1.67 m (``upper_line_length`` in the JSON),
+    it comes out at 1.05-1.20 m (deepest BEM depth longest), *not* the documented 1.67 m (``upper_line_length`` in the JSON),
     so the line-float geometry of the model is not that of the tank.  ``fixed=True`` uses the
     documented 1.67 m instead (sensitivity case).  If the calibration fails, the documented length
     is used and a warning is raised."""
