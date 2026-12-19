@@ -1,6 +1,6 @@
 """WP3 checks: is the nonlinear-hydrostatics result a property of the model or of the numerics?
 
-    python examples/validation/triton/wp3_checks.py [--max-dur 200] [--jobs 8]
+    python examples/validation/triton/wp3_checks.py [--data DIR] [--max-dur 200] [--jobs 8]
 
 All runs are WT16 (the steepest sea), first ``--max-dur`` seconds of the analysis window, PTO
 friction and inertia on (``wp4``), with or without ``nonlinearHydro = 2``:
@@ -9,8 +9,9 @@ friction and inertia on (``wp4``), with or without ``nonlinearHydro = 2``:
   the linear one; any difference is a mesh / static-balance inconsistency.
 * **convergence at full amplitude**: the nonlinear model on the coarse (time-domain default),
   medium and fine watertight hull meshes (``model.CLOSED_MESHES``; 3, 4 and 16 panel rows in the
-  freeboard), with the nonlinear forces held for 0.05 s (default) or updated every time step
-  (0.01 s).  WEC-Sim's wet/dry test is per panel centroid (no panel clipping), so the restoring
+  freeboard), with the nonlinear forces held for 0.05 s (the earlier setting) or updated every
+  time step (0.01 s; now the default of ``model.build_case``).  The small-amplitude runs separate
+  the two as well: coarse mesh with the hold, coarse mesh without it, fine mesh without it.  WEC-Sim's wet/dry test is per panel centroid (no panel clipping), so the restoring
   force is a staircase in heave and pitch with a step set by the panel rows; refining the rows is
   how this script tests that artefact.
 
@@ -45,14 +46,15 @@ CASES = {
     "chk_nl_fine_h01": dict(WP4, nonlinear=2, float_mesh="fine", nonlinear_dt=0.01),
     "chk_small_lin": dict(WP4, wave_scale=0.05),
     "chk_small_nl_coarse_h05": dict(WP4, nonlinear=2, float_mesh="coarse", nonlinear_dt=0.05, wave_scale=0.05),
+    "chk_small_nl_coarse_h01": dict(WP4, nonlinear=2, float_mesh="coarse", nonlinear_dt=0.01, wave_scale=0.05),
     "chk_small_nl_fine_h01": dict(WP4, nonlinear=2, float_mesh="fine", nonlinear_dt=0.01, wave_scale=0.05),
 }
 KEYS = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow")
 
 
 def _job(args):
-    tag, opts, max_dur = args
-    return C.simulate("WT16", "base", C.td.DEFAULT_DATA, max_dur=max_dur, opts_override=opts, tag=tag)
+    tag, opts, max_dur, data = args
+    return C.simulate("WT16", "base", data, max_dur=max_dur, opts_override=opts, tag=tag)
 
 
 def sim_vs_sim(a, b):
@@ -74,22 +76,23 @@ def sim_vs_sim(a, b):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--data", default=str(C.td.DEFAULT_DATA))
     ap.add_argument("--max-dur", type=float, default=200.0)
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton"))
     a = ap.parse_args()
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
-        list(ex.map(_job, [(t, o, a.max_dur) for t, o in CASES.items()]))
+        list(ex.map(_job, [(t, o, a.max_dur, a.data) for t, o in CASES.items()]))
     res = dict(run="WT16", max_dur=a.max_dur, cases={k: {q: str(v) for q, v in o.items()} for k, o in CASES.items()},
                vs_measured={}, small_amplitude={})
     for tag in CASES:
         if tag.startswith("chk_small"):
             continue
-        r = C.compare_run("WT16", tag, C.td.DEFAULT_DATA)[0]
+        r = C.compare_run("WT16", tag, a.data)[0]
         res["vs_measured"][tag] = {k: dict(std_ratio=r["channels"][k]["std_ratio"], corr=r["channels"][k]["corr"])
                                    for k in KEYS}
         res["vs_measured"][tag]["power"] = r["power"]["ratio_total"]
-    for tag in ("chk_small_nl_coarse_h05", "chk_small_nl_fine_h01"):
+    for tag in ("chk_small_nl_coarse_h05", "chk_small_nl_coarse_h01", "chk_small_nl_fine_h01"):
         res["small_amplitude"][tag] = sim_vs_sim("chk_small_lin", tag)
     Path(a.out, "wp3_checks.json").write_text(json.dumps(res, indent=1))
     for tag, d in res["vs_measured"].items():

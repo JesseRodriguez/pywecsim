@@ -48,12 +48,18 @@ VARIANTS = {
     "wp4": dict(WP4),                                                  # + PTO friction / inertia
     "wp1_plate": dict(WP4, plate_drag="kc"),                           # + KC plate drag
     "wp1": dict(WP4, plate_drag="kc", float_drag="panel"),             # + KC plate drag + float panel drag
-    # cross-validated PTO law: spring, damper, friction and still-water loads of the calibration
-    # test of each sea state (CALIB: 1, 4, 8) applied to the other tests of that sea
+    # cross-validated PTO law only: spring, damper and friction of the calibration test of each
+    # sea state (CALIB: 1, 4, 8) applied to the other tests of that sea; the still-water tether and
+    # mooring tensions are still each run's own and dx0 is the per-sea value fitted on all tests
     "wp4_cv": dict(WP4, pto_calib="sea"),
     "wp1_cv": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea"),
+    # fully out-of-sample: PTO law, still-water tether and mooring tensions AND dx0 all from the
+    # calibration test of the sea state; nothing of the validation run is used except its wave gauge
+    "wp4_oos": dict(WP4, pto_calib="sea", static_calib=True, dx0_calib=True),
+    "wp1_oos": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea", static_calib=True, dx0_calib=True),
     # plate heave Cd referred to the full disc instead of the annulus
-    "wp1_disc": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea", plate_area="disc"),
+    "wp1_disc": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea", static_calib=True,
+                     dx0_calib=True, plate_area="disc"),
     # sensitivity variants of the original study (relative to base)
     "cd_half": {"cd_plate": (1.5, 0.75), "cd_float": (0.5, 0.5, 0.5)},
     "cd_double": {"cd_plate": (6.0, 3.0), "cd_float": (2.0, 2.0, 2.0)},
@@ -63,7 +69,7 @@ VARIANTS = {
     "g9": {"src": 8},
     "no_bungee": {"k_upper": 2.0e4},
 }
-MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1", "wp4_cv", "wp1_cv")
+MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1", "wp4_cv", "wp1_cv", "wp4_oos", "wp1_oos")
 CALIB = {"IWS2": 1, "IWS1": 4, "IWS4": 8}     # calibration test of each sea state (cross-validation)
 KEY_CHANNELS = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_1")
 PILOT_WINDOW = (300.0, 900.0)
@@ -104,6 +110,11 @@ def simulate(test, variant, data, dx0, window, tag="", force=False, opts_overrid
     src = opts.pop("src", wave20.SRC)
     if opts.pop("pto_calib", None) == "sea":
         p["pto"] = params(CALIB[p["sea"]])["pto"]
+    if opts.pop("static_calib", False):
+        pc = params(CALIB[p["sea"]])
+        p["tendons"]["static_tension"] = pc["tendons"]["static_tension"]
+        p["mooring"] = pc["mooring"]
+    opts.pop("dx0_calib", None)          # handled by the caller (dx0 argument)
     r = wd.load_run(test, data)
     t0, t1 = window
     xbar = wave20.np_mean_x(r, t0, t1)
@@ -465,8 +476,8 @@ def main():
     ap.add_argument("--out", default=str(REPO / "docs/assets/triton_wep"))
     ap.add_argument("--tests", type=int, nargs="+", default=list(TESTS))
     ap.add_argument("--model-variants", nargs="+", default=list(MODEL_VARIANTS))
-    ap.add_argument("--headline", default="wp1")
-    ap.add_argument("--variants", nargs="*", default=[], help="sensitivity variants (on --sens-tests only)")
+    ap.add_argument("--headline", default="wp1_oos")
+    ap.add_argument("--variants", nargs="*", default=["wp1_disc"], help="sensitivity variants (on --sens-tests only)")
     ap.add_argument("--sens-tests", type=int, nargs="+", default=[15, 19])
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--dx0", type=float, default=None)
@@ -493,9 +504,19 @@ def main():
         print("identified dx0 =", dx0, per, flush=True)
     else:
         dx0, per = {g: a.dx0 for g in GROUPS}, {}
+    # dx0 of the calibration test alone (for the fully out-of-sample variants, ``dx0_calib``)
+    pilot = [(t, "base", a.data, 0.0, PILOT_WINDOW, "_pilot", a.force) for t in CALIB.values()]
+    with ProcessPoolExecutor(max_workers=a.jobs) as ex:
+        list(ex.map(_job, pilot))
+    dx0_cal = {g: identify_dx0(a.data, [t])[0] for g, t in CALIB.items()}
+    print("dx0 (all tests) =", dx0, " dx0 (calibration test only) =", dx0_cal, flush=True)
+
+    def dx(t, v):
+        return (dx0_cal if VARIANTS[v].get("dx0_calib") else dx0)[sea[t]]
+
     mv = list(dict.fromkeys(a.model_variants + [a.headline]))
-    jobs = [(t, v, a.data, dx0[sea[t]], window, "", a.force) for v in mv for t in a.tests]
-    jobs += [(t, v, a.data, dx0[sea[t]], window, "", a.force) for v in a.variants if v not in mv for t in a.sens_tests]
+    jobs = [(t, v, a.data, dx(t, v), window, "", a.force) for v in mv for t in a.tests]
+    jobs += [(t, v, a.data, dx(t, v), window, "", a.force) for v in a.variants if v not in mv for t in a.sens_tests]
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for pth in ex.map(_job, jobs):
             print("done", pth, flush=True)
@@ -511,7 +532,7 @@ def main():
     figures(series, results[a.headline], rep, out)
     table = variant_table(results, mv, a.tests)
     before_after_figure(table, mv, [t for t in (15, 4, 19) if t in a.tests] or a.tests[:3], out)
-    payload = dict(dx0=dx0, dx0_per_channel=per, window=list(window), headline=a.headline, runs=results[a.headline],
+    payload = dict(dx0=dx0, dx0_calibration_test=dx0_cal, dx0_per_channel=per, window=list(window), headline=a.headline, runs=results[a.headline],
                    variants=results, variant_table=table, repeatability=rep,
                    sensitivity=dict(tests=a.sens_tests, variants=sens),
                    definitions={k: str(v) for k, v in VARIANTS.items()})
