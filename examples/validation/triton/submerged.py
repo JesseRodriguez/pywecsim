@@ -66,6 +66,18 @@ SCALE_F = 27000.0                # FS / model force factor used by OPI (Froude 3
 SCALE_L = 30.0
 from compare import VARIANTS  # noqa: E402
 
+#: static-balance sensitivity cases (``--sens``).  With the documented lead mass the model is
+#: 79-88 N too heavy in water and the StaticBalancePlugin holds it up with a constant lift on the
+#: float; ``wp1_lead`` removes that weight from the lead (8.4 kg: the lead is inside the
+#: pressurised hull, so its volume is already in the displaced volume), ``wp1_line`` uses the
+#: documented 1.67 m upper mooring lines instead of the 1.05-1.20 m solved from the measured
+#: still-water mooring tension, ``wp1_lead_line`` both.
+LEAD_DEFICIT = 8.4
+SENS = {"wp1_lead": dict(VARIANTS["wp1"], lead_mass=LEAD_MASS - LEAD_DEFICIT),
+        "wp1_line": dict(VARIANTS["wp1"], line_fixed=True),
+        "wp1_lead_line": dict(VARIANTS["wp1"], lead_mass=LEAD_MASS - LEAD_DEFICIT, line_fixed=True)}
+SENS_RUNS = ("WT23", "WT24")
+
 # ------------------------------------------------------------------------------ data
 _P0 = None
 
@@ -90,23 +102,24 @@ def hull_depth(run, data=td.DEFAULT_DATA, fc=0.05):
 
 
 # ------------------------------------------------------------------------------ model
-def sub_params(p, depth):
+def sub_params(p, depth, lead_mass=LEAD_MASS):
     """Model parameters of the submerged configuration with the hull ``depth`` below its floating
     draft: float + lead, ring raised by the tendon shortening relative to the float."""
+    LEAD = float(lead_mass)
     import triton_params as tp
     q = json.loads(json.dumps(p))
     f = q["float"]
     m0, cg0 = f["mass"], np.asarray(f["cg"], float)
     lead = np.array([cg0[0], 0.0, LEAD_Z])
-    m = m0 + LEAD_MASS
-    cg = (m0 * cg0 + LEAD_MASS * lead) / m
+    m = m0 + LEAD
+    cg = (m0 * cg0 + LEAD * lead) / m
     I = np.asarray(f["inertia"], float)
     d0, d1 = cg0 - cg, lead - cg
     par = lambda mm, r: mm * np.array([r[1] ** 2 + r[2] ** 2, r[0] ** 2 + r[2] ** 2, r[0] ** 2 + r[1] ** 2])  # noqa: E731
-    I = I + par(m0, d0) + par(LEAD_MASS, d1)
+    I = I + par(m0, d0) + par(LEAD, d1)
     P = tp.mb.float_closed_panels(f["q"])
     f.update(mass=m, inertia=I.tolist(), dz=-depth, cg=(cg + [0, 0, -depth]).tolist(),
-             closed_volume=tc.closed_volume(P), lead_mass=LEAD_MASS)
+             closed_volume=tc.closed_volume(P), lead_mass=LEAD)
     dz_r = -depth + TENDON_SHORTENING
     r = q["ring"]
     r["cg"] = (np.asarray(r["cg"]) + [0, 0, dz_r]).tolist()
@@ -159,10 +172,13 @@ def bem_sub(depth, p, nw=60, n_jobs=-1, force=False):
     return h5
 
 
-def mooring_sub(p, T0):
+def mooring_sub(p, T0, fixed=False):
     """Survival mooring: bow and stern legs from the hull eyes (at the hull depth) via the line
-    float to the floor anchors; the upper length is solved for the measured still-water tension
-    (it comes out close to the documented 1.67 m, see the JSON)."""
+    float to the floor anchors.  The upper length is solved for the measured still-water tension;
+    it comes out at 1.05-1.20 m (deepest BEM depth longest), *not* the documented 1.67 m (``upper_line_length`` in the JSON),
+    so the line-float geometry of the model is not that of the tank.  ``fixed=True`` uses the
+    documented 1.67 m instead (sensitivity case).  If the calibration fails, the documented length
+    is used and a warning is raised."""
     m = p["mooring"]
     dz = p["float"]["dz"]
     legs, fair = [], []
@@ -171,10 +187,15 @@ def mooring_sub(p, T0):
         leg = tc.MooringLeg([sgn * m["anchor_x"], 0.0, -p["depth"]], SUB_K_UPPER, SUB_K_LOWER, SUB_L_UPPER,
                             SUB_L_LOWER, m["buoy_volume"], m["buoy_diameter"], m["buoy_mass"], p["rho"], p["g"],
                             buoy_guess=lambda hd, _h=p["depth"]: (hd - 1.5, _h))
-        try:
-            tc.calibrate_leg_tension(leg, F, T, Lu_range=(0.3, 3.0))
-        except ValueError:
+        if fixed:
             leg.Lu, leg.xb = SUB_L_UPPER, None
+        else:
+            try:
+                tc.calibrate_leg_tension(leg, F, T, Lu_range=(0.3, 3.0))
+            except ValueError:
+                import warnings
+                warnings.warn("mooring_sub: upper-line calibration failed; using the documented 1.67 m")
+                leg.Lu, leg.xb = SUB_L_UPPER, None
         legs.append(leg)
         fair.append(F.tolist())
     return tc.QuasiStaticMooringPlugin(legs, fair)
@@ -187,7 +208,9 @@ def simulate(run, variant, depth, data, force=False, opts_override=None, label=N
     if cache.exists() and not force:
         return str(cache)
     p = json.loads((tp.ASSETS / "model_params.json").read_text())
-    q = sub_params(p, depth)
+    opts = dict(VARIANTS.get(variant) or SENS[variant]) if opts_override is None else dict(opts_override)
+    q = sub_params(p, depth, lead_mass=opts.pop("lead_mass", LEAD_MASS))
+    line_fixed = opts.pop("line_fixed", False)
     h5 = bem_sub(depth, p)
     r = td.load_run(run, data)
     t0, t1 = td.analysis_window(r)
@@ -196,8 +219,7 @@ def simulate(run, variant, depth, data, force=False, opts_override=None, label=N
     st = td.static_values(r)
     wf = CACHE / f"waves_{run}_{label or variant}_{tag(depth)}.txt"
     M.spectrum_file(r, t0, t1, wf, src=1, t_pre=T_PRE)
-    moor = mooring_sub(q, st["moor"])
-    opts = dict(VARIANTS[variant]) if opts_override is None else dict(opts_override)
+    moor = mooring_sub(q, st["moor"], fixed=line_fixed)
     opts.pop("nonlinear", None)          # fully submerged: no waterplane
     if opts.get("float_drag") == "panel":
         opts["float_stl"] = CACHE / f"float_{tag(depth)}.stl"
@@ -347,12 +369,16 @@ def main():
     ap.add_argument("--headline", default="wp1")
     ap.add_argument("--jobs", type=int, default=24)
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--sens", action="store_true",
+                    help="also run the static-balance sensitivity cases SENS on SENS_RUNS")
     a = ap.parse_args()
     import triton_params as tp
     p = json.loads((tp.ASSETS / "model_params.json").read_text())
     for d in DEPTHS:                      # BEM first (each uses all cores)
         print("BEM", bem_sub(d, p), flush=True)
     jobs = [(rn, v, d, a.data, a.force) for v in a.variants for rn in a.runs for d in DEPTHS]
+    if a.sens:
+        jobs += [(rn, v, d, a.data, a.force) for v in SENS for rn in SENS_RUNS for d in DEPTHS]
     with ProcessPoolExecutor(max_workers=a.jobs) as ex:
         for path in ex.map(_job, jobs):
             print("done", path, flush=True)
@@ -388,10 +414,22 @@ def main():
                          T_pp_float_D9_model_scale=f9["T_pp"] * 1e3 / SCALE_F, x_pp_float_D9_model_scale=f9["x_pp"] / SCALE_L,
                          T_pp_sub_D9_model_scale=s9["T_pp"] * 1e3 / SCALE_F, x_pp_sub_D9_model_scale=s9["x_pp"] / SCALE_L)
         d9[sub] = entry
+    sens = {}
+    if a.sens:
+        for v in SENS:
+            sens[v] = {}
+            for rn in SENS_RUNS:
+                rr, _ = compare_sub(rn, v, a.data)
+                sens[v][rn] = dict(power_ratio=rr["power"]["ratio_total"], upper_line_length=rr["upper_line_length"],
+                                   static_correction_float_heave={k: c[0][2] for k, c in rr["static_correction"].items()},
+                                   std_ratio={k: c.get("std_sim_wf", 0) / c.get("std_meas_wf", 1)
+                                              for k, c in rr["channels"].items()},
+                                   corr={k: c.get("corr_wf", 0) for k, c in rr["channels"].items()})
+                print(v, rn, json.dumps(sens[v][rn]), flush=True)
     figure(series, results[a.headline], a.out, a.headline)
     payload = dict(config=dict(lead_mass=LEAD_MASS, lead_z=LEAD_Z, tendon_shortening=TENDON_SHORTENING, depths=DEPTHS,
                                k_upper=SUB_K_UPPER, k_lower=SUB_K_LOWER, L_upper=SUB_L_UPPER, L_lower=SUB_L_LOWER),
-                   headline=a.headline, runs=results, d9_table5=d9)
+                   headline=a.headline, runs=results, d9_table5=d9, static_sensitivity=sens or None)
     Path(a.out, "submerged.json").write_text(json.dumps(payload, indent=1))
     for v in a.variants:
         for rn in a.runs:

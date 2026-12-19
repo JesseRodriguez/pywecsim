@@ -128,10 +128,13 @@ def morison_float(p, cd=(1.0, 1.0, 1.0)):
             "rgME": rg, "z": np.tile([0.0, 0.0, 1.0], (4, 1))}
 
 
-def spectrum_file(run, t0, t1, path, src=1, fmin=0.07, fmax=2.0, t_pre=100.0):
+def spectrum_file(run, t0, t1, path, src=1, fmin=0.07, fmax=2.0, t_pre=100.0, scale=1.0):
     """spectrumImport file (f [Hz], S [m^2/Hz], phase [rad]) whose sum of cosines reproduces the
-    reconstructed incident wave at the WEC over [t0, t1), shifted to simulation time t_pre."""
+    reconstructed incident wave at the WEC over [t0, t1), shifted to simulation time t_pre.
+    ``scale`` multiplies the wave amplitudes (small-amplitude checks)."""
     t, e, f, E = reconstruct(run, t0, t1, src=src)
+    if scale != 1.0:
+        E, e = E * scale, e * scale
     tc.write_spectrum_file(f, E, t.size, path, t_pre, fmin, fmax)
     return t, e
 
@@ -143,7 +146,7 @@ def ring_added_mass(h5_dir):
 
 
 def morison_ring_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_horiz=5.0, cd_scale=1.0,
-                    ca_scale=1.0, added_mass=None, n=12):
+                    ca_scale=1.0, added_mass=None, n=12, area="annulus"):
     """Ring drag from published heave-plate laws, evaluated per element from the instantaneous KC
     (``wecsim.core.heave_plate``): 12 heave elements (plan area, Cd(KC) of ``law`` on the heave
     axis, KC = 2 pi a / OD), 12 horizontal elements (side area 2 OD h, Cd(KC) of ``surge_law``,
@@ -157,7 +160,9 @@ def morison_ring_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_ho
     zc = tp.mb.RING_BOTTOM + tp.mb.RING_H / 2 + p["ring"].get("dz", 0.0)
     rg = np.column_stack([p["ring"]["dx"] + r * np.cos(th) - cg[0], r * np.sin(th), np.full(n, zc - cg[2])])
     OD = 2 * tp.mb.RING_RO
-    A_plan = np.pi * (tp.mb.RING_RO ** 2 - tp.mb.RING_RI ** 2)
+    # heave reference area: the annulus (default) or the full disc of diameter OD (3.0x larger).
+    # D5 does not state which one its Cd refers to (see the validation page, WP1).
+    A_plan = np.pi * (tp.mb.RING_RO ** 2 - (0.0 if area == "disc" else tp.mb.RING_RI ** 2))
     A_side = 2 * tp.mb.RING_RO * tp.mb.RING_H
     z0 = np.zeros((n, 3))
     sets = [dict(rg=rg, cd=np.tile([0.0, 0.0, 3.0 * cd_scale], (n, 1)), ca=z0, area=np.tile([0, 0, A_plan / n], (n, 1)),
@@ -183,10 +188,20 @@ def morison_ring_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_ho
 PANEL_CD = (1.0, 1.0, 1.9)
 
 
-def write_closed_float_stl(p, out_dir, coarse=False):
-    """Watertight float STL (relative to the CoG) for panel drag / nonlinear hydro."""
-    kw = dict(nx=32, n_side=6, n_bot=3, n_top=3, n_deck=4) if coarse else {}
-    path = Path(out_dir) / ("float_closed_coarse.stl" if coarse else "float_closed.stl")
+CLOSED_MESHES = {   # watertight float meshes (rows: n_side below the chine, n_top in the freeboard)
+    "coarse": dict(nx=32, n_side=6, n_bot=3, n_top=3, n_deck=4),
+    "medium": dict(nx=48, n_side=8, n_bot=4, n_top=4, n_deck=6),
+    "fine": dict(nx=96, n_side=24, n_bot=8, n_top=16, n_deck=12),
+}
+
+
+def write_closed_float_stl(p, out_dir, coarse=False, mesh=None):
+    """Watertight float STL (relative to the CoG) for panel drag / nonlinear hydro.  ``mesh`` is a
+    key of :data:`CLOSED_MESHES` (default: ``coarse`` if ``coarse`` else ``medium``)."""
+    mesh = mesh or ("coarse" if coarse else "medium")
+    kw = CLOSED_MESHES[mesh]
+    path = Path(out_dir) / ("float_closed_coarse.stl" if mesh == "coarse" else
+                            "float_closed.stl" if mesh == "medium" else f"float_closed_{mesh}.stl")
     P = tp.mb.float_closed_panels(p["float"]["q"], **kw) + np.array([0.0, 0.0, p["float"].get("dz", 0.0)])
     tc.write_stl(P, path, shift=-np.asarray(p["float"]["cg"]), name="float")
     return path
@@ -198,13 +213,16 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
                ring_drag="constant", ring_law="triton_d5_heave", ring_surge_law="triton_d5_surge",
                ring_cd_scale=1.0, ring_ca_scale=1.0,
                float_drag="morison", panel_cd=PANEL_CD, float_cd_scale=1.0,
-               nonlinear=0, nonlinear_dt=0.05, inertia_scale=(1.0, 1.0, 1.0), float_stl=None, ring_stl=None,
-               mooring=None):
+               nonlinear=0, nonlinear_dt=0.0, inertia_scale=(1.0, 1.0, 1.0), float_stl=None, ring_stl=None,
+               mooring=None, float_mesh=None, ring_area="annulus"):
     """pywecsim case of the 1:30 model.  The defaults are the original (pre-WP1-4) model; the
     options switch on PTO friction/inertia (WP4), nonlinear hydrostatics + Froude-Krylov on the
     float (``nonlinear`` = 1 or 2, WP3), KC-dependent ring drag (``ring_drag='kc'``) and panel drag
     on the float (``float_drag='panel'``) (WP1), and scale factors for the uncertainty ensemble.
-    ``mooring`` overrides the mooring plugin (submerged configuration)."""
+    ``mooring`` overrides the mooring plugin (submerged configuration).  ``nonlinear_dt`` is the
+    update interval of the nonlinear forces (held in between); the default updates them every
+    time step: the earlier 0.05 s hold lags the hydrostatic stiffness and inflates the response
+    (``wp3_checks.py``)."""
     from wecsim import bodyClass, constraintClass, simulationClass, waveClass
     if k_t is not None:
         p = json.loads(json.dumps(p))
@@ -225,7 +243,7 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
     waves.direction = 180.0
     bf = bodyClass(str(h5))
     if float_stl is None:
-        float_stl = (write_closed_float_stl(p, cache, coarse=bool(nonlinear) or float_drag == "panel")
+        float_stl = (write_closed_float_stl(p, cache, coarse=bool(nonlinear) or float_drag == "panel", mesh=float_mesh)
                      if (nonlinear or float_drag == "panel") else cache / "float.stl")
     bf.geometryFile = str(float_stl)
     bf.mass = p["float"]["mass"]
@@ -242,7 +260,7 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
     br.inertia = list(p["ring"]["inertia"])
     if ring_drag == "kc":
         br.morisonElement = morison_ring_kc(p, ring_law, ring_surge_law, cd_horiz=cd_ring[1], cd_scale=ring_cd_scale,
-                                            ca_scale=ring_ca_scale, added_mass=ring_added_mass(cache))
+                                            ca_scale=ring_ca_scale, added_mass=ring_added_mass(cache), area=ring_area)
     else:
         br.morisonElement = morison_ring(p, cd_ring[0] * ring_cd_scale, cd_ring[1] * ring_cd_scale)
     c1 = constraintClass("c1", "Floating (6DOF)", base="world", follower=1)

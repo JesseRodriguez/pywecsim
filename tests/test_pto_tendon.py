@@ -161,3 +161,47 @@ def test_implicit_and_explicit_inertia_agree_for_small_mass():
     assert np.max(np.abs(ha - hb)) < 1e-2 * np.max(np.abs(ha))     # both first order in dt
     with pytest.raises(ValueError):
         _plugin(inertia_scheme="rk4")
+
+
+def _relax_rk4(p, m, dt, n=600, z=0.01):
+    """Classical RK4 on the payout state with the body held (as the solver does), a major update
+    at the start of every step."""
+    s = np.zeros(1)
+    f = lambda t, x: p._eval(m, _Ctx([[0, 0, z], [0, 0, -2.0]], s=x, t=t))[3]  # noqa: E731
+    hist = []
+    for i in range(n):
+        t = i * dt
+        p.major_update(m, _Ctx([[0, 0, z], [0, 0, -2.0]], s=s, t=t))
+        k1 = f(t, s); k2 = f(t + dt / 2, s + dt / 2 * k1); k3 = f(t + dt / 2, s + dt / 2 * k2); k4 = f(t + dt, s + dt * k3)
+        s = s + dt / 6 * (k1 + 2 * k2 + 2 * k3 + k4)
+        hist.append(s[0])
+    return np.array(hist)
+
+
+@pytest.mark.parametrize("c, mass, dt, stable", [
+    (10.0, 10.0, 0.01, True),     # dt K/(c + m/dt) = 0.41
+    (100.0, 1.0, 0.01, True),     # 2.05
+    (10.0, 1.0, 0.01, False),     # 3.73 > 2.78: the explicit stiffness limit (a spurious step-frequency
+                                  # oscillation that never decays), not an inertia problem
+])
+def test_implicit_inertia_stiffness_limit(c, mass, dt, stable):
+    m = _model(dt=dt)
+    p = _plugin(dampers=[damper_pair("linear", c=c)], inertia=mass, inertia_scheme="implicit")
+    p.setup(m)
+    h = _relax_rk4(p, m, dt, n=3000)
+    s_eq = 0.01 * 4e4 / (4e4 + 1000.0)
+    if stable:
+        assert np.all(np.isfinite(h)) and h[-1] == pytest.approx(s_eq, rel=1e-3)
+    else:
+        assert not (np.all(np.isfinite(h)) and abs(h[-1] - s_eq) < 1e-3 * s_eq)
+
+
+def test_implicit_inertia_single_update_per_step():
+    m = _model(dt=0.01)
+    p = _plugin(inertia=2.0, inertia_scheme="implicit")
+    p.setup(m)
+    ctx = _Ctx([[0, 0, 0.002], [0, 0, -2.0]], s=np.zeros(1), t=0.0)
+    p.major_update(m, ctx)
+    v0 = p._vcur.copy()
+    # the first RK stage at the start of the step sees the same state and returns the same rate
+    assert p._eval(m, _Ctx([[0, 0, 0.002], [0, 0, -2.0]], s=np.zeros(1), t=0.0 + 1e-12))[3] == pytest.approx(v0)

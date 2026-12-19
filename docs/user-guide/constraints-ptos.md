@@ -247,9 +247,15 @@ treated in one of two ways:
   A warning is raised if m/(c₀ dt) > 0.2 at ṡ = 0. A shear-thinning damper has a lower slope at
   high payout rates, so the condition can still fail there and the run then diverges. One of
   the 140 jobs of the Triton ensemble did this.
-* `inertia_scheme="implicit"`: m (ṡ − ṡ_prev)/dt, backward Euler in the payout rate; the
-  combined law F_d + F_f + (m/dt) ṡ is inverted instead. It is unconditionally stable, and the
-  recommended choice for a heavy sheave or a stiff tendon.
+* `inertia_scheme="implicit"`: m (ṡ − ṡ_prev)/dt, backward Euler in the payout rate (one update
+  per major step); the combined law F_d + F_f + (m/dt) ṡ is inverted instead. This removes the
+  m/c time-step limit of the explicit scheme, so it is the recommended choice for a heavy sheave.
+  It is **not** unconditionally stable: the payout s, and with it the tendon and spring
+  stiffness K = k_t + k, is still integrated explicitly by the solver. With RK4 the tendon/sheave
+  relaxation needs roughly dt·K / (c + m/dt) < 2.8, where c is the slope of the dissipative law
+  at the operating rate; above that limit the payout rings at the step frequency (unit test
+  `test_implicit_inertia_stiffness_limit`). The massless model has the same limit with m = 0, so
+  a sheave mass relaxes it.
 
 ```python
 from wecsim.pto import TendonPTOPlugin, damper_pair

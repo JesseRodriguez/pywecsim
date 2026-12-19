@@ -23,7 +23,12 @@ dissipative law) is much shorter than the time step; :class:`TendonPTOPlugin` wa
 ``m / (c0 dt) > 0.2`` at v = 0, but a shear-thinning damper can violate the condition at high
 payout rates and the step then diverges.  ``inertia_scheme='implicit'`` uses
 ``m (s' - s'_prev) / dt`` (backward Euler in the payout rate, ``s'_prev`` from the previous major
-step) and inverts ``F_d + F_f + (m/dt) v`` instead, which is unconditionally stable.  A slack tendon (T = 0) lets the
+step, one update per step) and inverts ``F_d + F_f + (m/dt) v`` instead.  That removes the
+inertia/damping time-step limit ``m/c``, but it is *not* unconditionally stable: the payout ``s``
+and with it the tendon and spring stiffness ``K = k_t + k`` are still integrated explicitly by the
+solver, so the tendon/sheave relaxation needs ``dt K / (c + m/dt) < 2.78`` for RK4 (``c`` = slope
+of the dissipative law at the operating rate; with ``m = 0`` this is the limit of the massless
+model, and a mass relaxes it).  A slack tendon (T = 0) lets the
 spring reel the sheave in through the damper.  The tendon forces are applied at the actual
 attachment points as external wrenches on both bodies, so every rigid-body mode drives the PTOs.
 
@@ -150,7 +155,7 @@ class TendonPTOPlugin(ForcePlugin):
     friction : None or dict with ``Fc`` [N], ``c_v`` [N s/m], ``v_eps`` [m/s] (scalars or (N,)).
     inertia : effective sheave/chain mass at the tendon [kg] (scalar or (N,)); 0 = massless PTO.
     inertia_scheme : ``"explicit"`` (lagged acceleration, default) or ``"implicit"`` (backward Euler
-        in the payout rate; unconditionally stable).
+        in the payout rate; no m/c limit, but the stiffness limit dt K/(c + m/dt) < 2.78 remains).
     b_top, b_bot : 0-based body indices; ``prefix`` : output-name prefix.
     """
 
@@ -195,6 +200,7 @@ class TendonPTOPlugin(ForcePlugin):
                 self.inv.append(TableInverse(law, vsmall=max(0.05, 20 * self.veps[j])))
                 self._laws.append(law)
         self._vprev = np.zeros(n)
+        self._vcur = np.zeros(n)
         self._mdt = np.zeros(n)
         self.b_top, self.b_bot, self.prefix = b_top, b_bot, prefix
         self._acc = np.zeros(n)
@@ -224,6 +230,7 @@ class TendonPTOPlugin(ForcePlugin):
         self._last = None
         self._cache_key = None
         self._vprev = np.zeros(self.n)
+        self._vcur = np.zeros(self.n)
         dt = float(getattr(model.simu, "dt", 0.0) or 0.0)
         if self.inertia_scheme == "implicit" and np.any(self.m > 0):
             if dt <= 0:
@@ -278,13 +285,17 @@ class TendonPTOPlugin(ForcePlugin):
     def major_update(self, model, ctx):
         if not np.any(self.m > 0):
             return
-        sdot = self._eval(model, ctx)[3]
         if self.inertia_scheme == "implicit":
-            self._acc = (sdot - self._vprev) * self._mdt / np.where(self.m > 0, self.m, 1.0)
-            self._vprev = sdot.copy()
+            # one backward-Euler update per step: during step n the stages use v_prev = v_(n-1),
+            # so the stage at the start of the step reproduces v_n exactly
+            self._vprev = self._vcur.copy()
             self._cache_key = None
-            self._last = (ctx.t, sdot.copy())
+            v = self._eval(model, ctx)[3]
+            self._acc = (v - self._vprev) * self._mdt / np.where(self.m > 0, self.m, 1.0)
+            self._vcur = v.copy()
+            self._last = (ctx.t, v.copy())
             return
+        sdot = self._eval(model, ctx)[3]
         if self._last is not None and ctx.t > self._last[0]:
             self._acc = (sdot - self._last[1]) / (ctx.t - self._last[0])
             self._cache_key = None

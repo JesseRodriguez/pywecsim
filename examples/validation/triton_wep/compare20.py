@@ -48,6 +48,12 @@ VARIANTS = {
     "wp4": dict(WP4),                                                  # + PTO friction / inertia
     "wp1_plate": dict(WP4, plate_drag="kc"),                           # + KC plate drag
     "wp1": dict(WP4, plate_drag="kc", float_drag="panel"),             # + KC plate drag + float panel drag
+    # cross-validated PTO law: spring, damper, friction and still-water loads of the calibration
+    # test of each sea state (CALIB: 1, 4, 8) applied to the other tests of that sea
+    "wp4_cv": dict(WP4, pto_calib="sea"),
+    "wp1_cv": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea"),
+    # plate heave Cd referred to the full disc instead of the annulus
+    "wp1_disc": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea", plate_area="disc"),
     # sensitivity variants of the original study (relative to base)
     "cd_half": {"cd_plate": (1.5, 0.75), "cd_float": (0.5, 0.5, 0.5)},
     "cd_double": {"cd_plate": (6.0, 3.0), "cd_float": (2.0, 2.0, 2.0)},
@@ -57,7 +63,8 @@ VARIANTS = {
     "g9": {"src": 8},
     "no_bungee": {"k_upper": 2.0e4},
 }
-MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1")
+MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1", "wp4_cv", "wp1_cv")
+CALIB = {"IWS2": 1, "IWS1": 4, "IWS4": 8}     # calibration test of each sea state (cross-validation)
 KEY_CHANNELS = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_1")
 PILOT_WINDOW = (300.0, 900.0)
 CH6 = ("surge", "sway", "heave", "roll", "pitch", "yaw")
@@ -95,6 +102,8 @@ def simulate(test, variant, data, dx0, window, tag="", force=False, opts_overrid
     p = params(test)
     opts = dict(VARIANTS[variant]) if opts_override is None else dict(opts_override)
     src = opts.pop("src", wave20.SRC)
+    if opts.pop("pto_calib", None) == "sea":
+        p["pto"] = params(CALIB[p["sea"]])["pto"]
     r = wd.load_run(test, data)
     t0, t1 = window
     xbar = wave20.np_mean_x(r, t0, t1)
@@ -506,7 +515,7 @@ def main():
                    variants=results, variant_table=table, repeatability=rep,
                    sensitivity=dict(tests=a.sens_tests, variants=sens),
                    definitions={k: str(v) for k, v in VARIANTS.items()})
-    (out / "comparison.json").write_text(json.dumps(payload, indent=1))
+    (out / "comparison.json").write_text(json.dumps(payload, separators=(",", ":")))  # compact: ~40 % smaller
     for v in mv:
         for t in a.tests:
             d = table[v][str(t)]

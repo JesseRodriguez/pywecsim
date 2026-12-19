@@ -19,18 +19,24 @@ plugin, quasi-static mooring legs, the static-balance correction, panel utilitie
 comparison metrics. The 1:30 scripts import them, and a 25 s 1:30 run is bit-identical before
 and after the move.
 
-!!! summary "Result in one paragraph (December 2026 update)"
+!!! summary "Result in one paragraph (December 2026 update, revised after audit)"
     The [section 8](#8-closing-the-gaps-december-2026) work packages add PTO friction identified
     from the PTO force balance (WP4) and a KC-dependent plate drag law chosen by geometry (WP1);
-    nothing is tuned to the reported channels. **Friction alone brings the mean power from
-    1.12–1.24 to 0.94–1.07 × the measured value in IWS2 and IWS1, and from 1.68–1.75 to
-    1.33–1.36 × in IWS4**; heave, pitch and surge change by ≤ 4 %. The plate drag law (the D5
-    Triton-ring curve, extrapolated to the basin KC of 0.04–0.34) then **over-damps** the 1:20
-    model. In the headline version `wp1`, power is 0.70–0.82 × (IWS2, IWS1) and 0.85–0.87 × (IWS4).
-    The bow payout becomes right in IWS2 and IWS4 (0.98–1.03), and the IWS4 end-stop hits
-    disappear as in the tank, but the stern payouts and tensions fall 20–32 % low in IWS2 and
-    IWS4 and pitch is 7–34 % low. Heave stays at 0.92–1.01. The 1:20 trough evidently needs its own drag data; the
-    1:20 results cannot be used to re-select the law without tuning to them.
+    no simulated response is fitted. The PTO laws are identified from the PTO load cells; in the
+    headline version `wp1_cv` each sea state's law comes from one calibration test (Tests 1, 4
+    and 8) and is applied to the other runs of that sea (Tests 6, 15, 16, 17 and 19, the
+    validation runs). **Friction alone brings the mean power of the validation runs from
+    1.12–1.24 to 0.93–1.04 × the measured value in IWS2 and IWS1, and from 1.75 to 1.39 × in
+    IWS4** (`wp4_cv`); heave, pitch and surge change by ≤ 4 %, except in Test 17, where the Test 4
+    law transfers less well (see section 8).
+    The plate drag law (the D5 Triton-ring curve, extrapolated to the basin KC of 0.04–0.34) then
+    **over-damps** the 1:20 model: in `wp1_cv` the validation-run power is 0.69–0.76 × (IWS2,
+    IWS1) and 0.88 × (IWS4). The bow payout becomes right in IWS2 and IWS4 (1.00–1.02), and the
+    IWS4 end-stop hits disappear as in the tank, but the stern payouts and tensions fall 20–32 %
+    low in IWS2 and IWS4 and pitch is 7–34 % low. Heave stays at 0.92–1.07. Identifying the PTO
+    law on each run itself (in-sample, `wp1`) gives nearly the same numbers (power 0.70–0.78 and
+    0.87). The 1:20 trough evidently needs its own drag data; the 1:20 results cannot be used to
+    re-select the law without tuning to them.
 
 ??? note "Original summary (baseline model, before the December 2026 work packages)"
     Eight 1:20 runs were compared, in three low-steepness seas: IWS2 × 4 repeats, IWS1 × 2 and
@@ -79,7 +85,7 @@ which is git-ignored.
 | `wep20_params.py` | every model parameter with its source | `model_params.json` |
 | `bem20.py` | Capytaine BEM (float + plate, h = 6.1 m), one per tether setting | `_cache/triton20_L*.h5` |
 | `model20.py` | pywecsim model (shared plugins + Morison drag) | – |
-| `compare20.py` | per-sea dx0 identification, runs of every model version (`base`, `wp4`, `wp1_plate`, `wp1`), metrics, repeatability, sensitivity, figures | `comparison.json`, `before_after.png`, `spectra.png`, `timeseries.png`, `summary_ratios.png` |
+| `compare20.py` | per-sea dx0 identification, runs of every model version (`base`, `wp4`, `wp1_plate`, `wp1`, cross-validated `wp4_cv`, `wp1_cv`), metrics, repeatability, the `--variants` sensitivity runs (now `wp1_disc`; the original study's sensitivity variants are kept in `comparison_baseline.json`), figures | `comparison.json`, `before_after.png`, `spectra.png`, `timeseries.png`, `summary_ratios.png` |
 | `wep50_data.py`, `wep50.py`, `xlsx_lite.py` | 1:50 reader, PTO identification, scaled model, team model | `wep50.json`, `wep50_rao.png` |
 | `run_all.py` | the whole chain in order | all of the above |
 
@@ -511,7 +517,10 @@ All entries are model/measured ratios of the first-harmonic amplitude (power: me
 ## 8. Closing the gaps (December 2026)
 
 The work packages of the [1:30 page](triton.md#6-closing-the-gaps-december-2026) were applied to
-the 1:20 model with the same rule: nothing is tuned to a reported channel. The model versions are
+the 1:20 model with the same rule: no simulated response is fitted. The PTO laws (spring, damper,
+friction) are identified per run from the PTO load cells and payout of the run itself in `base`
+to `wp1`, which is in-sample system identification; the `_cv` versions use the law of one
+calibration run per sea state instead. The model versions are
 cumulative and all kept in `comparison.json` (`variants`, `variant_table`); `comparison_baseline.json`
 holds the original numbers of section 5.
 
@@ -520,7 +529,28 @@ holds the original numbers of section 5.
 | `base` | the original model (sections 4–5) |
 | `wp4` | + Coulomb/viscous PTO friction identified per run from the force balance |
 | `wp1_plate` | `wp4` + KC-dependent plate drag (D5 heave and surge laws, instantaneous KC per element) |
-| `wp1` | `wp1_plate` + panel drag on the float hull (C_d 1.9 normal to the bottom, 1.0 horizontal) — **headline** |
+| `wp1` | `wp1_plate` + panel drag on the float hull (C_d 1.9 normal to the bottom, 1.0 horizontal); PTO law of each run (in-sample) |
+| `wp4_cv`, `wp1_cv` | `wp4`, `wp1` with the PTO law of the calibration test of the sea state (IWS2: Test 1, IWS1: Test 4, IWS4: Test 8) — **`wp1_cv` is the headline** |
+| `wp1_disc` | `wp1_cv` with the plate heave drag referenced to the full disc of the outer diameter (Tests 15 and 19; `sensitivity`) |
+
+**Cross-validated versions** (std ratio pywecsim / measured; power: ratio of the means). Tests 1,
+4 and 8 are the calibration runs (`_cv` = in-sample there); the validation runs are:
+
+| Channel (6 / 15 / 16 / 17 / 19) | `wp4` (in-sample) | `wp4_cv` | `wp1` (in-sample) | `wp1_cv` |
+|---|---|---|---|---|
+| mean power | 1.05 / 0.94 / 1.02 / 0.98 / 1.36 | 1.04 / 0.93 / 1.01 / 0.96 / 1.39 | 0.78 / 0.70 / 0.75 / 0.77 / 0.87 | 0.76 / 0.69 / 0.74 / 0.74 / 0.88 |
+| bow payout | 1.20 / 1.17 / 1.20 / 0.89 / 1.28 | 1.18 / 1.16 / 1.20 / 0.76 / 1.30 | 1.03 / 1.00 / 1.03 / 0.82 / 1.00 | 1.01 / 1.00 / 1.02 / 0.70 / 1.01 |
+| port payout | 0.98 / 0.90 / 0.94 / 1.12 / 0.99 | 0.98 / 0.93 / 0.97 / 0.91 / 0.99 | 0.80 / 0.74 / 0.77 / 0.93 / 0.79 | 0.81 / 0.77 / 0.79 / 0.74 / 0.79 |
+| bow tension | 0.98 / 0.96 / 0.98 / 0.81 / 1.13 | 0.98 / 0.95 / 0.98 / 0.89 / 1.13 | 0.87 / 0.85 / 0.87 / 0.76 / 0.90 | 0.87 / 0.84 / 0.87 / 0.83 / 0.90 |
+| port tension | 0.93 / 0.87 / 0.90 / 1.05 / 0.80 | 0.93 / 0.86 / 0.89 / 1.17 / 0.80 | 0.80 / 0.74 / 0.77 / 0.91 / 0.68 | 0.80 / 0.74 / 0.76 / 1.00 / 0.68 |
+| heave | 1.04 / 1.03 / 1.04 / 1.07 / 0.96 | 1.04 / 1.02 / 1.04 / 1.16 / 0.96 | 0.97 / 0.95 / 0.97 / 1.01 / 0.93 | 0.97 / 0.95 / 0.97 / 1.07 / 0.93 |
+| pitch | 0.80 / 0.74 / 0.78 / 0.86 / 1.09 | 0.80 / 0.74 / 0.77 / 0.97 / 1.09 | 0.71 / 0.66 / 0.69 / 0.80 / 0.93 | 0.71 / 0.66 / 0.69 / 0.88 / 0.93 |
+
+In IWS2 and IWS4 the calibration-run law reproduces the in-sample results within 0.03, as the
+±1 N repeatability of the friction parameters suggests. In IWS1 the Test 4 law transfers less
+well to Test 17: the PTO strokes change by 10–20 % and the heave and pitch by 6–13 %
+against the in-sample law. That is the
+cross-validation error of the per-run PTO identification.
 
 WP3 (nonlinear hydrostatics) was not run at 1:20: heave is already inside the repeatability band,
 and at 1:30 it made the phase worse. The 1:20 float has no submerged runs (WP2).
@@ -565,7 +595,9 @@ The force-balance residual (tether tension − spring − damper force) is fitte
 regularised Coulomb term plus viscous friction and an inertia term (`identify_friction_inertia`):
 F_c = 4.4–7.4 N, c_v = 0–9 N s/m (bow) and 23–50 N s/m (stern), no measurable inertia. The
 residual falls from 6.1–7.8 N RMS to 2.5–4.4 N RMS, and the parameters repeat to within ±1 N
-between the IWS2 runs (`pto_identification.json`, `friction`). With friction, **mean power falls
+between the IWS2 runs (`pto_identification.json`, `friction`). These are in-sample numbers
+(the law of each run is used for that run); the cross-validated `wp4_cv` numbers are above. With
+friction, **mean power falls
 from 1.12–1.24 to 0.94–1.07 in IWS2 and IWS1 and from 1.68–1.75 to 1.33–1.36 in IWS4**; the bow
 payout excess falls from 29–32 % to 17–20 % in IWS2. Heave, pitch and surge change by ≤ 4 %.
 Friction alone thus closes most of the 1:20 power gap in the moderate seas.
@@ -585,12 +617,18 @@ KC 0.26).
   right in IWS2 (1.02–1.04) and IWS4 (0.99–1.01), and the IWS4 end-stop hits disappear, as in the
   tank. Heave stays within −7…+2 %, but in IWS2 the stern payouts and tensions (`base` 0.84–1.07)
   fall to 0.76–0.83 and the bow tension to 0.85–0.88.
-* **Float panel drag** (`wp1`) changes the 1:20 responses by only 1–3 %.
-* At 1:30 the same law brought the power from 1.21–1.31 to 0.88–0.92. At 1:20 it overshoots:
-  0.94–1.07 → 0.70–0.82 in IWS2/IWS1. The D5 law, measured at KC ≥ 0.52 on a different annulus,
+* **Float panel drag** (`wp1`) changes the 1:20 responses by 0–4 % (power −3 to −4 %), except
+  the IWS4 mooring (Test 8: 0.93 → 0.87, −6 %; Test 19: 0.74 → 0.70, −5 %).
+* **Reference area.** As at 1:30, D5 does not say whether its Cd refers to the annulus or the
+  full disc; the model uses the trough's annulus plan area. With the full disc (`wp1_disc`,
+  Tests 15 / 19) the power falls from 0.69 / 0.88 to 0.51 / 0.58 and all channels except surge move further
+  below the measurement; this uncertainty is not in the ensemble.
+* At 1:30 the same ring law alone (`wp1_ring` vs `wp4`) brought the power from 1.21–1.31 to
+  0.98–1.00 (0.88–0.92 with the float panel drag added). At 1:20 the plate law alone overshoots:
+  0.94–1.07 → 0.72–0.85 in IWS2/IWS1. The D5 law, measured at KC ≥ 0.52 on a different annulus,
   and its extrapolation to KC 0.04–0.3 are therefore not a reliable drag model for the 1:20
   trough. The 1:20 data cannot be used to re-select it without violating the no-tuning rule, so
-  the headline stays `wp1` and the over-damping is reported. A forced-oscillation measurement of
+  the headline stays `wp1_cv` and the over-damping is reported. A forced-oscillation measurement of
   the trough at KC 0.05–0.5 would settle it.
 
 ### Uncertainty ensemble (1:20)

@@ -5,8 +5,12 @@ The datasets below are digitised from the cited figures (provenance of every tab
 ``"heave_plate:<name>"`` (absolute Cd or Ca, log-KC interpolation, power-law extrapolation
 below the smallest measured KC over at most a factor :data:`EXTRAP_FACTOR` in KC (and not below
 :data:`KC_MIN`), constant beyond).  KC is
-always ``2 pi a / D`` (oscillation amplitude ``a``, plate diameter or width ``D``), and Cd is
-referenced to the plate area projected normal to the motion, as in all four sources.  The
+always ``2 pi a / D`` (oscillation amplitude ``a``, plate diameter or width ``D``).  Brown et al.
+(projected area normal to the flow), Li et al. (plate area) and Tao & Thiagarajan (disk area)
+reference Cd to the plate area projected normal to the motion; **D5 states neither its reference
+area nor its KC length** (it cites a Morison formulation only), so for an annular plate such as
+the Triton ring the choice between the annulus and the full disc (a factor 3 at ID/OD 0.82) and
+between OD and ID is an assumption of the user (see ``reference_area`` in the D5 entries).  The
 added-mass coefficients have *different* reference masses (see ``ca_reference``) and are only
 comparable within one dataset.
 
@@ -61,7 +65,8 @@ HEAVE_PLATE_DATA = {
         ca=_a([2.9, 2.85, 2.85, 2.85, 2.85, 2.8, 2.8, 2.85, 2.8, 2.8, 2.8, 2.78]),
         ca_reference="not stated (matches the BEM added mass on the ring's displaced volume)",
         geometry="Triton 1:30-family reaction ring: open-cell annulus, ID/OD 0.82, height/OD 0.18",
-        kc_definition="2 pi a / OD (the tested amplitudes are multiples of OD/12)",
+        kc_definition="2 pi a / OD (assumed: the tested amplitudes are multiples of OD/12)",
+        reference_area="not stated in D5 (annulus assumed by the Triton examples; full disc is 3.0x)",
         re="1e3-2e4 (lab); CFD at full scale", beta="not stated",
         source="D5 Fig. 6 (left: Cd, right: Ca), median of the 1:75-1:36 points in each KC column, "
                "read by eye from the embedded raster (560x420 px; +-0.1 in Cd above KC 2, +-0.5 below)"),
@@ -83,7 +88,9 @@ HEAVE_PLATE_DATA = {
         kc=_a([0.79, 1.58, 2.37, 3.16, 3.95, 4.74, 5.53, 6.32]),
         cd=_a([12.0, 7.8, 6.0, 5.7, 5.0, 4.95, 4.95, 4.75]),
         ca=_a([2.1, 2.2, 2.25, 2.25, 2.25, 2.3, 2.35, 2.35]),
-        ca_reference="Cm - 1 (Fig. 8 plots Cm)",
+        ca_reference="Cm - 1 (assumed: Fig. 8 plots 'Cm'; in forced oscillation the fitted "
+                     "coefficient may already be the added-mass coefficient)",
+        reference_area="not stated in D5",
         geometry="Triton reaction ring oscillated on its side (surge/sway), 1:75",
         kc_definition="2 pi a / D (D as in Fig. 6)", re="5e2-1.3e4", beta="not stated",
         source="D5 Fig. 8 (left: Cd, right: Cm), median per KC column, read by eye (703x556 px)"),
@@ -131,7 +138,8 @@ HEAVE_PLATE_DATA = {
         geometry="thin disk (t/D 0.0104) on a cylinder (D_c/D_d not varied), numerical (axisymmetric N-S)",
         kc_definition="2 pi a / D_d", re="n/a", beta="158 463",
         source="Tao & Thiagarajan 2003b Fig. 3, form-drag coefficient, diamonds; read from the "
-               "embedded raster scaled to 800 px (+-0.1)"),
+               "embedded raster scaled to 800 px (+-0.1); the figure's sharp dip below KC 0.078 "
+               "is not tabulated, so the power-law extension below 0.078 does not follow it"),
     "tao2003_t0417": dict(
         kc=_a([0.078, 0.15, 0.222, 0.297, 0.373, 0.449, 0.523, 0.6, 0.674, 0.75]),
         cd=_a([3.55, 3.55, 3.21, 3.24, 3.25, 3.80, 4.5, 4.5, 4.45, 4.2]), ca=None,
@@ -149,7 +157,9 @@ HEAVE_PLATE_POWER_LAWS = {
     "graham1980": dict(A=11.8, n=-1.0 / 3.0, source="Graham (1980), 2-D flat-plate edge, quoted in Tao & "
                                                      "Thiagarajan 2003b Eq. (12)"),
     "tao2003_thin": dict(A=4.0, n=-0.25, source="Tao & Thiagarajan 2003b, least-squares fit for t_d/D_d = "
-                                                "0.0104, uni-directional shedding (text after Eq. 13)"),
+                                                "0.0104, uni-directional shedding regime only (text after Eq. 13; "
+                                                "the independent-shedding regime at lower KC follows "
+                                                "0.15 KC^-3/4)"),
 }
 
 

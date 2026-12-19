@@ -146,3 +146,20 @@ def build(data=td.DEFAULT_DATA, pto_json=None, write=True):
 if __name__ == "__main__":
     import pprint
     pprint.pprint(build())
+
+
+def pto_block_from_run(pid, run, base_pto):
+    """The ``pto`` block of ``model_params.json`` identified on one calibration run only
+    (spring k and preload, Carreau damper, friction and inertia of ``pid['runs'][run]``), for
+    cross-validation on the other runs.  The end-stop law is taken from ``base_pto``: it cannot be
+    identified from a single run (WT16 has 9 contact samples), and it only affects the extremes."""
+    tn = ("bow", "port", "stbd")
+    tt = pid["runs"][run]["tendons"]
+    fr = [tt[t]["friction"] for t in tn]
+    out = dict(base_pto)
+    out.update(k=[tt[t]["spring"]["k"] for t in tn], F0=[tt[t]["spring"]["F0"] for t in tn],
+               carreau=[{q: tt[t]["damper"]["carreau"][q] for q in ("c0", "vc", "n")} for t in tn],
+               friction=dict(Fc=[f["Fc"] for f in fr], c_v=[f["c_v"] for f in fr],
+                             v_eps=[f["v_eps"] for f in fr], m=[f["m"] for f in fr]),
+               calibration_run=run)
+    return out
