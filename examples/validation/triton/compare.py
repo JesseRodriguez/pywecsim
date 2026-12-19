@@ -59,7 +59,7 @@ VARIANTS = {
 }
 
 
-MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13", "wp4_cv", "wp1_cv")
+MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13", "wp4_cv", "wp1_cv", "wp1_disc")
 
 
 def simulate(name, variant, data, force=False, max_dur=None, opts_override=None, tag=None):
@@ -331,8 +331,8 @@ def main():
     ap.add_argument("--runs", nargs="+", default=list(td.RUNS))
     ap.add_argument("--model-variants", nargs="+", default=list(MODEL_VARIANTS),
                     help="model versions run on every sea state (the first is the baseline)")
-    ap.add_argument("--headline", default="wp1", help="model version shown in the figures and in 'runs'")
-    ap.add_argument("--variants", nargs="*", default=[], help="sensitivity variants (run on --sens-run only)")
+    ap.add_argument("--headline", default="wp1_cv", help="model version shown in the figures and in 'runs'")
+    ap.add_argument("--variants", nargs="*", default=["wp3_m1", "wp1_impl"], help="sensitivity variants (run on --sens-run only)")
     ap.add_argument("--sens-run", default="WT16", help="run used for the sensitivity variants")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--force", action="store_true")

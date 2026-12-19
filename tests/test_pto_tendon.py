@@ -183,6 +183,9 @@ def _relax_rk4(p, m, dt, n=600, z=0.01):
     (100.0, 1.0, 0.01, True),     # 2.05
     (10.0, 1.0, 0.01, False),     # 3.73 > 2.78: the explicit stiffness limit (a spurious step-frequency
                                   # oscillation that never decays), not an inertia problem
+    # bracket the limit dt K/(c + m/dt) = 2.785 tightly (c chosen for x = 2.7 and x = 2.9, m = 1)
+    (4.1e4 * 0.01 / 2.7 - 100.0, 1.0, 0.01, True),
+    (4.1e4 * 0.01 / 2.9 - 100.0, 1.0, 0.01, False),
 ])
 def test_implicit_inertia_stiffness_limit(c, mass, dt, stable):
     m = _model(dt=dt)

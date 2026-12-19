@@ -299,14 +299,18 @@ def centroid(panels):
 
 
 def write_stl(panels, path, shift=(0.0, 0.0, 0.0), name="body"):
-    """ASCII STL of the panels (quads split in two triangles), translated by ``shift``."""
+    """ASCII STL of the panels (quads split in two triangles), translated by ``shift``.  Written to
+    a per-process temporary file and moved into place atomically, so parallel jobs that write the
+    same (identical) STL never read a partly written file."""
+    import os
     P = np.asarray(panels, float) + np.asarray(shift, float)
     tris = np.concatenate([P[:, [0, 1, 2]], P[:, [0, 2, 3]]])
     n = np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0])
     ln = np.linalg.norm(n, axis=1)
     keep = ln > 1e-14
     tris, n = tris[keep], n[keep] / ln[keep, None]
-    with open(path, "w") as f:
+    tmp = Path(f"{path}.{os.getpid()}.tmp")
+    with open(tmp, "w") as f:
         f.write(f"solid {name}\n")
         for t, nn in zip(tris, n):
             f.write(f"facet normal {nn[0]:.6e} {nn[1]:.6e} {nn[2]:.6e}\n outer loop\n")
@@ -314,6 +318,7 @@ def write_stl(panels, path, shift=(0.0, 0.0, 0.0), name="body"):
                 f.write(f"  vertex {v[0]:.6e} {v[1]:.6e} {v[2]:.6e}\n")
             f.write(" endloop\nendfacet\n")
         f.write(f"endsolid {name}\n")
+    os.replace(tmp, path)
     return Path(path)
 
 

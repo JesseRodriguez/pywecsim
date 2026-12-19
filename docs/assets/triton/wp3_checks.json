@@ -47,6 +47,14 @@
    "nonlinear_dt": "0.05",
    "wave_scale": "0.05"
   },
+  "chk_small_nl_coarse_h01": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "coarse",
+   "nonlinear_dt": "0.01",
+   "wave_scale": "0.05"
+  },
   "chk_small_nl_fine_h01": {
    "pto_friction": "True",
    "pto_inertia": "True",
@@ -206,6 +214,20 @@
    "payout_bow": {
     "std_ratio": 1.8398261858273839,
     "corr": 0.9188127904268832
+   }
+  },
+  "chk_small_nl_coarse_h01": {
+   "heave": {
+    "std_ratio": 1.0515684758752328,
+    "corr": 0.9993713353451229
+   },
+   "pitch": {
+    "std_ratio": 1.0559824709306038,
+    "corr": 0.9971703007773354
+   },
+   "payout_bow": {
+    "std_ratio": 1.082157030343465,
+    "corr": 0.996043498533341
    }
   },
   "chk_small_nl_fine_h01": {
