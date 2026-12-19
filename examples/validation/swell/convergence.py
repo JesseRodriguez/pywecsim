@@ -12,7 +12,8 @@ At the five SWELL regular-wave periods (T = 0.8, 0.9, 1.0, 1.2, 1.5 s) this scri
    reference) with the measurement repeatability of layer (b)/(c), and reports the NRMSE against
    the measured diffracted/radiated fields for every mesh;
 4. ``--stage sens``: report-only sensitivity of the field to device-position offsets, float draft,
-   hinge position and probe-position uncertainty (nothing is fitted to the probe fields).
+   hinge position and probe-position uncertainty (nothing is fitted to the probe fields);
+   ``--stage sigma`` repeats the position draws at sigma = 3 cm to test the scaling with sigma.
 
 Results: ``docs/assets/swell/convergence.{json,png}`` and ``convergence_sensitivity.json``.  BEM files: ``_cache/conv/``.
 
@@ -300,7 +301,10 @@ def stage_report():
 # sensitivity (report only)
 # ---------------------------------------------------------------------------
 
-def stage_sens(n_jobs, n_draws=12, sigma_dev=0.01, sigma_probe=0.01, seed=11):
+def stage_sens(n_jobs, n_draws=12, sigma_dev=0.01, sigma_probe=0.01, seed=11, geometry_checks=True,
+               out_name="convergence_sensitivity.json"):
+    """Report-only sensitivity.  ``stage_sigma`` reruns the position draws (same seed, so the same
+    standard-normal draws scaled by sigma) at a second sigma to test the linear scaling."""
     rng = np.random.default_rng(seed)
     out = {"sigma_device_m": sigma_dev, "sigma_probe_m": sigma_probe, "n_draws": n_draws, "layouts": {}}
     for L in LAYOUTS:
@@ -315,28 +319,31 @@ def stage_sens(n_jobs, n_draws=12, sigma_dev=0.01, sigma_probe=0.01, seed=11):
                "nrmse_R_nominal": [nrmse(a, b) for a, b in zip(R0, meas["R"])]}
 
         def summarise(Ds, Rs):
+            # draws that put a probe inside a float (NaN field; only at sigma >~ 2 cm) are dropped
+            ok = [j for j in range(len(Ds)) if np.all(np.isfinite(Ds[j])) and np.all(np.isfinite(Rs[j]))]
+            Ds, Rs = [Ds[j] for j in ok], [Rs[j] for j in ok]
             dD = np.array([_norm_change(D, D0, meas["D"]) for D in Ds])
             dR = np.array([_norm_change(R, R0, meas["R"]) for R in Rs])
             nD = np.array([[nrmse(a, b) for a, b in zip(D, meas["D"])] for D in Ds])
             return {"dD_rms": np.sqrt(np.mean(dD ** 2, 0)), "dR_rms": np.sqrt(np.mean(dR ** 2, 0)),
                     "nrmse_D_p05": np.percentile(nD, 5, 0), "nrmse_D_p95": np.percentile(nD, 95, 0),
-                    "nrmse_D_min": nD.min(0)}
+                    "nrmse_D_min": nD.min(0), "n_valid": len(ok)}
 
         # (1) device positions: independent N(0, sigma) offsets of every device in x and y
         Ds, Rs = [], []
         for j in range(n_draws):
             off = rng.normal(0.0, sigma_dev, (len(devs), 2))
-            a = solve(devs, nt, nz, False, offsets=off, tag_extra=f"_pos{seed}_{j}", n_jobs=n_jobs)
+            a = solve(devs, nt, nz, False, offsets=off, tag_extra=f"_pos{seed}_{j}" + ("" if sigma_dev == 0.01 else f"_s{sigma_dev:g}"), n_jobs=n_jobs)
             D, R = model_fields(*fields(a), meas, devs)
             Ds.append(D)
             Rs.append(R)
         res["device_position"] = summarise(Ds, Rs)
         # (2) float draft +-5 mm, hinge position +-1 cm (deterministic one-at-a-time)
         geo = {}
-        for name, kw in {"draft-5mm": {"draft": sc.DRAFT - 0.005}, "draft+5mm": {"draft": sc.DRAFT + 0.005},
+        for name, kw in ({} if not geometry_checks else {"draft-5mm": {"draft": sc.DRAFT - 0.005}, "draft+5mm": {"draft": sc.DRAFT + 0.005},
                          "hinge_dx-1cm": {"hinge_dx": sc.HINGE_DX - 0.01}, "hinge_dx+1cm": {"hinge_dx": sc.HINGE_DX + 0.01},
                          "hinge_dz-1cm": {"hinge_dz": sc.HINGE_DZ - 0.01}, "hinge_dz+1cm": {"hinge_dz": sc.HINGE_DZ + 0.01}
-                         }.items():
+                         }).items():
             a = solve(devs, nt, nz, False, tag_extra="_" + name, n_jobs=n_jobs, **kw)
             with geometry(**kw):
                 D, R = model_fields(*fields(a), meas, devs)
@@ -344,7 +351,8 @@ def stage_sens(n_jobs, n_draws=12, sigma_dev=0.01, sigma_probe=0.01, seed=11):
             geo[name] = {"dD": _norm_change(D, D0, meas["D"]), "dR": _norm_change(R, R0, meas["R"]),
                          "nrmse_D": [nrmse(x, y) for x, y in zip(D, meas["D"])],
                          "dF_rel": np.abs(c1["F"] / c0["F"] - 1).max(1)}
-        res["geometry"] = geo
+        if geometry_checks:
+            res["geometry"] = geo
         # (3) probe positions: WP1-13 and the reference probe, independent N(0, sigma) in x and y
         pts0 = probe_xy()
         Ds = []
@@ -368,9 +376,18 @@ def stage_sens(n_jobs, n_draws=12, sigma_dev=0.01, sigma_probe=0.01, seed=11):
         out["layouts"][L] = res
         print(L, "dD rms: device %s probe %s" % (np.round(res["device_position"]["dD_rms"], 3),
                                                  np.round(res["probe_position"]["dD_rms"], 3)), flush=True)
-    sc.save_json(out, "convergence_sensitivity.json")
-    figure(json.loads((sc.ASSETS / "convergence.json").read_text()), json.loads(json.dumps(out, default=_conv)))
+    sc.save_json(out, out_name)
+    if geometry_checks:
+        figure(json.loads((sc.ASSETS / "convergence.json").read_text()), json.loads(json.dumps(out, default=_conv)))
     return out
+
+
+def stage_sigma(n_jobs, sigma=0.03):
+    """Second position sigma (device and probe), to check that the field change scales linearly
+    with sigma (the 1 cm results are extrapolated in swell.md).  Writes
+    ``convergence_sensitivity_sigma{mm}mm.json``."""
+    return stage_sens(n_jobs, sigma_dev=sigma, sigma_probe=sigma, geometry_checks=False,
+                      out_name=f"convergence_sensitivity_sigma{int(round(sigma * 1000))}mm.json")
 
 
 # ---------------------------------------------------------------------------
@@ -441,7 +458,7 @@ def figure(out, sens=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--stage", default="all", choices=["all", "bem", "report", "sens"])
+    ap.add_argument("--stage", default="all", choices=["all", "bem", "report", "sens", "sigma"])
     ap.add_argument("--jobs", type=int, default=5)
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
@@ -451,6 +468,8 @@ def main():
         stage_report()
     if a.stage in ("all", "sens"):
         stage_sens(a.jobs)
+    if a.stage in ("all", "sigma"):
+        stage_sigma(a.jobs)
 
 
 if __name__ == "__main__":

@@ -359,8 +359,9 @@ class bodyClass:
 
         Scope: the linear BEM excitation (and mean drift) only. The radiation treatment
         follows the global wave; the global wave still drives everything else (outputs,
-        Morison/panel drag, moorings, visualisation). Not supported with passive yaw, QTFs,
-        nonlinear hydro, Morison elements or full directional spectra. The interaction part of
+        moorings, visualisation). Not supported with passive yaw, QTFs,
+        nonlinear hydro, Morison elements, panel drag or full directional spectra. Each body needs
+        its own wave object (it is set up on that body's BEM frequency grid). The interaction part of
         the BEM excitation (waves scattered by the other bodies) is re-scaled with this body's
         incident wave too: a local-plane-wave approximation, exact for a uniform wave.
         """
@@ -400,6 +401,9 @@ class bodyClass:
             raise NotImplementedError("body-specific incident waves are not supported with nonlinear hydro")
         if int(np.asarray(self.morisonElement.get("option", 0)).ravel()[0]):
             raise NotImplementedError("body-specific incident waves are not supported with Morison elements")
+        if self.panelDrag:
+            raise NotImplementedError("body-specific incident waves are not supported with panel drag "
+                                      "(it would use the global wave kinematics)")
 
     @staticmethod
     def _referencePhase(k, direction_deg, ref):
@@ -425,7 +429,8 @@ class bodyClass:
     def _shiftedExcitationIRF(self, iH, ref, direction, rho, g, waterDepth, deepWater):
         """Excitation IRF (dof, ndir_bem, nt) of the coefficients re-referenced to ``ref``,
         recomputed with the ``excitation_irf`` formula on the stored time grid (and frequency
-        grid if stored, else BEMIO's default 1001 points over the BEM range)."""
+        grid if stored, else BEMIO's default 1001 points over the BEM range).  ``ref = (0, 0)``
+        reproduces the stored IRF."""
         from ..bemio._util import interp1_linear
         from ..bemio.wavenumber import calc_wave_number
         hd = self._hd(iH)
@@ -435,12 +440,15 @@ class bodyClass:
         bw = np.asarray(hd.simulation_parameters.w, float).ravel()
         wg = get(irf, "w", None)
         wg = np.linspace(bw.min(), bw.max(), 1001) if wg is None or np.size(wg) == 0 else np.asarray(wg, float).ravel()
-        re = interp1_linear(bw, np.asarray(ex.re, float), wg)                 # (dof, ndir, nw)
-        im = interp1_linear(bw, np.asarray(ex.im, float), wg)
-        k = calc_wave_number(wg, waterDepth, g, deepWater)
-        ph = self._referencePhase(k, np.atleast_1d(direction)[0], ref)[0]     # (nw,)
+        # re-reference at the BEM frequencies, then interpolate: the re-referenced coefficients are
+        # smooth in omega, whereas X itself rotates by k.r between BEM frequencies (interpolating it
+        # linearly, as the stored IRF of an offset body does, loses ~(dk.r)^2/8 of amplitude)
+        k = calc_wave_number(bw, waterDepth, g, deepWater)
+        ph = self._referencePhase(k, np.atleast_1d(direction)[0], ref)[0]     # (nf,)
         c, s = np.cos(ph), np.sin(ph)
-        re, im = re * c - im * s, re * s + im * c
+        re0, im0 = np.asarray(ex.re, float), np.asarray(ex.im, float)          # (dof, ndir, nf)
+        re = interp1_linear(bw, re0 * c - im0 * s, wg)                        # (dof, ndir, nw)
+        im = interp1_linear(bw, re0 * s + im0 * c, wg)
         C = np.cos(wg[None, :] * t[:, None])
         S = np.sin(wg[None, :] * t[:, None])
         dw = np.diff(wg)
@@ -576,7 +584,7 @@ class bodyClass:
             if bdir.size > 1:
                 T, D = np.meshgrid(t, direction[:1])
                 kern = _interp2_linear(kt, bdir, kf[ii], T, D).ravel()
-            elif bdir[0] == direction[0]:
+            elif np.isclose(bdir[0], direction[0], rtol=0, atol=1e-9):    # h5 round-off
                 kern = np.interp(t, kt, kf[ii, 0, :])
             else:
                 raise ValueError("Default wave direction different from hydro database value.")

@@ -76,12 +76,17 @@ def initialize(simu, waves, body, constraint=None, pto=None, mooring=None):
     else:
         for wv in waves_list:
             wv.setup(None, None, simu.rampTime, simu.dt, simu.maxIt, simu.time, simu.gravity, simu.rho)
+    seen = []
     for b in bodies[:nh]:
         # pywecsim extension: body-specific incident waves (bodyClass.setIncidentWave)
         if b.incidentWave is not None:
             iw = b.incidentWave
             if any(iw is wv for wv in waves_list):
                 raise ValueError("body.incidentWave must be a separate waveClass object, not a global wave")
+            if any(iw is o for o in seen):
+                raise ValueError("each body needs its own incidentWave object (it is set up on that body's "
+                                 "BEM frequency grid); use copy.deepcopy to share a wave definition")
+            seen.append(iw)
             iw.checkInputs()
             spb = b.hydroData[b.variableHydro["hydroForceIndexInitial"] - 1].simulation_parameters
             iw.setup(np.asarray(spb.w, float).ravel(), spb.waterDepth, simu.rampTime, simu.dt, simu.maxIt,

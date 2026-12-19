@@ -226,15 +226,16 @@ body[0].setIncidentWave(w1, reference=(x1, y1))          # global (x, y) where e
 * The excitation coefficients `X(omega)` are re-referenced from the global origin to the
   reference point, `X exp(+i k (x cos(beta) + y sin(beta)))`, so the BEM propagation phase is
   removed. For `elevationImport` the excitation IRF is recomputed from these coefficients (the
-  `excitationIRF` formula on the time/frequency grids of the `.h5`). Feeding each body the record
-  of a uniform wave at its reference point reproduces the global-wave result: exactly for spectral
-  waves, to the IRF discretisation for imported elevations.
+  `excitationIRF` formula on the time/frequency grids of the `.h5`; the re-referenced
+  coefficients are interpolated, since they are smooth in frequency). Checked against an
+  independent BEM of the same body moved to the reference point (finite depth, 30° heading):
+  the excitation agrees to ~1e-4 for spectral and imported-elevation waves.
 * `reference=None` means the global origin: the wave object simply replaces the global one for that
   body.
 * Scope: the linear excitation and mean drift. The global wave still sets the radiation treatment
-  (`regular` vs convolution) and drives everything else (outputs, Morison/panel drag, moorings).
-  Passive yaw, QTFs, nonlinear hydro and Morison elements raise `NotImplementedError` with a
-  body-specific wave.
+  (`regular` vs convolution) and drives everything else (outputs, moorings, visualisation).
+  Passive yaw, QTFs, nonlinear hydro, Morison elements and panel drag raise
+  `NotImplementedError` with a body-specific wave. Each body needs its own wave object.
 * With body-to-body interaction, the part of a body's excitation that comes from waves scattered by
   the other bodies is scaled with that body's incident wave too (a local-plane-wave approximation,
   exact for a uniform wave).

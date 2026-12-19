@@ -239,6 +239,57 @@ def mirror_pairs(q):
     return out
 
 
+SUBSETS = {"all": SEAS, "clean_ISS1_ISS3": ["ISS1_1", "ISS3_1"], "ISS2_1": ["ISS2_1"]}
+
+
+def pairs_summary(pu, pd, seas=SEAS):
+    """Within-row pair differences (no D5), uniform vs per-device model, over ``seas``.  The
+    slopes are least-squares fits of the per-device model difference on the measured one."""
+    keys = [k for k in pu if any(f"_{s}_" in k for s in seas)]
+    dm = np.array([pu[k]["meas"] for k in keys])
+    du = np.array([pu[k]["model"] for k in keys])
+    dd = np.array([pd[k]["model"] for k in keys])
+    return {"n": int(dm.size), "meas_abs_median": float(np.median(np.abs(dm))),
+            "uniform_abs_median": float(np.median(np.abs(du))),
+            "device_abs_median": float(np.median(np.abs(dd))),
+            "err_uniform_median": float(np.median(np.abs(du - dm))),
+            "err_device_median": float(np.median(np.abs(dd - dm))),
+            "corr_device_meas": float(np.corrcoef(dd, dm)[0, 1]),
+            "same_sign_device": int(np.sum(np.sign(dd) == np.sign(dm))),
+            "slope_ols_device_on_meas": float(np.polyfit(dm, dd, 1)[0]),
+            "slope_origin_device_on_meas": float(dm @ dd / (dm @ dm))}
+
+
+def q_summary(q, seas):
+    """|q_model - q_meas| over the Test-4 power ratios q_P of ``seas``."""
+    v = [x for k, x in q.items() if any(f"_{s}_" in k for s in seas)]
+    err = np.concatenate([np.abs(np.asarray(x["q_model"]) - np.asarray(x["q_meas"])) for x in v])
+    qm = np.concatenate([x["q_meas"] for x in v])
+    qs = np.concatenate([x["q_model"] for x in v])
+    return {"abs_err_median": float(np.median(err)), "abs_err_p90": float(np.percentile(err, 90)),
+            "corr_model_meas": float(np.corrcoef(qm, qs)[0, 1]), "n": int(err.size)}
+
+
+def power_median(cases, seas, mode):
+    r = np.concatenate([np.asarray(c["power_model"]) / np.asarray(c["power_meas"]) for k, c in cases.items()
+                        if k.endswith(f"_{mode}") and any(f"_{s}_" in k for s in seas)])
+    return float(np.median(r))
+
+
+def by_subset(le):
+    """Attribution: the clean seas (ISS1/ISS3, per-device effect only) against ISS2-1, where the
+    per-device record also replaces the raw WP14 proxy."""
+    out = {}
+    for name, seas in SUBSETS.items():
+        o = {"seas": seas, "pairs": pairs_summary(le["uniform"]["pairs"], le["device"]["pairs"], seas)}
+        for inc in ("uniform", "device"):
+            o[f"q_P_{inc}"] = q_summary(le[inc]["power_ratio"], seas)
+            o[f"power_ratio_median_P_{inc}"] = power_median(le[inc]["cases"], seas, "P")
+            o[f"power_ratio_median_PI_{inc}"] = power_median(le[inc]["cases"], seas, "PI")
+        out[name] = o
+    return out
+
+
 # ---------------------------------------------------------------------------
 # layer (d): q_theta with the per-device incident
 # ---------------------------------------------------------------------------
@@ -343,17 +394,8 @@ def main():
         q, qs = power_ratios(cases[inc])
         res["layer_e"][inc] = {"summary": summarise(cases[inc]), "power_ratio": q, "power_ratio_summary": qs,
                                "pairs": mirror_pairs(q), "cases": cases[inc]}
-    pu, pd = res["layer_e"]["uniform"]["pairs"], res["layer_e"]["device"]["pairs"]
-    dm = np.array([pu[k]["meas"] for k in pu])
-    du = np.array([pu[k]["model"] for k in pu])
-    dd = np.array([pd[k]["model"] for k in pu])
-    res["pairs_summary"] = {"n": int(dm.size), "meas_abs_median": float(np.median(np.abs(dm))),
-                            "uniform_abs_median": float(np.median(np.abs(du))),
-                            "device_abs_median": float(np.median(np.abs(dd))),
-                            "err_uniform_median": float(np.median(np.abs(du - dm))),
-                            "err_device_median": float(np.median(np.abs(dd - dm))),
-                            "corr_device_meas": float(np.corrcoef(dd, dm)[0, 1]),
-                            "same_sign_device": int(np.sum(np.sign(dd) == np.sign(dm)))}
+    res["pairs_summary"] = pairs_summary(res["layer_e"]["uniform"]["pairs"], res["layer_e"]["device"]["pairs"])
+    res["by_subset"] = by_subset(res["layer_e"])
     res["layer_d"] = layer_d_per_device()
     res["layer_d_plane_phase"] = layer_d_per_device("plane")
     sc.save_json(res, "incident.json")
@@ -386,6 +428,10 @@ def main():
                  ["uniform incident (WP15)", "per-device incident"], fontsize=7)
     ax[1].set_title("Test 4 power ratios (open: uniform, filled: per device)")
     ax[1].grid(alpha=0.3)
+    pu, pd = res["layer_e"]["uniform"]["pairs"], res["layer_e"]["device"]["pairs"]
+    dm = np.array([pu[k]["meas"] for k in pu])
+    du = np.array([pu[k]["model"] for k in pu])
+    dd = np.array([pd[k]["model"] for k in pu])
     ax[2].plot(dm, du, "o", color="C0", mfc="none", ms=4, label="uniform incident")
     ax[2].plot(dm, dd, "o", color="C1", ms=4, label="per-device incident")
     lim = max(np.abs(np.concatenate([dm, du, dd]))) * 1.1

@@ -51,16 +51,26 @@ the **diffracted** and **radiated** wave fields be measured separately.
       ISS2 / ISS3; 1.16 overall, range 1.01–1.39). Reactive control: std ratio 1.01–1.39, power
       ratio 1.31 median (1.03–1.95). Measured power here is −(torque reference) × (Kalman-filtered
       velocity), not delivered power; the motor tracks its force reference with 34–54 % RMS error.
-      Array power ratio P_j / P_iso: model error 0.054 median (0.064 before an ISS2-1 input fix, see
-      3(e)), 0.16 at the 90th percentile, against a median measured |q_P − 1| of 0.09 (measured
-      range 0.40–1.29).
+      Array power ratio P_j / P_iso: model error 0.054 median, 0.16 at the 90th percentile, against
+      a median measured |q_P − 1| of 0.09 (measured range 0.40–1.29). An input bug in ISS2-1 (a
+      shared record file written by parallel runs, see 3(e)) was fixed during the SW-10 work; the
+      published error before the fix was 0.064.
     * **Per-device incident wave** (each float driven by the empty-basin record at its own centre,
       section 3(f)). The incident Hm0 at the device centres differs from D1's by 3.5 % median (up to
-      18 % in regular waves). The model then reproduces about half of the measured differences
-      between floats of a row in Test-4 power (median error 0.090 → 0.046, correlation 0.71): L1
-      D1/D2 in ISS1, passive control, 0.97/0.89 against 0.97/0.97 uniform and 1.00/0.88 measured.
-      Passive-control power ratio 1.16 → 1.09 (median). It does not change the reactive-control
-      over-prediction (1.31 → 1.26) or the frequency-resolved q_θ error (0.055 → 0.056–0.071).
+      18 % in regular waves). Two effects have to be kept apart. In ISS2-1, which has no empty-basin
+      record, the per-device record also replaces the raw WP14 proxy that the uniform model uses.
+      ISS1/ISS3 are the clean test of the non-uniformity itself.
+      * Clean seas (ISS1/ISS3): the error of the within-row float differences in Test-4 power goes
+        0.080 → 0.054 (28 pairs, correlation 0.65), about a third. The overall q_P error does not
+        improve (0.065 → 0.067), and the per-sea power medians move by ≤ 0.02 (pooled ISS1/ISS3:
+        passive 1.15 → 1.11, reactive 1.26 → 1.24). Example: L1 D1/D2 in ISS1, passive control, 0.97/0.89 against
+        0.97/0.97 uniform and 1.00/0.88 measured.
+      * ISS2-1 (per-device effect plus proxy correction): pair error 0.094 → 0.038, q_P error
+        0.050 → 0.032, passive power median 1.20 → 1.08, reactive 1.39 → 1.28.
+      * All seas: pair error 0.090 → 0.046 (about half), q_P error 0.054 → 0.048; most of the
+        change in the overall figures comes from ISS2-1.
+      * The frequency-resolved q_θ error is unchanged with the plane-wave phase (0.055 → 0.056) and
+        worse with the measured probe-to-probe phase (0.055 → 0.071).
     * **Walls.** With rigid side walls (method of images) the diffracted-field error is larger in
       66 of 81 regular-wave cases, and the early/late-window test shows no side-wall return; the
       absorbing (open-water) model is used. Both tests are weak (see section 4). The wall choice
@@ -418,8 +428,10 @@ lid. The fields at WP1–13 are evaluated four ways:
   This covers the between-float probes WP4–8, 0.065 m from the waterline;
 * Capytaine's Green function for every probe.
 
-The reference is the Richardson extrapolation of the three finest meshes; the observed order is
-1.8–1.9. A field change is given as ‖η_mesh − η_ref‖ / ‖η_measured‖ over WP1–13, the same
+The reference is the Richardson extrapolation of the three finest meshes. The observed order is
+1.76–1.94 for the diffracted field and 1.62–1.82 for the radiated field (about 2, as expected for
+constant panels at refinement ratio 2). It is one value per layout and field, from norm ratios over
+all records; there is no per-period check of the asymptotic range. A field change is given as ‖η_mesh − η_ref‖ / ‖η_measured‖ over WP1–13, the same
 normalisation as the NRMSE. That makes it directly comparable with the repeatability. The 32 × 10
 model reproduces the layer (b)/(c) NRMSEs exactly.
 
@@ -432,7 +444,9 @@ model reproduces the layer (b)/(c) NRMSEs exactly.
 * the hinge position A by ±1 cm horizontally and vertically.
 
 The survey uncertainty is not published: the positions are read off the paper's Fig. 2. 1 cm is an
-assumed value. The field changes scale roughly linearly with σ.
+assumed value. The position draws were repeated at σ = 3 cm (`--stage sigma`, the same
+standard-normal draws scaled; probe draws that land inside a float are dropped). The field changes
+are 2.83–3.09 times the 1 cm values, so they scale linearly with σ.
 
 ![convergence](../assets/swell/convergence.png)
 
@@ -466,8 +480,10 @@ Diffracted field (radiated field: measured motion; ranges over the nine regular 
 **Verdict.** The 32 × 10 mesh is converged and stays the default. The short-wave diffracted-field
 error is **not a resolution, irregular-frequency or field-evaluation issue**. Plausible device and
 probe position errors are the largest of the candidates checked, but at σ = 1 cm they are still
-below the repeatability and explain a small fraction of the 0.3–1.1 short-wave NRMSE. To close
-the gap they would have to be of order 5 cm. Not tested here:
+below the repeatability and explain a small fraction of the 0.3–1.1 short-wave NRMSE. At σ = 3 cm
+the short-wave field changes by 0.21–0.35 (largest per layout). With the linear scaling, a position error that accounts
+for the NRMSE would have to be several centimetres (from about 3 cm for the smallest NRMSE to more
+than 10 cm for the largest). Not tested here:
 
 * wave steepness: H/λ = 0.05 at T = 0.8 s, so nonlinear diffraction is possible;
 * the basin non-uniformity (W5);
@@ -525,9 +541,10 @@ model.
   *Input fix (SW-10 work):* the first version wrote this record to one file per layout and sea,
   shared by the Test 3, P and PI runs that ran in parallel. For ISS2-1, whose record differs
   between the three runs (each run's own WP14), some runs read another run's record. The record
-  is now passed in memory. This changed the ISS2-1 results by up to 3.8 % in std(θ) and nothing
-  else by more than 10⁻⁴; the table below gives the corrected values with the old ones in brackets
-  where they differ.
+  is now passed in memory. This changed the ISS2-1 results by up to 3.8 % in std(θ) (3.9 % in
+  power) and the other seas by at most 1.2 × 10⁻⁴; the table below gives the corrected values with
+  the old ones in brackets where they differ (`summary.json`: `e`, `e_before_input_fix`; the old
+  file is kept as `layer_e_before_input_fix.json`).
 * **Runs and statistics.** 300 s per run at dt = 0.01 s (ode4; one 3-float run needed
   0.005 s). Statistics are taken from t = 20 s.
 
@@ -539,9 +556,9 @@ of θ(t) over 20–300 s:
 |---|---|---|---|---|
 | ISS1-1 (Tp 1.41 s) | Test 3 | 1.10 (1.06–1.17) | 0.95–0.97 | — |
 |  | P | 1.02 (1.00–1.09) | 0.97–0.99 | 1.07 (1.01–1.19) |
-|  | PI | 1.18 (1.01–1.39) | 0.71–0.95 | 1.22 (1.02–1.95) |
-| ISS2-1 (Tp 1.84 s) | Test 3 | 1.19 (1.14–1.27) [old: 1.11–1.22] | 0.87–0.94 [0.89–0.95] | — |
-|  | P | 1.11 (1.05–1.14) | 0.97–0.98 | 1.20 (1.09–1.33) |
+|  | PI | 1.18 (1.01–1.39) | 0.71–0.95 | 1.22 (1.03–1.95) |
+| ISS2-1 (Tp 1.84 s) | Test 3 | 1.19 (1.14–1.27) [old: 1.19 (1.11–1.22)] | 0.87–0.94 [0.89–0.95] | — |
+|  | P | 1.11 (1.05–1.14) | 0.97–0.99 [0.97–0.98] | 1.20 (1.09–1.33) |
 |  | PI | 1.21 (1.13–1.33) | 0.85–0.94 | 1.39 (1.25–1.93) [1.41 (1.24–1.93)] |
 | ISS3-1 (Tp 0.99 s) | Test 3 | 1.04 (1.00–1.17) | 0.91–0.97 | — |
 |  | P | 1.08 (1.04–1.15) | 0.90–0.97 | 1.22 (1.11–1.39) |
@@ -576,7 +593,8 @@ bound on the statistical noise, below the model errors.
   excess is not a motor-lag artefact.
 * **Array power ratios.** For q_P = P_j^L / P_D1^L0 (Test 4), the measured interaction ranges
   from 0.40 (D5 behind D2 in L5) to 1.29, with a median |q_P − 1| of 0.09. The model error
-  |Δq_P| is 0.054 median (0.064 before the ISS2-1 input fix) and 0.16 at the 90th percentile:
+  |Δq_P| is 0.054 median (0.064 before the ISS2-1 input fix; 0.065 in ISS1/ISS3 both before and
+  after, 0.056 → 0.050 in ISS2-1) and 0.16 at the 90th percentile:
   comparable to the typical interaction,
   much smaller than the strong cases. The model reproduces the strong D5 shadow (ISS3: 0.43/0.44
   model vs 0.41/0.44 measured) and the inner-float reduction under reactive control (L4 D2: 0.67 vs
@@ -621,66 +639,92 @@ repeat of it. Relative to D1 (WP15):
 ![per-device incident](../assets/swell/incident_per_device.png)
 
 **Layer (e), uniform vs per-device incident.** Same 54 runs; values are pywecsim / measured. The
-uniform columns are the corrected section 3(e) values:
+uniform columns are the corrected section 3(e) values (two-decimal values are the `summary.json`
+values rounded half-up):
 
 | Sea | Mode | std(θ) ratio, uniform → per device | correlation | power ratio, uniform → per device |
 |---|---|---|---|---|
 | ISS1-1 | Test 3 | 1.10 (1.06–1.17) → 1.09 (1.05–1.17) | 0.95–0.97 → 0.95–0.98 | — |
-|  | P | 1.02 (1.00–1.09) → 1.02 (0.99–1.10) | 0.97–0.99 → 0.98–0.99 | 1.07 (1.01–1.19) → 1.05 (0.96–1.25) |
-|  | PI | 1.18 (1.01–1.39) → 1.15 (1.00–1.45) | 0.71–0.95 → 0.77–0.96 | 1.22 (1.02–1.95) → 1.22 (0.96–2.09) |
-| ISS2-1 | Test 3 | 1.19 (1.14–1.26) → 1.15 (1.12–1.18) | 0.87–0.94 → 0.93–0.95 | — |
-|  | P | 1.11 (1.05–1.14) → 1.04 (1.02–1.11) | 0.97–0.98 → 0.98–0.99 | 1.20 (1.09–1.33) → 1.08 (1.05–1.27) |
-|  | PI | 1.21 (1.13–1.33) → 1.14 (1.10–1.29) | 0.85–0.94 → 0.86–0.96 | 1.39 (1.25–1.93) → 1.28 (1.20–1.85) |
-| ISS3-1 | Test 3 | 1.04 (0.99–1.17) → 1.06 (0.99–1.19) | 0.91–0.97 → 0.92–0.96 | — |
-|  | P | 1.08 (1.04–1.15) → 1.08 (1.02–1.20) | 0.90–0.97 → 0.89–0.98 | 1.22 (1.11–1.39) → 1.21 (1.08–1.56) |
-|  | PI | 1.09 (1.04–1.17) → 1.09 (1.00–1.19) | 0.89–0.97 → 0.91–0.98 | 1.29 (1.09–1.36) → 1.27 (1.02–1.50) |
+|  | P | 1.02 (1.00–1.09) → 1.02 (0.99–1.10) | 0.97–0.99 → 0.98–1.00 | 1.07 (1.01–1.19) → 1.05 (0.96–1.26) |
+|  | PI | 1.18 (1.01–1.39) → 1.15 (1.01–1.46) | 0.71–0.95 → 0.77–0.96 | 1.22 (1.03–1.95) → 1.22 (0.96–2.11) |
+| ISS2-1 | Test 3 | 1.19 (1.14–1.27) → 1.15 (1.12–1.18) | 0.87–0.94 → 0.93–0.95 | — |
+|  | P | 1.11 (1.05–1.14) → 1.04 (1.02–1.12) | 0.97–0.99 → 0.98–0.99 | 1.20 (1.09–1.33) → 1.08 (1.05–1.28) |
+|  | PI | 1.21 (1.13–1.33) → 1.14 (1.10–1.30) | 0.85–0.94 → 0.87–0.96 | 1.39 (1.25–1.93) → 1.28 (1.20–1.86) |
+| ISS3-1 | Test 3 | 1.04 (1.00–1.17) → 1.06 (0.99–1.20) | 0.91–0.97 → 0.92–0.96 | — |
+|  | P | 1.08 (1.04–1.15) → 1.08 (1.03–1.21) | 0.90–0.97 → 0.89–0.98 | 1.22 (1.11–1.39) → 1.21 (1.08–1.59) |
+|  | PI | 1.09 (1.04–1.17) → 1.09 (1.00–1.19) | 0.89–0.97 → 0.91–0.98 | 1.29 (1.09–1.36) → 1.27 (1.02–1.52) |
 
 L0 (D1 alone) is unchanged in ISS1/ISS3: its record is WP15 in both models. Over all seas, the
 passive-control power ratio goes from 1.16 to 1.09 (median) and the reactive one from 1.31 to 1.26.
-Most of that comes from ISS2-1, where the per-device record also corrects the WP14 proxy. In
-ISS1/ISS3 the medians move by ≤ 0.02 and the ranges widen: the per-device input moves individual
-floats up or down, not the array as a whole.
+Most of that comes from ISS2-1 (1.20 → 1.08 and 1.39 → 1.28), where the per-device record also
+corrects the WP14 proxy. In ISS1/ISS3 the per-sea medians move by ≤ 0.02 and the ranges widen:
+the per-device input moves individual floats up or down, not the array as a whole.
+(The ISS2-1 per-device runs were made after the input fix of 3(e), so neither column contains the
+race bug.)
 
-**Test-4 power ratios q_P.** Median error 0.054 → 0.048, 90th percentile 0.159 → 0.162,
-correlation with measured 0.885 → 0.902 (72 values). The per-device input matters for the
-*differences between floats of a row*. Over the 42 within-layout pairs that exclude D5, the
-measured q_P differences are 0.093 median. The uniform model gives 0 for every mirror pair. The
-per-device model gives 0.056, with a median error of 0.046 against 0.090 for the uniform model.
-Its correlation with the measured differences is 0.71, with the same sign in 36 of 42 pairs.
-Without ISS2-1 the figures are 0.054 vs 0.080, correlation 0.65, same sign in 22 of 28. A
-regression of model on measured difference has a slope of 0.42.
+**Test-4 power ratios q_P** (`summary.json`, `f.by_subset`). The per-device input matters for
+the *differences between floats of a row*, not for the overall q_P error. The table separates the
+clean seas from ISS2-1, where the per-device record also replaces the WP14 proxy:
+
+| q_P, uniform → per device | ISS1/ISS3 (clean) | ISS2-1 (W5 + proxy) | all seas |
+|---|---|---|---|
+| \|Δq_P\| median (values) | 0.065 → 0.067 (48) | 0.050 → 0.032 (24) | 0.054 → 0.048 (72) |
+| \|Δq_P\| 90th percentile | 0.191 → 0.172 | 0.116 → 0.078 | 0.159 → 0.162 |
+| correlation with measured | 0.910 → 0.912 | 0.782 → 0.834 | 0.885 → 0.901 |
+| within-row pairs (no D5) | 28 | 14 | 42 |
+| measured \|difference\|, median | 0.092 | 0.099 | 0.093 |
+| model \|difference\|, median (uniform: 0) | 0.056 | 0.054 | 0.056 |
+| pair error, median | 0.080 → 0.054 | 0.094 → 0.038 | 0.090 → 0.046 |
+| per-device correlation / same sign | 0.65 / 22 of 28 | 0.88 / 14 of 14 | 0.71 / 36 of 42 |
+| slope, model on measured (OLS / through 0) | 0.42 / 0.42 | 0.56 / 0.56 | 0.43 / 0.47 |
+
+In the clean seas the per-device wave removes about a third of the within-row pair error, with
+the right sign in 22 of 28 pairs, but the overall q_P error stays at 0.065–0.067: floats whose
+q_P moves the right way relative to their row partner do not all move closer to the measured
+value. In ISS2-1 both errors drop much more. That improvement still contains W5 (the per-device
+records differ by the WP14 → centre transfer function of the ISS2-2 empty basin, the same
+spectrum with other phases) but also the replacement of the raw WP14 proxy, which carries the
+array's scattered wave and is not time-aligned. The ISS2-1 figures are therefore an upper bound
+on the W5 effect.
 
 | L1, q_P D1 / D2 | measured | uniform | per device |
 |---|---|---|---|
 | ISS1-1, P | 1.00 / 0.88 | 0.97 / 0.97 | 0.97 / 0.89 |
 | ISS1-1, PI | 0.91 / 0.69 | 0.80 / 0.80 | 0.81 / 0.74 |
 | ISS2-1, P | 0.96 / 0.86 | 0.95 / 0.95 | 0.95 / 0.88 |
-| ISS3-1, P | 0.97 / 0.99 | 0.96 / 0.96 | 0.96 / 0.92 |
+| ISS3-1, P | 0.97 / 1.00 | 0.96 / 0.96 | 0.96 / 0.92 |
 
 **Layer (d).** The model q_F does not change: the excitation of each float scales with its own
 incident amplitude, and q_F is already normalised by the elevation at the float's own centre. The
 model q_θ changes, because each float's motion also responds to its neighbours' excitation:
 θ_j/η_j = Σ_k G_jk F_k/E_k · (η_k/η_j), with the Test-1 transfer function η_k/η_j between the
 centre probes (WNSS2/WNSS3). The frequency-resolved q_θ error (median over the 21 device cases)
-goes from 0.055 to 0.071 with the measured complex transfer function, and to 0.056 with its
-magnitude and the plane-wave phase. The across-case pattern improves: the correlation between the
-measured and modelled median q_θ goes from 0.13 to 0.46–0.49.
+gets worse with the measured complex transfer function, 0.055 → 0.071 (6 of 21 cases improve).
+With its magnitude and the plane-wave phase it is unchanged, 0.055 → 0.056 (10 of 21 improve).
+The probe-to-probe phase is the noisier part of the input. The across-case pattern improves: the
+correlation between the measured and modelled median q_θ goes from 0.13 to 0.46 (plane-wave phase)
+or 0.49 (measured phase).
 
-**Verdict on W5.** Basin non-uniformity is a real, first-order part of the differences between
-floats in a row:
+**Verdict on W5.** Basin non-uniformity is a real part of the differences between floats in a
+row, but a smaller one than the all-seas figures suggest:
 
-* It reproduces about half of the measured within-row differences in Test-4 power: error 0.090 →
-  0.046, slope 0.42.
+* It reproduces a third (ISS1/ISS3, pair error 0.080 → 0.054) to a half (all seas, 0.090 → 0.046)
+  of the measured within-row differences in Test-4 power. The regression slope of the modelled on
+  the measured differences is 0.42 in the clean seas (0.43 over all seas).
 * For L1 D1/D2 it explains about two thirds of the passive-control difference in ISS1 and ISS2
   (0.075 of 0.12, 0.069 of 0.11), a third of the reactive one (0.07 of 0.21), and gets the sign
   wrong in ISS3, where the measured difference is small (−0.02).
 * It improves the across-case pattern of q_θ.
 
-It is not the main cause of the q-ratio scatter in frequency (q_θ errors unchanged), nor of the
-power over-prediction (W1): passive and reactive medians in ISS1/ISS3 move by ≤ 0.02. The
-remaining within-row differences are largest under reactive control, where per-device dissipation
-(motor friction, W1/W7) acts. The parameter-scatter ensemble (SW-9) should include this incident
-input, with its ±2 % (half-spacing) uncertainty.
+It does not improve the overall q_P error in the clean seas (0.065 → 0.067). The all-seas
+improvements in q_P (0.054 → 0.048) and in the power medians (passive 1.16 → 1.09, reactive 1.31
+→ 1.26) come mostly from ISS2-1, where the per-device record also corrects the WP14 proxy. W5 is
+not the main cause of the q-ratio scatter in frequency (q_θ error unchanged with the plane-wave
+phase, worse with the measured phase), nor of the power over-prediction (W1): the per-sea passive
+and reactive medians in ISS1/ISS3 move by ≤ 0.02. The remaining within-row differences are largest
+under reactive control, where per-device dissipation (motor friction, W1/W7) acts. The
+parameter-scatter ensemble (SW-9) should include this incident input, with its ±2 %
+(half-spacing) uncertainty.
 
 ## 4. Basin walls
 
@@ -759,8 +803,9 @@ is the relevant one anyway.
   single incident reference: the elevation at each device centre to normalise the measured
   forces and motions, WP15 for the time-domain forces and motion, and the first device's centre
   for the probe fields. Section 3(f) drives each float with its own centre record instead: this
-  reproduces about half of the within-row power differences. The probe fields (layers b, c) are
-  still computed with one incident wave.
+  reproduces a third (ISS1/ISS3) to a half (all seas, including the ISS2-1 proxy correction) of
+  the within-row power differences, but does not improve the overall q_P error in the clean seas.
+  The probe fields (layers b, c) are still computed with one incident wave.
 * **Probe timing.** The Test 2–4 probe records had to be re-aligned to Test 1 with the control
   probe WP14, which carries a 3–20 % scattered/radiated wave of its own. The two alignments
   (raw WP14 vs model-corrected) differ by up to 0.30 (diffracted) and 0.33 (radiated) in NRMSE.

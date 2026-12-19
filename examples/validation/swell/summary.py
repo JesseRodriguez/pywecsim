@@ -24,6 +24,39 @@ def rng(v):
     return [round(float(np.nanmin(v)), 3), round(float(np.nanmax(v)), 3)]
 
 
+def q_err(q, seas):
+    v = [x for k, x in q.items() if any(f"_{sn}_" in k for sn in seas)]
+    return round(float(np.median(np.concatenate([np.abs(np.array(x["q_model"]) - np.array(x["q_meas"])) for x in v]))), 3)
+
+
+def layer_e_summary(e):
+    """Layer (e) headline numbers (std/power ratios by mode and sea, Test-4 q_P error)."""
+    cases = {k: v for k, v in e["cases"].items() if not k.endswith("_lag")}
+    by = {}
+    for mode in ("UM", "P", "PI"):
+        for sea in ("ISS1_1", "ISS2_1", "ISS3_1", "all"):
+            sr, pr, cc = [], [], []
+            for k, v in cases.items():
+                if not k.endswith("_" + mode) or (sea != "all" and sea not in k):
+                    continue
+                sr += list(np.array(v["theta_std_model"], float) / np.array(v["theta_std_meas"], float))
+                cc += list(v["theta_corr"])
+                if mode != "UM":
+                    pr += list(np.array(v["power_model"], float) / np.array(v["power_meas"], float))
+            by[f"{mode}_{sea}"] = {"std_ratio": rng(sr), "std_ratio_median": round(float(np.nanmedian(sr)), 3),
+                                   "corr": rng(cc)}
+            if pr:
+                by[f"{mode}_{sea}"].update(power_ratio=rng(pr), power_ratio_median=round(float(np.nanmedian(pr)), 3))
+    q = e["power_ratio"]
+    dq = np.concatenate([np.abs(np.array(v["q_model"]) - np.array(v["q_meas"])) for v in q.values()])
+    q1 = np.concatenate([np.abs(np.array(v["q_meas"]) - 1) for v in q.values()])
+    return {"by_mode_sea": by, "q_P_err_median": round(float(np.median(dq)), 3),
+            "q_P_err_p90": round(float(np.percentile(dq, 90)), 3),
+            "q_P_measured_dev_median": round(float(np.median(q1)), 3),
+            "q_P_measured_range": rng(np.concatenate([v["q_meas"] for v in q.values()])),
+            "realisation_rel_diff": rng(list(e["realisation_scatter_theta_std"].values()))}
+
+
 def load(name):
     return json.loads((sc.ASSETS / name).read_text())
 
@@ -84,30 +117,22 @@ def main():
                 "qT_err": rng(eT), "qT_repeat": rng(rT), "qT_err_over_repeat": rng(eT / rT),
                 "worst_qT": sorted(((round(v["median_abs_err_qT"], 3), f"{L} {k}") for L, k, v in rows), reverse=True)[:4]}
     e = load("layer_e.json")
-    cases = {k: v for k, v in e["cases"].items() if not k.endswith("_lag")}
-    by = {}
-    for mode in ("UM", "P", "PI"):
-        for sea in ("ISS1_1", "ISS2_1", "ISS3_1", "all"):
-            sr, pr, cc = [], [], []
-            for k, v in cases.items():
-                if not k.endswith("_" + mode) or (sea != "all" and sea not in k):
-                    continue
-                sr += list(np.array(v["theta_std_model"], float) / np.array(v["theta_std_meas"], float))
-                cc += list(v["theta_corr"])
-                if mode != "UM":
-                    pr += list(np.array(v["power_model"], float) / np.array(v["power_meas"], float))
-            by[f"{mode}_{sea}"] = {"std_ratio": rng(sr), "std_ratio_median": round(float(np.nanmedian(sr)), 3),
-                                   "corr": rng(cc)}
-            if pr:
-                by[f"{mode}_{sea}"].update(power_ratio=rng(pr), power_ratio_median=round(float(np.nanmedian(pr)), 3))
-    q = e["power_ratio"]
-    dq = np.concatenate([np.abs(np.array(v["q_model"]) - np.array(v["q_meas"])) for v in q.values()])
-    q1 = np.concatenate([np.abs(np.array(v["q_meas"]) - 1) for v in q.values()])
-    out["e"] = {"by_mode_sea": by, "q_P_err_median": round(float(np.median(dq)), 3),
-                "q_P_err_p90": round(float(np.percentile(dq, 90)), 3),
-                "q_P_measured_dev_median": round(float(np.median(q1)), 3),
-                "q_P_measured_range": rng(np.concatenate([v["q_meas"] for v in q.values()])),
-                "realisation_rel_diff": rng(list(e["realisation_scatter_theta_std"].values()))}
+    out["e"] = layer_e_summary(e)
+    # the published values before the ISS2-1 input (race) fix of the SW-10 work, kept for the record
+    e0 = load("layer_e_before_input_fix.json")
+    out["e_before_input_fix"] = {k: v for k, v in layer_e_summary(e0).items() if k != "realisation_rel_diff"}
+    out["e_before_input_fix"]["by_subset_q_P_err_median"] = {
+        "ISS2_1": q_err(e0["power_ratio"], ("ISS2_1",)), "clean_ISS1_ISS3": q_err(e0["power_ratio"], ("ISS1_1", "ISS3_1"))}
+    out["e"]["by_subset_q_P_err_median"] = {
+        "ISS2_1": q_err(e["power_ratio"], ("ISS2_1",)), "clean_ISS1_ISS3": q_err(e["power_ratio"], ("ISS1_1", "ISS3_1"))}
+    chg = {}
+    for k, c in e["cases"].items():
+        c0 = e0["cases"][k]
+        for q in ("theta_std_model", "power_model"):
+            d = float(np.nanmax(np.abs(np.asarray(c[q], float) / np.asarray(c0[q], float) - 1)))
+            grp = "ISS2_1" if "ISS2_1" in k else "other"
+            chg[f"{q}_{grp}"] = max(chg.get(f"{q}_{grp}", 0.0), d)
+    out["e"]["input_fix_max_rel_change"] = {k: float(f"{v:.2g}") for k, v in chg.items()}
     if (sc.ASSETS / "incident.json").exists():           # SW-10: per-device incident (incident.py)
         f = load("incident.json")
         nu = f["nonuniformity"]
@@ -146,6 +171,9 @@ def main():
                     "uniform_vs_layer_e_max_rel_diff_theta_std": f["uniform_vs_layer_e_max_rel_diff_theta_std"],
                     "e": fe, "L1_q_P": L1,
                     "pairs": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in f["pairs_summary"].items()},
+                    "by_subset": {name: {k: ({kk: (round(vv, 3) if isinstance(vv, float) else vv) for kk, vv in v.items()}
+                                             if isinstance(v, dict) else (round(v, 3) if isinstance(v, float) else v))
+                                         for k, v in sub.items()} for name, sub in f["by_subset"].items()},
                     "d_qT": {k: (round(v, 3) if isinstance(v, float) else v) for k, v in f["layer_d"]["summary"].items()},
                     "d_qT_plane_phase": {k: (round(v, 3) if isinstance(v, float) else v)
                                          for k, v in f["layer_d_plane_phase"]["summary"].items()}}
@@ -155,6 +183,28 @@ def main():
         out["convergence"] = convergence_summary()
     sc.save_json(out, "summary.json")
     print(json.dumps(out, indent=1))
+
+
+def sigma_scaling(S, tag):
+    """Ratio of the position-sensitivity field change at the second sigma to that at 1 cm (range over
+    layouts, records and device/probe draws): 3.0 for exact linear scaling."""
+    f = sc.ASSETS / f"convergence_sensitivity_{tag}.json"
+    if not f.exists():
+        return None
+    S2 = json.loads(f.read_text())["layouts"]
+    r = [np.asarray(S2[L][q]["dD_rms"]) / np.asarray(S[L][q]["dD_rms"]) for L in S for q in ("device_position", "probe_position")]
+    return rng(np.concatenate(r))
+
+
+def sigma_short(sh, tag):
+    """Short-wave (T 0.8-0.9 s) position-sensitivity field change at the second sigma: range over
+    layouts of the per-layout maximum over records and device/probe draws."""
+    f = sc.ASSETS / f"convergence_sensitivity_{tag}.json"
+    if not f.exists():
+        return None
+    S2 = json.loads(f.read_text())["layouts"]
+    return rng([max(np.max(np.asarray(S2[L][q]["dD_rms"])[sh[L]]) for q in ("device_position", "probe_position"))
+                for L in S2])
 
 
 def convergence_summary():
@@ -178,6 +228,7 @@ def convergence_summary():
         "dA_base_vs_finest": mx(lambda k, v: lv(v)["dA_rel"]),
         "dB_base_vs_finest": mx(lambda k, v: lv(v)["dB_rel"]),
         "richardson_order_D": rng([v["richardson_order"]["D"] for v in L.values()]),
+        "richardson_order_R": rng([v["richardson_order"]["R"] for v in L.values()]),
         "lid_dD": mx(lambda k, v: [np.max(x["dD"]) for x in v["lid"].values()]),
         "lid_dF": mx(lambda k, v: [np.max(x["dF_rel"]) for x in v["lid"].values()]),
         "field_eval_tight_series_dD": mx(lambda k, v: [np.max(x["eigen_tight"]["dD"]) for x in v["field_eval"].values()]),
@@ -202,6 +253,8 @@ def convergence_summary():
             "draft_5mm_dR": sm(lambda k, v: geo(v, ("draft-5mm", "draft+5mm"), "dR")),
             "hinge_1cm_dD": sm(lambda k, v: geo(v, ("hinge_dx-1cm", "hinge_dx+1cm", "hinge_dz-1cm", "hinge_dz+1cm"), "dD")),
             "hinge_1cm_dR": sm(lambda k, v: geo(v, ("hinge_dx-1cm", "hinge_dx+1cm", "hinge_dz-1cm", "hinge_dz+1cm"), "dR")),
+            "position_dD_rms_ratio_sigma3cm_over_1cm": sigma_scaling(S, "sigma30mm"),
+            "position_dD_rms_short_sigma3cm_layout_max": sigma_short(sh, "sigma30mm"),
             "position_nrmse_D_p95_minus_p05_max": sm(lambda k, v: np.maximum(
                 np.subtract(v["device_position"]["nrmse_D_p95"], v["device_position"]["nrmse_D_p05"]),
                 np.subtract(v["probe_position"]["nrmse_D_p95"], v["probe_position"]["nrmse_D_p05"]))),
