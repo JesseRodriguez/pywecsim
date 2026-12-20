@@ -149,7 +149,7 @@ def morison_ring_kc(p, law="triton_d5_heave", surge_law="triton_d5_surge", cd_ho
                     ca_scale=1.0, added_mass=None, n=12, area="annulus"):
     """Ring drag from published heave-plate laws, evaluated per element from the instantaneous KC
     (``wecsim.core.heave_plate``): 12 heave elements (plan area, Cd(KC) of ``law`` on the heave
-    axis, KC = 2 pi a / OD), 12 horizontal elements (side area 2 OD h, Cd(KC) of ``surge_law``,
+    axis, KC = 2 pi a / OD), 12 horizontal elements (side area OD h, Cd(KC) of ``surge_law``,
     or the constant ``cd_horiz`` if None) and, if ``ca_scale != 1``, 12 inertia-only elements that
     scale the BEM added mass by ``ca_scale`` (no Froude-Krylov term: the excitation is in the BEM).
     ``cd_scale`` multiplies every drag coefficient (uncertainty studies)."""

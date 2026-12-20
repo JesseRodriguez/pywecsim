@@ -42,15 +42,17 @@ Done for the floating irregular-wave runs WT16–18 (Mundon & Rosenberg, MHKDR s
 doi:10.15473/1513777; the device Zou et al. modelled in ProteusDS). The model has a reconstructed
 hull, a Capytaine float + ring BEM, ring Morison drag, tension-only tendon PTOs with a damper law
 identified from the load cells, and quasi-static moorings. It is driven by the measured waves and
-not tuned. Standard deviations of float pitch, surge and the tendon tensions are within 0–16 %
-(correlation 0.72–0.90). Heave is 11–25 % low, PTO stroke is 18–40 % high and mean power is about
-45 % high. The mean mooring tension is low because drift forces are missing. See
+not tuned. In the headline model (`wp1_cv`: PTO friction and inertia, the D5 Cd(KC) ring drag
+law, float–ring cross-body radiation on, PTO law identified on WT16 only), mean power is 0.88–0.90 ×
+the measured value in the out-of-sample runs WT17–18 (0.93 × in WT16), bow payout 1.03–1.16 ×,
+stern payout 0.83–0.92 ×; heave is 15–31 % low and pitch 12–17 % low (correlation 0.62–0.90).
+The mean mooring tension is low because drift forces are missing. See
 [Triton 1:30 tank tests](../triton.md).
 
 | Dataset | Runs | Result (pywecsim / measured; measured repeat-to-repeat spread in brackets) |
 |---|---|---|
-| Triton 1:20, Wave Energy Prize, MASK basin (MHKDR 200) | IWS2 × 4 repeats, IWS1 × 2, IWS4 × 2 (8 × 1500 s) | Heave std 0.93–1.07, correlation 0.92–0.97 (±2 %, 0.94–1.00). IWS2: stern PTO payout and damper force +1…+10 % (corr. 0.94–0.96), bow tension −1…−3 %, bow payout +30 %, pitch −25 %; mean power +12…+24 % in IWS1/IWS2 and +68…+75 % in IWS4 (±4 %) |
-| Triton 1:50, Wave Energy Prize, UMaine W2 (MHKDR 187) | M1–M5 s40, M1–M7 s80 regular | The 1:20 model Froude-scaled, with the 1:50 PTO identified from the data: heave RAO within ±6 % (T ≥ 1.06 s); bow PTO and power over-predicted ×1.05–3.2 at long periods; the team's own model is within −13…+38 % on power. The 1:50 device is not a scaled copy of the 1:20 one |
+| Triton 1:20, Wave Energy Prize, MASK basin (MHKDR 200) | IWS2 × 4 repeats, IWS1 × 2, IWS4 × 2 (8 × 1500 s) | Headline `wp1_oos` (PTO friction, D5 Cd(KC) plate drag, cross-body radiation on; PTO law, tensions and wave offset from one calibration test per sea, so the 5 validation runs are out-of-sample): heave std 0.94–1.08 (±2 %), bow payout 0.98–1.03 in IWS2/IWS4, pitch 6–33 % low; mean power 0.69–0.77 × in IWS2/IWS1 and 0.84 × in IWS4 (±4 %): the D5 law over-damps the 1:20 plate |
+| Triton 1:50, Wave Energy Prize, UMaine W2 (MHKDR 187) | M1–M5 s40, M1–M7 s80 regular | The 1:20 model Froude-scaled, with the 1:50 PTO identified from the data: heave RAO within −5…+8 % (T ≥ 1.06 s); bow PTO velocity over-predicted ×1.5–2.6 at long periods and power ×1.06–3.1; the team's own model is within −13…+38 % on power. The 1:50 device is not a scaled copy of the 1:20 one |
 
 See [Triton 1:20 / 1:50 Wave Energy Prize tests](../triton_wep.md).
 

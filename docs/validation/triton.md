@@ -50,7 +50,7 @@ largest operational seas tested:
     power and largest tension in all three floating runs, but not heave, the submerged stroke or
     most 1:20 channels: 13 of 30, 6 of 20 and 3 of 16 outputs lie inside the 5–95 % band.
 
-??? note "Original summary (baseline model, before the December 2026 work packages)"
+??? note "Original summary (baseline model run with `simu.b2b = 0`, before the December 2026 work packages and the b2b fix; numbers kept as published)"
     The model's only inputs are the drawings, the documented masses, a PTO law identified from the
     PTO load cells, and the waves measured up-wave. No parameter was tuned to the measured motions.
     With these inputs, the standard deviations of float pitch and surge and of the three tendon
@@ -216,7 +216,7 @@ sheet 3.
   offset (about 0.067 m measured on the drawing).
 * **Hydrodynamics.** The ring is part of the same Capytaine run as the float, so its excitation,
   radiation and the float–ring interaction are included. At 2.08 m depth in 2.7 m of water,
-  cosh k(h+z)/cosh kh ≈ 0.55 at Tp = 3.5 s, so the "ring sees no waves" assumption of the
+  cosh k(h+z)/cosh kh ≈ 0.62 at Tp = 3.5 s, so the "ring sees no waves" assumption of the
   full-scale studies does not hold in the flume.
 * **Added mass.** The BEM gives 60.8 kg in heave and 88.6 kg in surge (ω = 2 rad/s). D5 Fig. 6
   reports C_a ≈ 2.5–3.0 from experiments and 2.3–2.5 from CFD for heave, without stating the
@@ -225,7 +225,7 @@ sheet 3.
 * **Drag.** Drag-only Morison elements (`body.morisonElement` option 1 with V = 0 and C_a = 0, so
   the inertia comes from the BEM), 12 around the ring, with relative fluid velocity. C_d,heave = 3.0
   is digitised from D5 Fig. 6 at KC ≈ 1.5–3 and Re ≈ 10⁴, applied to the plan area 0.380 m².
-  C_d,horizontal = 5.0 is from D5 Fig. 8 (surge, KC > 2), applied to the side area 2 · OD · h.
+  C_d,horizontal = 5.0 is from D5 Fig. 8 (surge, KC > 2), applied to the side area OD · h.
   The reference areas of D5 are not stated, so these are assumptions; see the sensitivity study.
 
 ### Float viscous damping
@@ -432,7 +432,7 @@ packages. It is kept as written because it motivated them; what changed is in
    D9 says the cord is stiffer at small and softer at large extension. They also omit the dynamics
    of the line floats, so high-frequency mooring tension is low.
 5. **Extremes.** Slack and end-stop events are rare in the tank (at most one per run, ≤ 3·10⁻⁴ of
-   the time). The model predicts 1–5 slack events per run on the bow tendon. This follows from
+   the time). The model predicts 2–5 slack events per run on the bow tendon. This follows from
    the over-predicted stroke and is consistent with point 2. Maximum tension, one sample of a
    heavy-tailed process, is within 0–16 %.
 6. **Wave input.** Linear reconstruction cannot remove model-radiated and model-reflected waves
@@ -718,7 +718,8 @@ floor at the deepest submergence) and the survival-mooring line elasticity. Moti
     `submerged.json`). That is about 8.4 kg missing: less lead than documented, lead outside the
     hull, more hull volume (deck, towers) than reconstructed, or trapped air. A second,
     possibly related inconsistency: the upper mooring length solved from the measured
-    still-water mooring tension is **1.05–1.20 m, not the documented 1.67 m**.
+    still-water mooring tension is **1.05–1.26 m, not the documented 1.67 m** (it grows with the
+    BEM hull depth: 1.05–1.11 m at 0.25 m, 1.10–1.17 m at 0.45 m, 1.18–1.26 m at 0.65 m).
 
     The sensitivity cases (`submerged.py --sens`, `static_sensitivity` in `submerged.json`,
     WT23 / WT24, wave-frequency std ratios):
@@ -986,7 +987,7 @@ PTO-replay are relative or hydrodynamics-free checks and were not rerun; the WP3
 4. **The submerged stroke excess**: the small-amplitude PTO law (stiction, backlash; the
    tension-driven replay attributes 1.7–2.6× of the 2.0–3.7× power excess to it), the
    submerged-float hydrodynamics, the static imbalance (78–88 N artificial lift, about 8.4 kg
-   missing) and the line-float geometry (upper line 1.05–1.20 m solved against 1.67 m documented;
+   missing) and the line-float geometry (upper line 1.05–1.26 m solved against 1.67 m documented;
    with 1.67 m the model's mooring goes slack), and the long-period floating → submerged
    reduction (WT18 → WT25: 0.38–0.48 simulated against 0.71 measured).
 5. **Low-frequency surge and the mean mooring tension.** There is still no second-order drift

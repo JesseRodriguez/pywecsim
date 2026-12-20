@@ -581,7 +581,8 @@ bound on the statistical noise, below the model errors.
   0.90–0.99. The power ratio is 1.07 / 1.20 / 1.22 (median, ISS1 / ISS2 / ISS3; 1.16 overall,
   range 1.01–1.39).
 * **Reactive control is over-predicted.** Std ratio 1.01–1.39 and power ratio 1.03–1.95 (median
-  1.31), worst for the inner float D2 of L4, D3 of L5, and in ISS2. This is the regime where the
+  1.31), worst for D5 of L5 (power ×1.95 in ISS1-1, ×1.93 in ISS2-1), then (×1.4–1.55) for
+  D2 or D3 of L1, L2, L4 and L5, mostly in ISS2. This is the regime where the
   identified corrections matter most: ψ_PI removes a third of the hinge stiffness, so the
   closed-loop resonance moves onto the wave spectrum. It is also where the real motor's tracking
   lag, stick-slip friction (visible as flat spots in the measured θ(t)) and large-amplitude
@@ -818,7 +819,7 @@ is the relevant one anyway.
 
 | Dataset | Contents | Licence | Field separation |
 |---|---|---|---|
-| WECfarm, AAU two-WEC row (Vervaet et al.), Mendeley doi:10.17632/hfcy92wkm8.1, 2025, 4.3 GB | 52 Speedgoat logs (1 kHz) of two heaving point absorbers with active PTOs. Single- and both-WEC **locked** tests in JONSWAP seas; **still-water torque chirps** on one WEC with the other free, locked or also chirped; resistive and reactive power absorption, decentralised and centralised (cross-coupled) control; wave-only runs; AwaSys paddle-gauge records. Companion paper: Vervaet et al. 2024, Ocean Eng. 309:118399 | CC BY 4.0 | Excitation (locked) and **radiation/intrinsic impedance including cross-coupling from the still-water chirps**: the forced-motion tests SWELL lacks. No in-basin wave-probe field in the file list (only the 30 paddle gauges), so no diffracted/radiated *field* |
+| WECfarm, AAU two-WEC row (Vervaet et al.), Mendeley doi:10.17632/hfcy92wkm8.1, 2025, 4.3 GB | 52 Speedgoat logs (1 kHz) of two heaving point absorbers with active PTOs. Single- and both-WEC **locked** tests in JONSWAP seas; **still-water torque chirps** on one WEC with the other free, locked or also chirped; resistive and reactive power absorption, decentralised and centralised (cross-coupled) control; wave-only runs; eight in-basin wave gauges, logged in the Speedgoat files according to the paper (WG1–3 up-wave of WEC A, WG4–6 in its lee, WG7 between the WECs, WG8 an incident-wave reference; Fig. 5, Table 5); separate AwaSys files with the 30 paddle gauges. Companion paper: Vervaet et al. 2024, Ocean Eng. 309:118399 | CC BY 4.0 | Excitation (locked) and **radiation/intrinsic impedance including cross-coupling from the still-water chirps**: the forced-motion tests SWELL lacks. The eight gauges give the total field at eight points around the pair (not downloaded; whether they suffice to separate the diffracted and radiated fields is not checked) |
 | WECfarm, Ghent COB array (Vervaet, Cromheeke, Quartier, Streicher, Stratigaki, Troch), Zenodo doi:10.5281/zenodo.15188315, 2025, 31.9 GB | One to five WECfarm heaving point absorbers in irregular **long- and short-crested** seas, centralised control. Simulink logs (1 kHz), VTI wave gauges in and around the array (40 Hz), wavemaker logs, a wave-only characterisation setup. Companion paper: Appl. Ocean Res. 156:104467 | CC BY 4.0 | Wave-only setup gives the incident field and the gauges give the total field. The record does not say whether locked runs exist for each array, so separating the fields needs a closer look at the test list (not downloaded) |
 
 The AAU WECfarm chirps would close SWELL's main gap: a direct radiation-impedance (and

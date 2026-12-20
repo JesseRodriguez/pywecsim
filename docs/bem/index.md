@@ -74,7 +74,7 @@ frequencies: {start: 0.02, stop: 5.2, num: 260}   # rad/s
 wave_directions: [0.0]         # degrees, WEC-Sim convention
 irregular_frequency_lid: true  # true | false | auto  (WAMIT IRR=1)
 lid_z: 0.0
-infinite_frequency: true       # also store A(inf) (needed for convolution/state space)
+infinite_frequency: true       # also store Capytaine's A(inf) in the .nc (not used by BEMIO, see below)
 mean_drift: false              # false | near_field | far_field
 solver: {n_jobs: -1, method: direct}   # n_jobs -1 = all performance cores; method direct|indirect
 progress_bar: false
@@ -122,7 +122,7 @@ requires.
 | `method="direct"` (default) | potential formulation, as in WAMIT; markedly closer to WAMIT for **thin structures** such as the RM3 heave plate |
 | `method="indirect"` | Capytaine's default source formulation; required for (and selected automatically by) `mean_drift` |
 | `irregular_frequency_lid=True` | interior free-surface lid that removes irregular frequencies (WAMIT `IRR=1`). The lid panels shipped in WAMIT GDF files are reused |
-| `infinite_frequency=True` | solves the \(\omega=\infty\) radiation problem for `added_mass_inf`; needed for WEC-Sim's convolution/state-space radiation |
+| `infinite_frequency=True` | solves the \(\omega=\infty\) radiation problem and stores `added_mass_inf` in the `.nc`, for reference only. The simulation does not use it: `read_capytaine` ignores the variable, and `radiation_irf` (as WEC-Sim's `radiationIRF.m`) sets \(A_\infty\) for every non-WAMIT code to BEMIO's estimate, the frequency average of \(A(\omega) + \frac{1}{\omega}\int_0^{t_\mathrm{end}} K(t)\sin\omega t\,dt\) (Ogilvie) |
 | `mean_drift="near_field"`/`"far_field"` | mean drift force from the RAO of the freely floating bodies (no PTO/mooring) |
 | `coincident="remove"` | drops coincident panels between two bodies (zero gaps, e.g. the RM3 float inner wall and spar column in WAMIT's GDFs). They bound no fluid but make the BEM matrices singular |
 | `n_jobs`, `n_threads` | parallel frequency solves with joblib. `-1` uses all performance cores; each worker gets `cores // n_jobs` BLAS threads |

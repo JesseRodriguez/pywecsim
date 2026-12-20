@@ -176,7 +176,8 @@ def effective_width(grid: SwanGrid, line) -> float:
     SWAN blocks the links between neighbouring grid points that the obstacle crosses, so a line
     perpendicular to x acts on ``n`` x-links (``n`` = number of grid rows ``y_j`` strictly inside
     its extent), i.e. over a width ``n * dy``; likewise for lines perpendicular to y.  For
-    oblique lines both link families contribute and the projected widths are summed.
+    oblique lines both link families contribute and the projected widths are combined as a
+    root-sum-square, ``hypot(w_x, w_y)``.
     """
     (x1, y1), (x2, y2) = np.asarray(line, float)[[0, -1]]
     xs, ys = grid.x, grid.y

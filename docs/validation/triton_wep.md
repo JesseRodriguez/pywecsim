@@ -42,7 +42,7 @@ and after the move.
     trough evidently needs its own drag data; the 1:20 results cannot be used to re-select the
     law without tuning to them.
 
-??? note "Original summary (baseline model, before the December 2026 work packages)"
+??? note "Original summary (baseline model run with `simu.b2b = 0`, before the December 2026 work packages and the b2b fix; numbers kept as published)"
     Eight 1:20 runs were compared, in three low-steepness seas: IWS2 × 4 repeats, IWS1 × 2 and
     IWS4 × 2, all without end-stop hits. The model's inputs are the drawings, the documented
     target masses, PTO laws identified per run from the PTO load cells, and the wave measured at

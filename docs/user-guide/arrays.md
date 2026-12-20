@@ -198,7 +198,7 @@ Capytaine, 49 frequencies × 16 headings, converged) takes 15 min (`examples/arr
 |---|---|---|---|---|
 | q, high (pywecsim + SWAN) | 0.986 | 0.984 | 0.989 | 0.980 |
 | q, high (Zou et al.) | 0.98 | 0.96 | 0.92 | 0.98 |
-| q, linear potential flow (converged BEM) | 0.991 | 0.987 | 0.988 | 0.987 |
+| q, linear potential flow (converged BEM) | 0.990 | 0.987 | 0.988 | 0.987 |
 | q, mid (pywecsim / Zou) | 0.87 / 0.86 | 0.87 / 0.83 | 0.87 / 0.79 | 0.86 / 0.85 |
 | array power, high [MW] (pywecsim / Zou) | 0.25 / 0.21 | 2.59 / 2.02 | 0.43 / 0.39 | 0.72 / 0.57 |
 | max Hs reduction, high [%] (pywecsim / Zou) | 9.1 / ~14 | 8.0 / ~14 | 4.9 / 12 | 11.4 / ~14 |
@@ -218,7 +218,7 @@ paper, the high-fidelity values are 0.984, 0.971, 0.984, 0.975.
 * Per row, SWAN and the linear solution agree on the rear-row loss (-2.6 to -3.6 % vs -2.6 to
   -3.1 %). The linear front row gains 0.2-1.2 %, about half from interaction within the row and
   half from waves sent back by the second row; one-way coupling cannot represent it.
-* Absolute array power is 10-28 % above Zou's, consistent with our device having no mooring
+* Absolute array power is 11-28 % above Zou's, consistent with our device having no mooring
   and an assumed drag coefficient.
 * **Power quality is an aggregation effect.** Summing six devices that see the same sea
   phase-shifted by their positions reduces the power CoV from 1.2-1.7 (one device × 6, Zou's
