@@ -325,7 +325,8 @@ estimate is possible.
 
 ## 4. Results of the original model (baseline, "before")
 
-The tables in this section are the original model. The December 2026 model versions are compared
+The tables in this section are the original model (run with `simu.b2b = 0`, without the
+float–ring cross-body radiation terms). The December 2026 model versions are compared
 in [section 6](#6-closing-the-gaps-december-2026).
 
 Measured motions come from PhaseSpace in the flume frame. Simulated motions are converted to that
@@ -891,7 +892,7 @@ window. Runs: WT16–18, the 1:20 Tests 15 (IWS2) and 19 (IWS4), and the submerg
 
 Coverage (measured value inside the 5–95 % band): **13 of 30 outputs for WT16–18, 6 of 20 for
 the 1:20 tests and 3 of 16 for WT23–24** (without the cross-body radiation terms: 14, 5 and 3). The band is the 5th–95th percentile (linear
-interpolation) of n = 20 members, which is essentially the 2nd–19th order
+interpolation) of n = 20 members (18 for WT16), which is essentially the 2nd–19th order
 statistic, so each coverage count carries a sampling noise of about ±1 output; n ≥ 50 would be
 needed for firmer counts. The ensemble varies only the inputs listed above, around the pooled
 (in-sample) PTO law. It does **not** cover the drag reference area (annulus vs full disc, a factor
@@ -911,12 +912,13 @@ needed for firmer counts. The ensemble varies only the inputs listed above, arou
   excess (power band 2.8–7 ×) is far outside the input uncertainty, so it is a structural model
   error, not a parameter error (see WP2).
 * **Cost and failures.** 20 members × 7 runs = 220 simulations of 600 s (the submerged runs at
-  three depths each). In the earlier run without the cross-body radiation terms one WT16 member
-  (tendon stiffness 7.3·10⁴ N/m, lower drag envelope) diverged in the explicit PTO-inertia update,
-  because the shear-thinning damper's slope at high payout rate is too small for the
-  lagged-acceleration scheme, and was dropped; with `b2b = 1` all 20 members completed, but the
-  margin of that member is small. The new `inertia_scheme="implicit"` of `TendonPTOPlugin` removes the
-  inertia/damping limit m/c that this member violated. It is not unconditionally stable: the
+  three depths each). Two WT16 members diverged in the explicit PTO-inertia update and are
+  dropped (WT16 uses 18 members): the one that also failed in the earlier run without the
+  cross-body radiation terms (tendon stiffness 7.3·10⁴ N/m, lower drag envelope) and, with
+  `b2b = 1`, a second one (6.2·10⁴ N/m, also the lower drag envelope). The shear-thinning
+  damper's slope at high payout rate is too small for the lagged-acceleration scheme. The new
+  `inertia_scheme="implicit"` of `TendonPTOPlugin` removes the inertia/damping limit m/c that
+  these members violated. It is not unconditionally stable: the
   tendon stiffness stays explicit, so dt·(k_t + k)/(c + m/dt) < 2.8 is still required (see the
   [user guide](../user-guide/constraints-ptos.md)). For WT16 (`wp1_impl` against `wp1`) the implicit and
   explicit schemes agree within 0.2 % on every reported std ratio and correlation (power 0.15 %) (`sensitivity` → `wp1_impl`
@@ -932,7 +934,10 @@ diagonal blocks: the radiation force on each body from the other body's motion w
 sets `b2b = 1` by default, and every version on this page (and the submerged runs and the
 ensemble) was rerun with it. The cross terms are small: the float–ring heave added mass is
 1–3 % of the geometric mean of the two diagonal terms over the wave band (−3.2 kg against
-235 kg and 61 kg at 0.3 Hz, `bem_info.json`), in the submerged cases ≤ 3 %.
+235 kg and 61 kg at 0.3 Hz, `bem_info.json`), in the submerged cases ≤ 4 %. The cross
+radiation damping is 1–3 % of the float's own heave damping, but 30–120 × the ring's own (0.3–0.9 Hz): the
+deep ring radiates little, so the radiation force on the ring is set mainly by the float's
+motion.
 
 Nothing was re-tuned. The PTO laws come from the load cells alone (`pto_identification.py` and
 `pto_replay.py` use no hydrodynamic model), and the static balance does not involve radiation.

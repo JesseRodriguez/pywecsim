@@ -34,8 +34,8 @@ and after the move.
     the 1:20 model: in `wp1_oos` the validation-run power is 0.69–0.77 × (IWS2, IWS1) and 0.84 ×
     (IWS4). The bow payout becomes right in IWS2 and IWS4 (0.98–1.03), and the IWS4 end-stop hits
     disappear as in the tank, but the stern payouts and tensions fall 20–34 % low in IWS2 and
-    IWS4 and pitch is 6–34 % low. Heave stays at 0.94–1.09. Identifying everything on each run
-    itself (in-sample, `wp1`) gives nearly the same numbers (power 0.70–0.78 and 0.83).
+    IWS4 and pitch is 6–33 % low. Heave stays at 0.94–1.08. Identifying everything on each run
+    itself (in-sample, `wp1`) gives nearly the same numbers (power 0.70–0.78 and 0.82).
     All runs include the float–plate cross-body radiation terms of the coupled BEM
     (`simu.b2b = 1`); they change the IWS2 and IWS1 numbers by ≤ 0.012 and lower the IWS4 power
     by 0.04 ([b2b](#body-to-body-radiation-coupling-b2b)). The 1:20
@@ -302,7 +302,8 @@ dx = dx0 − x̄_NP, as in the 1:30 work:
 
 ## 5. Results, 1:20
 
-The tables of sections 5 and 6 are the **original (baseline) model**; their numbers are kept in
+The tables of sections 5 and 6 are the **original (baseline) model**, run with `simu.b2b = 0`
+(without the float–plate cross-body radiation terms); their numbers are kept in
 `comparison_baseline.json`. The December 2026 versions are compared in
 [section 8](#8-closing-the-gaps-december-2026); the figures of this section now show the headline
 version `wp1`.
@@ -492,20 +493,20 @@ steepness-40 runs only. The PTO channels of the steepness-80 set are fine.
 
 | Case (1:50) | T [s] | H [mm] | heave | pitch | bow / port PTO velocity | bow / port damper force | power, pywecsim | power, team model (SSTF) |
 |---|---|---|---|---|---|---|---|---|
-| M1 s40 | 0.85 | 28 | 1.59 | 1.24 | 0.96 / 1.18 | 1.28 / 1.97 | 1.52 | 1.07 |
-| M2 s40 | 1.06 | 45 | 1.06 | 0.60 | 0.64 / 1.37 | 0.52 / 1.57 | 1.05 | 0.92 |
-| M3 s40 | 1.27 | 63 | 1.03 | 0.43 | 1.13 / 1.24 | 1.08 / 1.21 | 1.38 | 1.38 |
-| M4 s40 | 1.48 | 86 | 0.94 | 0.22 | 1.40 / 1.13 | 1.46 / 0.93 | 1.19 | 0.91 |
-| M5 s40 | 1.70 | 114 | 0.96 | 0.62 | 2.03 / 1.14 | 1.90 / 0.88 | 2.09 | 1.26 |
-| M1–M7 s80 | 0.85–2.12 | 14–89 | – | – | 0.61–2.66 / 0.88–1.52 | 0.51–2.61 / 0.75–1.57 | 1.05–3.18 | 0.87–1.17 |
+| M1 s40 | 0.85 | 28 | 1.60 | 1.24 | 0.96 / 1.18 | 1.28 / 1.97 | 1.53 | 1.07 |
+| M2 s40 | 1.06 | 45 | 1.08 | 0.60 | 0.65 / 1.38 | 0.53 / 1.57 | 1.07 | 0.92 |
+| M3 s40 | 1.27 | 63 | 1.05 | 0.43 | 1.14 / 1.25 | 1.09 / 1.22 | 1.40 | 1.38 |
+| M4 s40 | 1.48 | 86 | 0.95 | 0.21 | 1.38 / 1.13 | 1.44 / 0.93 | 1.18 | 0.91 |
+| M5 s40 | 1.70 | 114 | 0.96 | 0.62 | 2.01 / 1.11 | 1.88 / 0.87 | 2.04 | 1.26 |
+| M1–M7 s80 | 0.85–2.12 | 14–89 | – | – | 0.62–2.62 / 0.87–1.46 | 0.52–2.57 / 0.71–1.58 | 1.06–3.13 | 0.87–1.17 |
 
 All entries are model/measured ratios of the first-harmonic amplitude (power: mean).
 
-* **Heave works.** The Froude-scaled model reproduces the measured heave RAO within −6…+6 % for
-  T ≥ 1.06 s. The 0.85 s case, where heave is only 0.18 a, is 59 % high.
-* **Pitch and the bow PTO do not.** Pitch is 40–78 % low at 1.06–1.48 s, and too high at long
-  periods. Above T ≈ 1.5 s the bow PTO velocity is over-predicted by a factor 1.4–2.7, so the
-  absorbed power is over-predicted (×1.05–3.2). The port/starboard PTOs are within −15…+52 %.
+* **Heave works.** The Froude-scaled model reproduces the measured heave RAO within −5…+8 % for
+  T ≥ 1.06 s. The 0.85 s case, where heave is only 0.18 a, is 60 % high.
+* **Pitch and the bow PTO do not.** Pitch is 40–79 % low at 1.06–1.48 s, and too high at long
+  periods. Above T ≈ 1.5 s the bow PTO velocity is over-predicted by a factor 1.5–2.6, so the
+  absorbed power is over-predicted (×1.06–3.1). The port/starboard PTO velocities are within −16…+50 %.
 * **The team's own model is better for power.** It is within −13…+38 % of the measured power
   in every regular case (the SSTF summary sheet).
 * **P1–P5.** The SSTF workbook has no model predictions for the irregular cases: the
@@ -631,7 +632,7 @@ KC 0.26).
 
 * **The plate law over-damps the 1:20 model.** `wp1_plate` lowers power to 0.72–0.85 in IWS2/IWS1
   and 0.83–0.85 in IWS4, the tensions to 0.66–1.00 and pitch to 0.67–0.95. The bow payout becomes
-  right in IWS2 (1.01–1.04) and IWS4 (0.97–0.99), and the IWS4 end-stop hits disappear, as in the
+  right in IWS2 (1.01–1.04) and IWS4 (0.96–0.99), and the IWS4 end-stop hits disappear, as in the
   tank. Heave stays within −7…+4 %, but in IWS2 the stern payouts and tensions (`base` 0.85–1.08)
   fall to 0.76–0.83 and the bow tension to 0.85–0.88.
 * **Float panel drag** (`wp1`) changes the 1:20 responses by 0–4 % (power −3 %), except
@@ -653,8 +654,8 @@ KC 0.26).
 As at 1:30 ([b2b](triton.md#body-to-body-radiation-coupling-b2b)), the float and the plate are
 one coupled Capytaine problem, but the time-domain model used to leave `simu.b2b = 0`, which
 drops the cross-body added mass, damping and radiation IRF. `model20.build_case` and the 1:50
-model (`wep50.py`) now use `b2b = 1`. The float–plate heave added mass is about 2.6 % of the geometric
-mean of the diagonal terms with the 75 % tethers (L750, IWS2 and IWS1) and about 9 % with the
+model (`wep50.py`) now use `b2b = 1`. The float–plate heave added mass is up to 3 % of the geometric
+mean of the diagonal terms with the 75 % tethers (L750, IWS2 and IWS1) and up to 9 % with the
 37.5 % tethers (L375, IWS4), where the plate hangs half as deep. Nothing was re-tuned: the PTO
 laws come from the load cells, and dx0 was kept at its earlier values (`--dx0-json`; its pilot
 runs were not repeated). The headline without the cross terms
@@ -675,7 +676,7 @@ In IWS2 and IWS1 every std ratio changes by ≤ 0.012 (heave +0.007 to +0.012) a
 correlation by ≤ 0.006. IWS4, the only sea with the short tethers (and the oblique sea), moves most: power −5 % (Test 8: 0.85 → 0.81,
 Test 19: 0.88 → 0.84), the stern payouts −7 % and the stern tensions −5 %, and the pitch and
 surge correlations fall by 0.02–0.03. The over-damping by the plate law and the low pitch are
-therefore not caused by the missing coupling. At 1:50 the regular-wave responses change by ≤ 3 %.
+therefore not caused by the missing coupling. At 1:50 heave, pitch and power change by ≤ 3 % and the stern PTO amplitudes by ≤ 5 % (M6, M7 s80); section 7 shows the `b2b = 1` numbers.
 In the original-model rows the IWS4 end-stop hits fall from 4 / 6 to 3 / 5 (`base`).
 
 ### Uncertainty ensemble (1:20)
