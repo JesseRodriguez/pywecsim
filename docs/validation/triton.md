@@ -18,21 +18,24 @@ largest operational seas tested:
 !!! summary "Result in one paragraph (December 2026 update, revised after audit)"
     Four work packages ([section 6](#6-closing-the-gaps-december-2026)) add physics without
     fitting any simulated response. **PTO friction and sheave inertia** (WP4) cut the mean-power
-    over-prediction from +45–48 % to +21–31 %. **Replacing the constant ring drag by the D5
+    over-prediction from +45–49 % to +21–32 %. **Replacing the constant ring drag by the D5
     Cd(KC) law of the Triton ring**, evaluated per element from the instantaneous KC (WP1),
     removes the rest. The PTO law is identified from the PTO load cells; in the headline model
     `wp1_cv` it is identified on WT16 alone, so **WT17–18 are out-of-sample for the PTO law**
     (spring, damper, friction, inertia; the end-stop law and the still-water mooring pretension
     are pooled over WT16–18): there mean
-    power is **0.89–0.90 ×** the measured value, bow payout 1.15–1.18 ×, stern payout
-    0.89–0.93 ×, tensions 0.85–1.08 × (WT16, the calibration run: power 0.93 ×). Identifying
+    power is **0.88–0.90 ×** the measured value, bow payout 1.14–1.16 ×, stern payout
+    0.89–0.92 ×, tensions 0.85–1.07 × (WT16, the calibration run: power 0.93 ×). Identifying
     the law on all three runs (in-sample, `wp1`) changes these by at most 0.015. Correlations are
     slightly lower than before the work packages (0.62–0.90). Part of this agreement is for the
-    wrong reason: the bow PTO absorbs 1.09–1.11 × and the stern PTOs 0.69–0.78 × the measured
+    wrong reason: the bow PTO absorbs 1.07–1.11 × and the stern PTOs 0.68–0.79 × the measured
     power, because pitch is 12–17 % low, and heave is still 15–31 % low. The same D5 law
     over-damps the 1:20 model ([1:20 page](triton_wep.md)), the only out-of-scale test of the
     law, so the 1:30 power agreement may be partly coincidental; the law's reference area is
-    also undocumented (annulus assumed; the full disc would lower power to 0.68–0.86 ×).
+    also undocumented (annulus assumed; the full disc would lower power to 0.68–0.85 ×).
+    All runs include the float–ring cross-body radiation terms of the coupled BEM
+    (`simu.b2b = 1`); they change every reported number by ≤ 0.015 and explain none of the
+    deficits ([b2b](#body-to-body-radiation-coupling-b2b)).
     **Nonlinear hydrostatics and Froude–Krylov** on a watertight hull (WP3) do not close the
     heave deficit and lower the correlations even with a converged mesh and per-step updates (a
     0.05 s update hold used earlier inflated pitch and power and has been removed); the cause of
@@ -284,7 +287,8 @@ simulation but not in the tank.
   irregular-frequency lid on the float. 70 frequencies from 0.4 to 14 rad/s, plus A∞.
   Capytaine's finite-depth Green function fails below kh ≈ 0.13.
 * BEMIO: radiation IRF and state-space fit over 10 s.
-* pywecsim: both bodies "Floating (6DOF)", state-space radiation, implicit added mass, RK4 with
+* pywecsim: both bodies "Floating (6DOF)", state-space radiation with the float–ring cross-body
+  terms (`simu.b2b = 1`, [b2b](#body-to-body-radiation-coupling-b2b)), implicit added mass, RK4 with
   dt = 0.01 s. Each run has a 100 s pre-run with a 20 s ramp, followed by the analysis window.
 
 ## 3. Wave input
@@ -457,24 +461,24 @@ are cumulative and are all kept in `comparison.json` (`variants`, `variant_table
 
 **Cross-validated headline.** WT16 is the calibration run of `wp1_cv`; WT17 and WT18 are
 out-of-sample for the PTO law (spring, damper, friction, inertia). Two identified quantities
-remain pooled over WT16–18: the end-stop law (WT16 has only 9 contact samples; it drives the WT18
-end-stop hit and largest tension) and the still-water mooring pretension (`static_from_data`).
+remain pooled over WT16–18: the end-stop law (WT16 has only 9 contact samples; it sets the WT18
+largest tension) and the still-water mooring pretension (`static_from_data`).
 Everything else comes from the drawings, the documents or the literature. The PTO law of WT16 differs little from the pooled one,
 and so do the results (std ratio pywecsim / measured; power: ratio of the means):
 
 | Channel | `wp1` (in-sample) WT16 / WT17 / WT18 | `wp1_cv`: WT16 (calibration) | `wp1_cv`: WT17 / WT18 (validation) |
 |---|---|---|---|
-| mean power | 0.92 / 0.90 / 0.88 | 0.93 | 0.90 / 0.89 |
-| bow payout | 1.03 / 1.15 / 1.17 | 1.03 | 1.15 / 1.18 |
-| port payout | 0.81 / 0.88 / 0.91 | 0.82 | 0.89 / 0.93 |
-| bow tension | 1.03 / 1.08 / 1.07 | 1.03 | 1.08 / 1.07 |
-| port tension | 0.88 / 0.86 / 0.86 | 0.88 | 0.86 / 0.85 |
+| mean power | 0.93 / 0.89 / 0.87 | 0.93 | 0.90 / 0.88 |
+| bow payout | 1.03 / 1.14 / 1.16 | 1.03 | 1.14 / 1.16 |
+| port payout | 0.82 / 0.87 / 0.90 | 0.83 | 0.89 / 0.92 |
+| bow tension | 1.03 / 1.07 / 1.07 | 1.03 | 1.07 / 1.07 |
+| port tension | 0.89 / 0.86 / 0.85 | 0.89 | 0.86 / 0.85 |
 | heave | 0.69 / 0.81 / 0.85 | 0.69 | 0.81 / 0.85 |
 | pitch | 0.83 / 0.86 / 0.88 | 0.83 | 0.86 / 0.88 |
-| max tension | 0.97 / 0.95 / 0.79 | 0.98 | 0.95 / 0.79 |
+| max tension | 0.98 / 0.95 / 0.79 | 0.98 | 0.95 / 0.79 |
 
-Correlations change by at most 0.01, std ratios by at most 0.015 (WT18 port payout). Per PTO, `wp1_cv` gives 1.09–1.11 × the measured bow power
-and 0.69–0.78 × the stern powers. The tables below show the in-sample versions; the
+Correlations change by at most 0.01, std ratios by at most 0.015 (WT18 port payout). Per PTO, `wp1_cv` gives 1.07–1.11 × the measured bow power
+and 0.68–0.79 × the stern powers. The tables below show the in-sample versions; the
 `wp4_cv`/`wp1_cv` columns are in `variant_table` (`python examples/validation/triton_doc_tables.py
 variants 30 wp4,wp4_cv,wp1,wp1_cv`).
 
@@ -484,29 +488,29 @@ variants 30 wp4,wp4_cv,wp1,wp1_cv`).
 
 | Channel (WT16 / WT17 / WT18) | `base` | `wp4` | `wp3` | `wp1_ring` | `wp1` | `wp13` |
 |---|---|---|---|---|---|---|
-| heave | 0.75 / 0.85 / 0.88 | 0.77 / 0.85 / 0.89 | 0.69 / 0.87 / 0.90 | 0.69 / 0.82 / 0.86 | 0.69 / 0.81 / 0.85 | 0.62 / 0.82 / 0.86 |
+| heave | 0.76 / 0.85 / 0.88 | 0.78 / 0.85 / 0.89 | 0.70 / 0.87 / 0.90 | 0.70 / 0.82 / 0.86 | 0.69 / 0.81 / 0.85 | 0.62 / 0.82 / 0.86 |
 | pitch | 0.97 / 0.96 / 0.97 | 1.01 / 0.98 / 0.99 | 1.03 / 1.11 / 1.10 | 0.87 / 0.88 / 0.91 | 0.83 / 0.86 / 0.88 | 0.71 / 0.87 / 0.90 |
-| surge | 0.92 / 1.01 / 1.02 | 0.93 / 1.01 / 1.02 | 1.29 / 1.18 / 1.17 | 0.87 / 0.96 / 0.97 | 0.81 / 0.89 / 0.90 | 0.90 / 0.94 / 0.94 |
-| bow payout | 1.18 / 1.38 / 1.40 | 1.12 / 1.29 / 1.31 | 0.96 / 1.32 / 1.36 | 1.02 / 1.22 / 1.25 | 1.03 / 1.15 / 1.17 | 0.77 / 1.13 / 1.18 |
-| port payout | 1.22 / 1.27 / 1.27 | 1.13 / 1.13 / 1.12 | 0.72 / 0.95 / 0.99 | 0.89 / 0.96 / 0.99 | 0.81 / 0.88 / 0.91 | 0.55 / 0.79 / 0.84 |
-| bow tension | 1.10 / 1.16 / 1.16 | 1.10 / 1.16 / 1.16 | 0.92 / 1.16 / 1.17 | 1.03 / 1.11 / 1.11 | 1.03 / 1.08 / 1.07 | 0.80 / 1.03 / 1.05 |
-| port tension | 1.06 / 1.02 / 1.00 | 1.09 / 1.04 / 1.02 | 0.81 / 0.91 / 0.91 | 0.93 / 0.91 / 0.91 | 0.88 / 0.86 / 0.86 | 0.67 / 0.77 / 0.78 |
-| bow mooring | 0.58 / 0.81 / 0.84 | 0.58 / 0.81 / 0.84 | 0.85 / 1.01 / 1.03 | 0.55 / 0.77 / 0.81 | 0.50 / 0.67 / 0.70 | 0.59 / 0.79 / 0.81 |
-| mean power | 1.48 / 1.48 / 1.45 | 1.31 / 1.24 / 1.21 | 0.71 / 1.03 / 1.05 | 0.98 / 1.00 / 0.99 | 0.92 / 0.90 / 0.88 | 0.47 / 0.74 / 0.76 |
-| max tension | 1.06 / 1.00 / 0.84 | 1.03 / 0.99 / 0.84 | 0.91 / 0.98 / 0.88 | 0.98 / 0.95 / 0.82 | 0.97 / 0.95 / 0.79 | 0.88 / 0.94 / 0.85 |
+| surge | 0.93 / 1.01 / 1.02 | 0.93 / 1.01 / 1.02 | 1.29 / 1.18 / 1.17 | 0.88 / 0.96 / 0.97 | 0.82 / 0.89 / 0.90 | 0.91 / 0.94 / 0.94 |
+| bow payout | 1.18 / 1.37 / 1.39 | 1.12 / 1.28 / 1.29 | 0.96 / 1.30 / 1.34 | 1.02 / 1.21 / 1.24 | 1.03 / 1.14 / 1.16 | 0.77 / 1.12 / 1.16 |
+| port payout | 1.23 / 1.27 / 1.26 | 1.14 / 1.13 / 1.12 | 0.73 / 0.95 / 0.98 | 0.89 / 0.95 / 0.98 | 0.82 / 0.87 / 0.90 | 0.55 / 0.78 / 0.83 |
+| bow tension | 1.10 / 1.16 / 1.16 | 1.10 / 1.16 / 1.15 | 0.92 / 1.15 / 1.17 | 1.03 / 1.10 / 1.11 | 1.03 / 1.07 / 1.07 | 0.80 / 1.03 / 1.04 |
+| port tension | 1.07 / 1.02 / 1.00 | 1.09 / 1.05 / 1.03 | 0.81 / 0.92 / 0.91 | 0.93 / 0.91 / 0.90 | 0.89 / 0.86 / 0.85 | 0.67 / 0.77 / 0.77 |
+| bow mooring | 0.58 / 0.81 / 0.84 | 0.58 / 0.81 / 0.84 | 0.85 / 1.01 / 1.03 | 0.55 / 0.77 / 0.81 | 0.51 / 0.67 / 0.70 | 0.59 / 0.79 / 0.81 |
+| mean power | 1.49 / 1.48 / 1.45 | 1.32 / 1.24 / 1.21 | 0.71 / 1.03 / 1.04 | 0.99 / 0.99 / 0.98 | 0.93 / 0.89 / 0.87 | 0.47 / 0.73 / 0.75 |
+| max tension | 1.07 / 1.00 / 0.84 | 1.04 / 1.00 / 0.84 | 0.91 / 0.98 / 0.88 | 0.98 / 0.95 / 0.82 | 0.98 / 0.95 / 0.79 | 0.88 / 0.94 / 0.84 |
 
 **Zero-lag correlation with the measured time series**
 
 | Channel (WT16 / WT17 / WT18) | `base` | `wp4` | `wp3` | `wp1_ring` | `wp1` | `wp13` |
 |---|---|---|---|---|---|---|
-| heave | 0.78 / 0.89 / 0.90 | 0.78 / 0.89 / 0.90 | 0.49 / 0.80 / 0.85 | 0.79 / 0.89 / 0.90 | 0.80 / 0.89 / 0.90 | 0.61 / 0.84 / 0.87 |
-| pitch | 0.78 / 0.85 / 0.87 | 0.77 / 0.85 / 0.87 | 0.44 / 0.62 / 0.68 | 0.76 / 0.85 / 0.86 | 0.76 / 0.84 / 0.86 | 0.55 / 0.75 / 0.78 |
-| surge | 0.72 / 0.90 / 0.90 | 0.72 / 0.90 / 0.90 | 0.67 / 0.88 / 0.88 | 0.72 / 0.88 / 0.88 | 0.62 / 0.84 / 0.84 | 0.75 / 0.89 / 0.89 |
-| bow payout | 0.82 / 0.89 / 0.89 | 0.82 / 0.88 / 0.88 | 0.45 / 0.73 / 0.75 | 0.82 / 0.84 / 0.84 | 0.83 / 0.84 / 0.83 | 0.61 / 0.74 / 0.75 |
-| port payout | 0.76 / 0.84 / 0.86 | 0.76 / 0.85 / 0.86 | 0.73 / 0.78 / 0.79 | 0.78 / 0.82 / 0.81 | 0.76 / 0.80 / 0.80 | 0.76 / 0.74 / 0.75 |
-| bow tension | 0.79 / 0.83 / 0.83 | 0.78 / 0.83 / 0.83 | 0.46 / 0.66 / 0.67 | 0.79 / 0.80 / 0.79 | 0.78 / 0.78 / 0.78 | 0.62 / 0.70 / 0.70 |
-| port tension | 0.77 / 0.83 / 0.83 | 0.76 / 0.82 / 0.83 | 0.73 / 0.77 / 0.77 | 0.77 / 0.80 / 0.80 | 0.75 / 0.78 / 0.79 | 0.77 / 0.75 / 0.74 |
-| bow mooring | 0.67 / 0.82 / 0.82 | 0.67 / 0.82 / 0.82 | 0.57 / 0.78 / 0.79 | 0.67 / 0.80 / 0.81 | 0.63 / 0.78 / 0.78 | 0.68 / 0.81 / 0.81 |
+| heave | 0.78 / 0.89 / 0.91 | 0.78 / 0.89 / 0.91 | 0.50 / 0.81 / 0.85 | 0.79 / 0.89 / 0.90 | 0.80 / 0.89 / 0.90 | 0.62 / 0.84 / 0.87 |
+| pitch | 0.78 / 0.85 / 0.87 | 0.77 / 0.85 / 0.87 | 0.44 / 0.62 / 0.68 | 0.76 / 0.85 / 0.86 | 0.76 / 0.84 / 0.86 | 0.56 / 0.75 / 0.78 |
+| surge | 0.73 / 0.90 / 0.90 | 0.72 / 0.90 / 0.90 | 0.67 / 0.88 / 0.88 | 0.72 / 0.88 / 0.89 | 0.62 / 0.85 / 0.84 | 0.75 / 0.90 / 0.89 |
+| bow payout | 0.82 / 0.89 / 0.89 | 0.82 / 0.89 / 0.88 | 0.45 / 0.73 / 0.75 | 0.82 / 0.84 / 0.84 | 0.83 / 0.84 / 0.84 | 0.61 / 0.75 / 0.76 |
+| port payout | 0.76 / 0.84 / 0.86 | 0.76 / 0.85 / 0.86 | 0.74 / 0.79 / 0.79 | 0.78 / 0.82 / 0.82 | 0.76 / 0.80 / 0.81 | 0.77 / 0.75 / 0.75 |
+| bow tension | 0.79 / 0.84 / 0.83 | 0.78 / 0.84 / 0.83 | 0.47 / 0.66 / 0.68 | 0.79 / 0.80 / 0.80 | 0.79 / 0.79 / 0.79 | 0.63 / 0.71 / 0.71 |
+| port tension | 0.77 / 0.83 / 0.83 | 0.76 / 0.82 / 0.83 | 0.73 / 0.77 / 0.77 | 0.77 / 0.80 / 0.81 | 0.75 / 0.78 / 0.79 | 0.78 / 0.76 / 0.75 |
+| bow mooring | 0.67 / 0.82 / 0.83 | 0.67 / 0.82 / 0.82 | 0.57 / 0.78 / 0.79 | 0.68 / 0.81 / 0.81 | 0.63 / 0.79 / 0.79 | 0.68 / 0.81 / 0.81 |
 
 ### WP4: PTO friction and inertia
 
@@ -515,8 +519,8 @@ Coulomb friction and the sheave/chain inertia (see
 [Constraints & PTOs](../user-guide/constraints-ptos.md#tendon-ptos-pywecsim-extension)); the
 identification is in section 1. The Coulomb friction force is 3.6–5.2 N on each tendon, which
 is comparable to the damper force at small payout rates. With friction and inertia, the mean
-power ratio falls from 1.45–1.48 to **1.21–1.31** and the
-payout std ratio from 1.18–1.40 to 1.12–1.31 (bow) and from 1.22–1.27 to 1.12–1.13 (stern).
+power ratio falls from 1.45–1.49 to **1.21–1.32** and the
+payout std ratio from 1.18–1.39 to 1.12–1.29 (bow) and from 1.23–1.27 to 1.12–1.14 (stern).
 Heave, pitch, surge and the tensions change by less than 4 %. Friction therefore removes about a
 third (WT16) to a half (WT18) of the power excess (power is the damper force times the payout
 rate, as measured; the friction dissipates energy that the dampers then do not see, and slightly
@@ -586,38 +590,38 @@ Std ratio:
 
 | Channel (WT16 / WT17 / WT18) | `wp4` | `wp3` |
 |---|---|---|
-| heave | 0.77 / 0.85 / 0.89 | 0.69 / 0.87 / 0.90 |
+| heave | 0.78 / 0.85 / 0.89 | 0.70 / 0.87 / 0.90 |
 | pitch | 1.01 / 0.98 / 0.99 | 1.03 / 1.11 / 1.10 |
 | surge | 0.93 / 1.01 / 1.02 | 1.29 / 1.18 / 1.17 |
-| bow payout | 1.12 / 1.29 / 1.31 | 0.96 / 1.32 / 1.36 |
-| port payout | 1.13 / 1.13 / 1.12 | 0.72 / 0.95 / 0.99 |
-| bow tension | 1.10 / 1.16 / 1.16 | 0.92 / 1.16 / 1.17 |
-| port tension | 1.09 / 1.04 / 1.02 | 0.81 / 0.91 / 0.91 |
+| bow payout | 1.12 / 1.28 / 1.29 | 0.96 / 1.30 / 1.34 |
+| port payout | 1.14 / 1.13 / 1.12 | 0.73 / 0.95 / 0.98 |
+| bow tension | 1.10 / 1.16 / 1.15 | 0.92 / 1.15 / 1.17 |
+| port tension | 1.09 / 1.05 / 1.03 | 0.81 / 0.92 / 0.91 |
 | bow mooring | 0.58 / 0.81 / 0.84 | 0.85 / 1.01 / 1.03 |
-| mean power | 1.31 / 1.24 / 1.21 | 0.71 / 1.03 / 1.05 |
-| max tension | 1.03 / 0.99 / 0.84 | 0.91 / 0.98 / 0.88 |
+| mean power | 1.32 / 1.24 / 1.21 | 0.71 / 1.03 / 1.04 |
+| max tension | 1.04 / 1.00 / 0.84 | 0.91 / 0.98 / 0.88 |
 
 Correlation:
 
 | Channel (WT16 / WT17 / WT18) | `wp4` | `wp3` |
 |---|---|---|
-| heave | 0.78 / 0.89 / 0.90 | 0.49 / 0.80 / 0.85 |
+| heave | 0.78 / 0.89 / 0.91 | 0.50 / 0.81 / 0.85 |
 | pitch | 0.77 / 0.85 / 0.87 | 0.44 / 0.62 / 0.68 |
 | surge | 0.72 / 0.90 / 0.90 | 0.67 / 0.88 / 0.88 |
-| bow payout | 0.82 / 0.88 / 0.88 | 0.45 / 0.73 / 0.75 |
-| port payout | 0.76 / 0.85 / 0.86 | 0.73 / 0.78 / 0.79 |
-| bow tension | 0.78 / 0.83 / 0.83 | 0.46 / 0.66 / 0.67 |
+| bow payout | 0.82 / 0.89 / 0.88 | 0.45 / 0.73 / 0.75 |
+| port payout | 0.76 / 0.85 / 0.86 | 0.74 / 0.79 / 0.79 |
+| bow tension | 0.78 / 0.84 / 0.83 | 0.47 / 0.66 / 0.68 |
 | port tension | 0.76 / 0.82 / 0.83 | 0.73 / 0.77 / 0.77 |
 | bow mooring | 0.67 / 0.82 / 0.82 | 0.57 / 0.78 / 0.79 |
 
 **WP3 is not adopted in the headline model**; `wp13` (WP1 + nonlinear) shows the same
 degradation. Compared with the earlier runs with the 0.05 s hold, per-step updates
-lower the `wp3` pitch excess (1.19–1.21 → 1.03–1.11) and power (0.92–1.27 → 0.71–1.05) and change
-heave by −7 to −2 %; the correlations stay low (heave 0.49–0.85, pitch 0.44–0.68, against
-0.78–0.90 and 0.77–0.87 linear). Heave changes by −10 % to +2 % against `wp4`, so nonlinear
+lower the `wp3` pitch excess (1.19–1.21 → 1.03–1.11) and power (0.92–1.27 → 0.71–1.04) and change
+heave by −7 to −2 %; the correlations stay low (heave 0.50–0.85, pitch 0.44–0.68, against
+0.78–0.91 and 0.77–0.87 linear). Heave changes by −10 % to +2 % against `wp4`, so nonlinear
 hydrostatics do **not** close the heave deficit. Mode 1 (mean free surface, no wave stretching;
-WT16 only, `sensitivity` in `comparison.json`) decorrelates less (heave 0.56, pitch 0.56, bow
-payout 0.59) but still far more than the linear model.
+WT16 only, `sensitivity` in `comparison.json`) decorrelates less (heave 0.57, pitch 0.56, bow
+payout 0.60) but still far more than the linear model.
 
 ### WP1: drag from physics
 
@@ -652,8 +656,8 @@ plan area (0.380 m²) in heave, OD·h (the side projection) horizontally, and KC
 the full disc (1.150 m², 3.03×), the drag force for the same Cd would be three times larger. The
 ensemble does not cover this (its ×0.7–1.4 factor is far smaller), so it is reported as an
 uncovered uncertainty and as the sensitivity version `wp1_disc` (`wp1_cv` with the full-disc
-area; `variant_table` in `comparison.json`): with the full disc, mean power falls from 0.93 / 0.90 / 0.89 to 0.68 / 0.83 / 0.86 (WT16 / 17 /
-18), heave from 0.69–0.85 to 0.56–0.79 and pitch from 0.83–0.88 to 0.63–0.78; power, heave, pitch, surge, stern
+area; `variant_table` in `comparison.json`): with the full disc, mean power falls from 0.93 / 0.90 / 0.88 to 0.68 / 0.82 / 0.85 (WT16 / 17 /
+18), heave from 0.69–0.85 to 0.57–0.79 and pitch from 0.83–0.88 to 0.63–0.78; power, heave, pitch, surge, stern
 tension and mooring move away from the measurement in all three runs. The data therefore favour the
 annulus, but that is a statement about the fit, not a definition, and it is not used to choose
 the area (that would be tuning to the reported channels). Brown et al. do not say whether their
@@ -670,22 +674,24 @@ added mass, so the BEM added mass is kept and Ca enters only the ensemble (×0.8
 
 Effect, relative to `wp4`:
 
-* **Ring drag (`wp1_ring`) removes the power excess**: mean power ratio 0.98–1.00, bow payout
-  1.02–1.25, stern payout 0.89–0.99, bow tension 1.03–1.11. Correlations stay at 0.67–0.90
-  (slightly lower than `wp4`). Heave drops a further 3–10 % (0.69–0.86) and pitch by 8–14 %
+* **Ring drag (`wp1_ring`) removes the power excess**: mean power ratio 0.98–0.99, bow payout
+  1.02–1.24, stern payout 0.89–0.98, bow tension 1.03–1.11. Correlations stay at 0.68–0.90
+  (slightly lower than `wp4`). Heave drops a further 3–10 % (0.70–0.86) and pitch by 8–14 %
   (0.87–0.91).
 * **Float panel drag (`wp1`)** lowers everything by another 2–13 % (bow mooring −9 to −13 %,
-  power −6 to −12 %): power 0.88–0.92,
-  pitch 0.83–0.88, surge 0.81–0.90, bow mooring 0.50–0.70. It moves heave and pitch *away* from
+  power −6 to −11 %): power 0.87–0.93,
+  pitch 0.83–0.88, surge 0.82–0.90, bow mooring 0.51–0.70. It moves heave and pitch *away* from
   the measurement, so either the literature Cd is too high for this hull or the heave/pitch
   deficit has another cause (section 5, point 1). It is kept in the headline because it was
   fixed a priori; the ensemble varies it ×0.5–2.
 * **The total power is now right for partly the wrong reason.** Per PTO, `wp1` gives
-  1.09–1.11 × the measured bow power and 0.68–0.77 × the stern powers (baseline: 1.35–1.58 on
+  1.07–1.11 × the measured bow power and 0.68–0.78 × the stern powers (baseline: 1.36–1.60 on
   all three). The bow/stern split follows pitch, which is 12–17 % low. The slack events on the
   bow tendon fall from 2–5 per run to 1–3 (measured 0–1). The measured end-stop hits are one
-  in WT16 and one in WT18: `wp1` reproduces the WT18 hit but not the WT16 one (`base` had 3 in
-  WT16, `wp1` has none).
+  in WT16 and one in WT18: `wp1` reproduces neither (`base` has 2 in WT16 and 1 in WT18). Without
+  the cross-body radiation terms (`b2b = 0`, see [b2b](#body-to-body-radiation-coupling-b2b)) `wp1`
+  had one WT18 hit and `base` 3 in WT16: a single hit is a threshold event that a 1 % change in
+  the bow stroke can switch on or off.
 
 ### WP2: the submerged runs WT23–28
 
@@ -718,13 +724,13 @@ floor at the deepest submergence) and the survival-mooring line elasticity. Moti
 
     | Case | static lift [N] | bow payout | port payout | bow tension | pitch (corr) | power |
     |---|---|---|---|---|---|---|
-    | `wp1` (lead 60.5 kg, solved lines) | 78–86 | 1.62 / 1.79 | 2.38 / 3.01 | 1.17 / 1.11 | 0.84 (0.52) / 1.10 (0.55) | 3.08 / 3.26 |
-    | `wp1_lead` (lead 52.1 kg) | −4…+3 | 1.64 / 1.87 | 2.44 / 3.07 | 1.18 / 1.14 | 0.91 (0.60) / 1.12 (0.66) | 3.19 / 3.50 |
-    | `wp1_line` (lines 1.67 m) | 91 | 1.61 / 1.60 | 2.26 / 2.93 | 1.15 / 1.03 | 0.59 (0.39) / 0.88 (−0.03) | 2.90 / 2.77 |
-    | `wp1_lead_line` (both) | 8 | 1.62 / 1.65 | 2.30 / 2.95 | 1.16 / 1.05 | 0.63 (0.41) / 0.93 (0.06) | 2.97 / 2.90 |
+    | `wp1` (lead 60.5 kg, solved lines) | 78–86 | 1.61 / 1.79 | 2.37 / 3.01 | 1.16 / 1.11 | 0.84 (0.52) / 1.09 (0.56) | 3.05 / 3.26 |
+    | `wp1_lead` (lead 52.1 kg) | −4…+3 | 1.62 / 1.87 | 2.43 / 3.07 | 1.17 / 1.14 | 0.91 (0.60) / 1.12 (0.67) | 3.16 / 3.49 |
+    | `wp1_line` (lines 1.67 m) | 91 | 1.59 / 1.60 | 2.24 / 2.93 | 1.15 / 1.03 | 0.59 (0.39) / 0.88 (−0.03) | 2.87 / 2.76 |
+    | `wp1_lead_line` (both) | 8 | 1.61 / 1.65 | 2.29 / 2.95 | 1.16 / 1.05 | 0.63 (0.41) / 0.92 (0.07) | 2.94 / 2.90 |
 
     Assigning the imbalance to the lead removes the artificial lift and changes the strokes and
-    the power by only 1–7 % (pitch correlation improves from 0.52–0.55 to 0.60–0.66), so the
+    the power by only 1–7 % (pitch correlation improves from 0.52–0.56 to 0.60–0.67), so the
     stroke and power excess does not come from the static correction. The other assignment,
     extra buoyancy high on the hull (which would also change the pitch restoring), was not
     tested; `wp1_lead` also keeps the BEM and panel-drag mesh of the documented-lead centre of
@@ -744,29 +750,29 @@ ratio of the means; pk-pk: largest minus smallest value in the analysis window, 
 
 | Run | mean depth [m] | bow payout | stern payout (port, stbd) | bow tension | stern tension (port) | pitch | mean power | bow T_pp `wp4`, `wp1` / meas [N] | bow payout pk-pk `wp4`, `wp1` / meas [mm] |
 |---|---|---|---|---|---|---|---|---|---|
-| WT23 | 0.54 | 1.67 / 1.62 | 2.42, 2.15 / 2.38, 2.11 | 1.19 / 1.17 | 1.39 / 1.38 | 1.12 / 0.84 | 3.19 / 3.08 | 150, 146 / 147 | 34, 33 / 31 |
-| WT24 | 0.44 | 1.99 / 1.79 | 3.66, 3.39 / 3.01, 2.81 | 1.20 / 1.11 | 1.55 / 1.39 | 1.85 / 1.10 | 4.10 / 3.26 | 150, 131 / 132 | 39, 32 / 24 |
-| WT25 | 0.42 | 2.45 / 2.12 | 4.12, 3.93 / 3.28, 3.17 | 1.30 / 1.17 | 1.59 / 1.38 | 1.80 / 1.08 | 5.00 / 3.71 | 160, 127 / 92 | 47, 36 / 18 |
-| WT26 | 0.38 | 1.25 / 1.21 | 2.21, 2.03 / 2.12, 1.94 | 1.06 / 1.04 | 1.36 / 1.33 | 1.32 / 0.89 | 2.27 / 2.11 | 237, 224 / 250 | 73, 69 / 63 |
-| WT27 | 0.22 | 1.28 / 1.22 | 2.48, 2.30 / 2.21, 2.04 | 1.08 / 1.03 | 1.43 / 1.35 | – | 2.28 / 1.98 | 260, 245 / 234 | 88, 79 / 64 |
-| WT28 | 0.26 | 1.53 / 1.68 | 2.56, 2.39 / 2.35, 2.19 | 1.17 / 1.25 | 1.47 / 1.42 | – | 2.60 / 2.70 | 252, 264 / 332 | 82, 88 / 57 |
+| WT23 | 0.54 | 1.66 / 1.61 | 2.40, 2.13 / 2.37, 2.10 | 1.19 / 1.16 | 1.39 / 1.38 | 1.12 / 0.84 | 3.15 / 3.05 | 149, 145 / 147 | 34, 33 / 31 |
+| WT24 | 0.44 | 1.99 / 1.79 | 3.66, 3.39 / 3.01, 2.81 | 1.20 / 1.11 | 1.55 / 1.39 | 1.85 / 1.09 | 4.12 / 3.26 | 151, 131 / 132 | 39, 32 / 24 |
+| WT25 | 0.42 | 2.45 / 2.11 | 4.12, 3.93 / 3.28, 3.17 | 1.30 / 1.17 | 1.59 / 1.38 | 1.80 / 1.07 | 5.01 / 3.71 | 160, 126 / 92 | 47, 36 / 18 |
+| WT26 | 0.38 | 1.24 / 1.21 | 2.20, 2.02 / 2.11, 1.93 | 1.06 / 1.03 | 1.36 / 1.33 | 1.32 / 0.88 | 2.25 / 2.10 | 237, 223 / 250 | 73, 68 / 63 |
+| WT27 | 0.22 | 1.28 / 1.22 | 2.48, 2.30 / 2.20, 2.04 | 1.08 / 1.03 | 1.43 / 1.35 | – | 2.28 / 1.98 | 261, 244 / 234 | 88, 79 / 64 |
+| WT28 | 0.26 | 1.53 / 1.68 | 2.56, 2.39 / 2.35, 2.20 | 1.17 / 1.25 | 1.48 / 1.43 | – | 2.61 / 2.71 | 253, 265 / 332 | 83, 88 / 57 |
 
 **D9 Table 5: reduction of the bow pk-pk values from floating to submerged** (1 − submerged /
 floating). "Measured here" is our processing of the same records; it reproduces D9 to within 1 %.
 
 | Pair (floating → submerged) | tension: D9 / measured here / `wp4` / `wp1` | payout: D9 / measured here / `wp4` / `wp1` |
 |---|---|---|
-| WT16 → WT23 | 0.51 / 0.51 / 0.53 / 0.52 | 0.67 / 0.67 / 0.66 / 0.64 |
-| WT17 → WT24 | 0.50 / 0.50 / 0.44 / 0.48 | 0.71 / 0.71 / 0.59 / 0.62 |
-| WT18 → WT25 | (not in D9) / 0.71 / 0.38 / 0.48 | (not in D9) / 0.83 / 0.53 / 0.62 |
+| WT16 → WT23 | 0.51 / 0.51 / 0.54 / 0.52 | 0.67 / 0.67 / 0.67 / 0.64 |
+| WT17 → WT24 | 0.50 / 0.50 / 0.44 / 0.48 | 0.71 / 0.71 / 0.58 / 0.62 |
+| WT18 → WT25 | (not in D9) / 0.71 / 0.38 / 0.48 | (not in D9) / 0.83 / 0.53 / 0.61 |
 
 **Extremes in the 50-year seas (WT26–28)**
 
 | Run | max tension meas / `wp4` / `wp1` [N] | min tension meas / `wp4` / `wp1` [N] | slack events, all tendons, meas / `wp4` / `wp1` | end-stop events meas / sim | max payout meas / `wp4` / `wp1` [mm] | max mooring tension meas / `wp4` / `wp1` [N] |
 |---|---|---|---|---|---|---|
 | WT26 | 272 / 307 / 295 | 7 / 40 / 46 | 0 / 0 / 0 | 0 / 0 | 41 / 47 / 43 | 52 / 40 / 38 |
-| WT27 | 236 / 315 / 299 | −6 / 0 / 2 | 1 (bow) / 1 (stbd) / 1 (stbd) | 0 / 0 | 36 / 52 / 47 | 85 / 81 / 68 |
-| WT28 | 218 / 270 / 275 | −117 / 7 / 11 | 4 (bow) / 0 / 0 | 0 / 0 | 30 / 48 / 47 | 84 / 85 / 107 |
+| WT27 | 236 / 316 / 299 | −6 / 0 / 2 | 1 (bow) / 1 (stbd) / 1 (stbd) | 0 / 1 (`wp4`), 0 (`wp1`) | 36 / 52 / 48 | 85 / 81 / 68 |
+| WT28 | 218 / 270 / 275 | −117 / 6 / 10 | 4 (bow) / 0 / 0 | 0 / 0 | 30 / 48 / 47 | 84 / 84 / 107 |
 
 What the submerged runs show:
 
@@ -810,15 +816,15 @@ What the submerged runs show:
   The remainder, simulated / replay = 1.0–1.45×, together with the 3–30 % excess in the bow
   tension std, is what the submerged-float hydrodynamics, the depth and tendon-length
   assumptions and the static imbalance (below) have to account for. In the floating runs: friction
-  removes a third to a half of the power excess; KC ring drag the rest (1.21–1.31 → 0.98–1.00);
+  removes a third to a half of the power excess; KC ring drag the rest (1.21–1.32 → 0.98–0.99);
   nonlinear hydrostatics change nothing systematically (see WP3); float drag lowers all responses
   by 2–13 %.
 * **D9 Table 5.** The model reproduces the floating → submerged reduction for the short-period
-  sea (WT16 → WT23: tension 0.52–0.53 vs 0.51, payout 0.64–0.66 vs 0.67), but under-predicts it in
-  the long-period seas (WT18 → WT25: tension 0.38–0.48 vs 0.71, payout 0.53–0.62 vs 0.83). The
+  sea (WT16 → WT23: tension 0.52–0.54 vs 0.51, payout 0.64–0.67 vs 0.67), but under-predicts it in
+  the long-period seas (WT18 → WT25: tension 0.38–0.48 vs 0.71, payout 0.53–0.61 vs 0.83). The
   measured reduction *grows* with wave period; the model's does not.
-* **Extremes (WT26–28).** No end-stop hits measured or simulated, as D9 reports. The largest
-  tension is over-predicted by 8–33 % (272/236/218 N measured). The measured WT28 bow tension goes
+* **Extremes (WT26–28).** No end-stop hits measured, as D9 reports, and none in `wp1` (`wp4` has one in WT27). The largest
+  tension is over-predicted by 8–34 % (272/236/218 N measured). The measured WT28 bow tension goes
   to −117 N four times (slack, then a snap the load cell reads as compression); the model's bow
   tendon never goes slack in WT28. The maximum payout is over-predicted by 5–60 %, consistent
   with the stroke excess.
@@ -915,15 +921,55 @@ needed for firmer counts. The ensemble varies only the inputs listed above, arou
   explicit schemes agree within 0.2 % on every reported std ratio and correlation (power 0.15 %) (`sensitivity` → `wp1_impl`
   in `comparison.json`), so the published runs are unaffected.
 
+### Body-to-body radiation coupling (b2b)
+
+The float and the ring are solved as one Capytaine problem, so the BEM file holds the full
+12 × 12 added-mass, damping and radiation-IRF matrices. Until December 2026 the time-domain
+model left `simu.b2b` at its WEC-Sim default of 0 and therefore used only the two 6 × 6
+diagonal blocks: the radiation force on each body from the other body's motion was dropped
+(the excitation, from the coupled diffraction problem, was complete). `model.build_case` now
+sets `b2b = 1` by default, and every version on this page (and the submerged runs and the
+ensemble) was rerun with it. The cross terms are small: the float–ring heave added mass is
+1–3 % of the geometric mean of the two diagonal terms over the wave band (−3.2 kg against
+235 kg and 61 kg at 0.3 Hz, `bem_info.json`), in the submerged cases ≤ 3 %.
+
+Nothing was re-tuned. The PTO laws come from the load cells alone (`pto_identification.py` and
+`pto_replay.py` use no hydrodynamic model), and the static balance does not involve radiation.
+The headline without the cross terms is kept as `wp1_cv_b2b0` (`variant_table` in
+`comparison.json`); the submerged `wp1` without them is the `wp1_b2b0` variant of `compare.py`:
+
+| Channel (WT16 / WT17 / WT18) | `wp1_cv_b2b0` (before) | `wp1_cv` |
+|---|---|---|
+| mean power | 0.925 / 0.904 / 0.886 | 0.931 / 0.898 / 0.876 |
+| bow / stern power | 1.11 / 0.77, 1.10 / 0.71, 1.09 / 0.69 | 1.11 / 0.78, 1.09 / 0.71, 1.07 / 0.69 |
+| heave | 0.686 / 0.806 / 0.853 | 0.693 / 0.806 / 0.851 |
+| pitch | 0.831 / 0.860 / 0.880 | 0.833 / 0.861 / 0.880 |
+| bow payout | 1.026 / 1.154 / 1.178 | 1.027 / 1.142 / 1.163 |
+| port payout | 0.822 / 0.894 / 0.928 | 0.827 / 0.888 / 0.918 |
+| bow tension | 1.030 / 1.075 / 1.073 | 1.031 / 1.069 / 1.065 |
+| port tension | 0.881 / 0.857 / 0.854 | 0.885 / 0.856 / 0.852 |
+| bow mooring | 0.504 / 0.670 / 0.703 | 0.506 / 0.671 / 0.703 |
+
+Std ratios change by at most 0.015 (WT18 bow payout) and correlations by at most 0.004. In the
+submerged runs (`wp1`, WT23–28) the power ratio changes by −0.03 to +0.01 (WT23: 3.08 → 3.05)
+and the other wave-frequency std ratios and correlations by ≤ 0.01. **The coupling explains none
+of the deficits listed below**: heave stays 15–31 % low and pitch 12–17 % low, so the bow/stern
+power split is unchanged. The only qualitative change is threshold events: `wp1` no longer
+has the single WT18 end-stop hit, `base` has 2 instead of 3 in WT16, and `wp4` gains one in
+the submerged WT27. The WP3 convergence study (`wp3_checks.py`, `wp3_checks.json`) and the
+PTO-replay are relative or hydrodynamics-free checks and were not rerun; the WP3 checks use
+`b2b = 0`.
+
 ### What remains unexplained
 
 1. **Heave is 15–31 % low in the headline model** (WT16 worst) and 10–38 % low in the nonlinear versions. The
    candidates are the reconstructed hull (no CAD: displacement and waterplane area are right, but
    the flare is not known), the undocumented PhaseSpace reference point (if it is not at the
    float origin, the "heave" channel mixes in pitch), and second-order and bound-wave content in
-   the steep WT16 input (the measured 0.8 Hz energy).
+   the steep WT16 input (the measured 0.8 Hz energy). The float–ring radiation coupling is not
+   the cause: including it changes heave by ≤ 0.007 ([b2b](#body-to-body-radiation-coupling-b2b)).
 2. **Pitch is 12–17 % low with the new drag**, so the bow/stern power split is wrong: bow
-   1.09–1.11 ×, stern 0.68–0.77 ×. The pitch inertia is from the drawings; the ensemble varies it
+   1.07–1.11 ×, stern 0.68–0.79 × (unchanged by the b2b coupling). The pitch inertia is from the drawings; the ensemble varies it
    by ±15 %.
 3. **The ring drag below the measured KC.** The flume KC (0.02–0.4) lies under the smallest D5 KC
    (0.52 heave, 0.79 surge). The extrapolation, clamped at a factor 3 in KC, is the largest single
