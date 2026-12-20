@@ -48,6 +48,10 @@ VARIANTS = {
     "wp1_cv": dict(WP4, ring_drag="kc", float_drag="panel", pto_calib="WT16"),
     # ring heave Cd referred to the full disc (pi OD^2/4) instead of the annulus (3.0x the area)
     "wp1_disc": dict(WP4, ring_drag="kc", float_drag="panel", pto_calib="WT16", ring_area="disc"),
+    # the headline model without the float-ring cross-body radiation terms (simu.b2b = 0): the
+    # setting of every run before the b2b fix, kept as the documented "before" row
+    "wp1_cv_b2b0": dict(WP4, ring_drag="kc", float_drag="panel", pto_calib="WT16", b2b=0),
+    "wp1_b2b0": dict(WP4, ring_drag="kc", float_drag="panel", b2b=0),        # submerged "before" row
     # sensitivity variants of the original study (relative to base, WT16)
     "wg1": {"src": 0},
     "cd_half": {"cd_ring": (1.5, 2.5), "cd_float": (0.5, 0.5, 0.5)},
@@ -59,7 +63,7 @@ VARIANTS = {
 }
 
 
-MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13", "wp4_cv", "wp1_cv", "wp1_disc")
+MODEL_VARIANTS = ("base", "wp4", "wp3", "wp1_ring", "wp1", "wp13", "wp4_cv", "wp1_cv", "wp1_disc", "wp1_cv_b2b0")
 
 
 def simulate(name, variant, data, force=False, max_dur=None, opts_override=None, tag=None):

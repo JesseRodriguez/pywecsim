@@ -27,15 +27,18 @@ and after the move.
     version `wp1_oos` the PTO law, the still-water tensions and dx0 all come from one calibration
     test per sea (Tests 1, 4 and 8), so the validation runs (Tests 6, 15, 16, 17 and 19) are fully
     out-of-sample: only their up-wave gauge record is used. **Friction alone brings the mean
-    power of the validation runs from 1.12–1.24 to 0.93–1.04 × the measured value in IWS2 and
-    IWS1, and from 1.75 to 1.39 × in IWS4** (`wp4_oos`); heave, pitch and surge change by ≤ 4 %,
+    power of the validation runs from 1.13–1.25 to 0.94–1.05 × the measured value in IWS2 and
+    IWS1, and from 1.70 to 1.35 × in IWS4** (`wp4_oos`); heave, pitch and surge change by ≤ 4 %,
     except in Test 17, where the Test 4 PTO law transfers less well (section 8). The plate drag
     law (the D5 Triton-ring curve, extrapolated to the basin KC of 0.04–0.34) then **over-damps**
-    the 1:20 model: in `wp1_oos` the validation-run power is 0.69–0.77 × (IWS2, IWS1) and 0.88 ×
-    (IWS4). The bow payout becomes right in IWS2 and IWS4 (1.00–1.04), and the IWS4 end-stop hits
-    disappear as in the tank, but the stern payouts and tensions fall 20–31 % low in IWS2 and
-    IWS4 and pitch is 6–34 % low. Heave stays at 0.93–1.07. Identifying everything on each run
-    itself (in-sample, `wp1`) gives nearly the same numbers (power 0.70–0.78 and 0.87). The 1:20
+    the 1:20 model: in `wp1_oos` the validation-run power is 0.69–0.77 × (IWS2, IWS1) and 0.84 ×
+    (IWS4). The bow payout becomes right in IWS2 and IWS4 (0.98–1.03), and the IWS4 end-stop hits
+    disappear as in the tank, but the stern payouts and tensions fall 20–34 % low in IWS2 and
+    IWS4 and pitch is 6–33 % low. Heave stays at 0.94–1.08. Identifying everything on each run
+    itself (in-sample, `wp1`) gives nearly the same numbers (power 0.70–0.78 and 0.82).
+    All runs include the float–plate cross-body radiation terms of the coupled BEM
+    (`simu.b2b = 1`); they change the IWS2 and IWS1 numbers by ≤ 0.012 and lower the IWS4 power
+    by 0.04 ([b2b](#body-to-body-radiation-coupling-b2b)). The 1:20
     trough evidently needs its own drag data; the 1:20 results cannot be used to re-select the
     law without tuning to them.
 
@@ -293,13 +296,14 @@ dx = dx0 − x̄_NP, as in the 1:30 work:
   equilibrium: up to 1.5 N on the float and 35 N m in pitch on the plate. The gusset geometry
   does not balance the measured tensions' moments, which is equivalent to a 2.5 cm CoG offset of
   the plate.
-* **Simulation.** dt = 0.01 s, a 100 s pre-run with a 20 s ramp, radiation in state-space form,
-  implicit added mass. The sea is a `spectrumImport` of the propagated G6 record (0.1–2 Hz)
+* **Simulation.** dt = 0.01 s, a 100 s pre-run with a 20 s ramp, radiation in state-space form
+  with the float–plate cross-body terms (`simu.b2b = 1`), implicit added mass. The sea is a `spectrumImport` of the propagated G6 record (0.1–2 Hz)
   that reproduces it over the 250–1750 s window.
 
 ## 5. Results, 1:20
 
-The tables of sections 5 and 6 are the **original (baseline) model**; their numbers are kept in
+The tables of sections 5 and 6 are the **original (baseline) model**, run with `simu.b2b = 0`
+(without the float–plate cross-body radiation terms); their numbers are kept in
 `comparison_baseline.json`. The December 2026 versions are compared in
 [section 8](#8-closing-the-gaps-december-2026); the figures of this section now show the headline
 version `wp1`.
@@ -489,20 +493,20 @@ steepness-40 runs only. The PTO channels of the steepness-80 set are fine.
 
 | Case (1:50) | T [s] | H [mm] | heave | pitch | bow / port PTO velocity | bow / port damper force | power, pywecsim | power, team model (SSTF) |
 |---|---|---|---|---|---|---|---|---|
-| M1 s40 | 0.85 | 28 | 1.59 | 1.24 | 0.96 / 1.18 | 1.28 / 1.97 | 1.52 | 1.07 |
-| M2 s40 | 1.06 | 45 | 1.06 | 0.60 | 0.64 / 1.37 | 0.52 / 1.57 | 1.05 | 0.92 |
-| M3 s40 | 1.27 | 63 | 1.03 | 0.43 | 1.13 / 1.24 | 1.08 / 1.21 | 1.38 | 1.38 |
-| M4 s40 | 1.48 | 86 | 0.94 | 0.22 | 1.40 / 1.13 | 1.46 / 0.93 | 1.19 | 0.91 |
-| M5 s40 | 1.70 | 114 | 0.96 | 0.62 | 2.03 / 1.14 | 1.90 / 0.88 | 2.09 | 1.26 |
-| M1–M7 s80 | 0.85–2.12 | 14–89 | – | – | 0.61–2.66 / 0.88–1.52 | 0.51–2.61 / 0.75–1.57 | 1.05–3.18 | 0.87–1.17 |
+| M1 s40 | 0.85 | 28 | 1.60 | 1.24 | 0.96 / 1.18 | 1.28 / 1.97 | 1.53 | 1.07 |
+| M2 s40 | 1.06 | 45 | 1.08 | 0.60 | 0.65 / 1.38 | 0.53 / 1.57 | 1.07 | 0.92 |
+| M3 s40 | 1.27 | 63 | 1.05 | 0.43 | 1.14 / 1.25 | 1.09 / 1.22 | 1.40 | 1.38 |
+| M4 s40 | 1.48 | 86 | 0.95 | 0.21 | 1.38 / 1.13 | 1.44 / 0.93 | 1.18 | 0.91 |
+| M5 s40 | 1.70 | 114 | 0.96 | 0.62 | 2.01 / 1.11 | 1.88 / 0.87 | 2.04 | 1.26 |
+| M1–M7 s80 | 0.85–2.12 | 14–89 | – | – | 0.62–2.62 / 0.87–1.46 | 0.52–2.57 / 0.71–1.58 | 1.06–3.13 | 0.87–1.17 |
 
 All entries are model/measured ratios of the first-harmonic amplitude (power: mean).
 
-* **Heave works.** The Froude-scaled model reproduces the measured heave RAO within −6…+6 % for
-  T ≥ 1.06 s. The 0.85 s case, where heave is only 0.18 a, is 59 % high.
-* **Pitch and the bow PTO do not.** Pitch is 40–78 % low at 1.06–1.48 s, and too high at long
-  periods. Above T ≈ 1.5 s the bow PTO velocity is over-predicted by a factor 1.4–2.7, so the
-  absorbed power is over-predicted (×1.05–3.2). The port/starboard PTOs are within −15…+52 %.
+* **Heave works.** The Froude-scaled model reproduces the measured heave RAO within −5…+8 % for
+  T ≥ 1.06 s. The 0.85 s case, where heave is only 0.18 a, is 60 % high.
+* **Pitch and the bow PTO do not.** Pitch is 40–79 % low at 1.06–1.48 s, and too high at long
+  periods. Above T ≈ 1.5 s the bow PTO velocity is over-predicted by a factor 1.5–2.6, so the
+  absorbed power is over-predicted (×1.06–3.1). The port/starboard PTO velocities are within −16…+50 %.
 * **The team's own model is better for power.** It is within −13…+38 % of the measured power
   in every regular case (the SSTF summary sheet).
 * **P1–P5.** The SSTF workbook has no model predictions for the irregular cases: the
@@ -547,20 +551,20 @@ holds the original numbers of section 5.
 
 | Channel (6 / 15 / 16 / 17 / 19) | `wp4` | `wp4_cv` | `wp4_oos` | `wp1` | `wp1_cv` | `wp1_oos` |
 |---|---|---|---|---|---|---|
-| mean power | 1.05 / 0.94 / 1.02 / 0.98 / 1.36 | 1.04 / 0.93 / 1.01 / 0.96 / 1.39 | 1.04 / 0.93 / 1.01 / 0.96 / 1.39 | 0.78 / 0.70 / 0.75 / 0.77 / 0.87 | 0.76 / 0.69 / 0.74 / 0.74 / 0.88 | 0.77 / 0.69 / 0.75 / 0.73 / 0.88 |
-| bow payout | 1.20 / 1.17 / 1.20 / 0.89 / 1.28 | 1.18 / 1.16 / 1.20 / 0.76 / 1.30 | 1.19 / 1.17 / 1.21 / 0.76 / 1.29 | 1.03 / 1.00 / 1.03 / 0.82 / 1.00 | 1.01 / 1.00 / 1.02 / 0.70 / 1.01 | 1.02 / 1.00 / 1.04 / 0.70 / 1.01 |
-| port payout | 0.98 / 0.90 / 0.94 / 1.12 / 0.99 | 0.98 / 0.93 / 0.97 / 0.91 / 0.99 | 0.98 / 0.93 / 0.96 / 0.91 / 1.00 | 0.80 / 0.74 / 0.77 / 0.93 / 0.79 | 0.81 / 0.77 / 0.79 / 0.74 / 0.79 | 0.80 / 0.76 / 0.79 / 0.74 / 0.80 |
-| bow tension | 0.98 / 0.96 / 0.98 / 0.81 / 1.13 | 0.98 / 0.95 / 0.98 / 0.89 / 1.13 | 0.99 / 0.95 / 0.99 / 0.89 / 1.13 | 0.87 / 0.85 / 0.87 / 0.76 / 0.90 | 0.87 / 0.84 / 0.87 / 0.83 / 0.90 | 0.88 / 0.84 / 0.88 / 0.83 / 0.90 |
-| port tension | 0.93 / 0.87 / 0.90 / 1.05 / 0.80 | 0.93 / 0.86 / 0.89 / 1.17 / 0.80 | 0.93 / 0.86 / 0.88 / 1.17 / 0.81 | 0.80 / 0.74 / 0.77 / 0.91 / 0.68 | 0.80 / 0.74 / 0.76 / 1.00 / 0.68 | 0.79 / 0.74 / 0.76 / 1.00 / 0.69 |
-| mooring 1 | 0.92 / 0.85 / 0.93 / 0.90 / 0.74 | 0.92 / 0.85 / 0.93 / 0.92 / 0.74 | 0.94 / 0.89 / 1.07 / 1.16 / 0.88 | 0.88 / 0.81 / 0.89 / 0.86 / 0.70 | 0.88 / 0.81 / 0.89 / 0.87 / 0.70 | 0.91 / 0.86 / 1.03 / 1.10 / 0.83 |
-| heave | 1.04 / 1.03 / 1.04 / 1.07 / 0.96 | 1.04 / 1.02 / 1.04 / 1.16 / 0.96 | 1.04 / 1.02 / 1.04 / 1.17 / 0.96 | 0.97 / 0.95 / 0.97 / 1.01 / 0.93 | 0.97 / 0.95 / 0.97 / 1.07 / 0.93 | 0.97 / 0.95 / 0.97 / 1.07 / 0.93 |
-| pitch | 0.80 / 0.74 / 0.78 / 0.86 / 1.09 | 0.80 / 0.74 / 0.77 / 0.97 / 1.09 | 0.80 / 0.74 / 0.78 / 0.97 / 1.09 | 0.71 / 0.66 / 0.69 / 0.80 / 0.93 | 0.71 / 0.66 / 0.69 / 0.88 / 0.93 | 0.71 / 0.66 / 0.69 / 0.87 / 0.94 |
+| mean power | 1.06 / 0.95 / 1.02 / 0.99 / 1.34 | 1.04 / 0.94 / 1.02 / 0.97 / 1.35 | 1.05 / 0.94 / 1.02 / 0.97 / 1.35 | 0.78 / 0.70 / 0.75 / 0.78 / 0.82 | 0.77 / 0.69 / 0.75 / 0.74 / 0.84 | 0.77 / 0.69 / 0.75 / 0.74 / 0.84 |
+| bow payout | 1.19 / 1.17 / 1.20 / 0.90 / 1.26 | 1.18 / 1.16 / 1.19 / 0.77 / 1.28 | 1.18 / 1.17 / 1.21 / 0.77 / 1.28 | 1.02 / 1.00 / 1.03 / 0.82 / 0.97 | 1.01 / 0.99 / 1.02 / 0.70 / 0.98 | 1.01 / 1.00 / 1.03 / 0.70 / 0.98 |
+| port payout | 0.99 / 0.91 / 0.95 / 1.12 / 0.92 | 0.99 / 0.94 / 0.97 / 0.91 / 0.92 | 0.99 / 0.94 / 0.97 / 0.91 / 0.93 | 0.80 / 0.74 / 0.77 / 0.94 / 0.74 | 0.81 / 0.77 / 0.80 / 0.74 / 0.74 | 0.80 / 0.77 / 0.79 / 0.74 / 0.74 |
+| bow tension | 0.98 / 0.95 / 0.98 / 0.81 / 1.12 | 0.98 / 0.95 / 0.98 / 0.90 / 1.12 | 0.98 / 0.95 / 0.99 / 0.90 / 1.12 | 0.87 / 0.84 / 0.87 / 0.76 / 0.88 | 0.87 / 0.84 / 0.87 / 0.83 / 0.88 | 0.87 / 0.84 / 0.87 / 0.83 / 0.88 |
+| port tension | 0.94 / 0.87 / 0.90 / 1.06 / 0.77 | 0.94 / 0.87 / 0.89 / 1.18 / 0.77 | 0.93 / 0.87 / 0.89 / 1.18 / 0.77 | 0.80 / 0.74 / 0.77 / 0.92 / 0.65 | 0.80 / 0.74 / 0.76 / 1.01 / 0.65 | 0.79 / 0.74 / 0.76 / 1.01 / 0.66 |
+| mooring 1 | 0.92 / 0.86 / 0.94 / 0.90 / 0.75 | 0.92 / 0.85 / 0.93 / 0.92 / 0.76 | 0.94 / 0.89 / 1.07 / 1.16 / 0.89 | 0.89 / 0.82 / 0.89 / 0.86 / 0.71 | 0.89 / 0.81 / 0.89 / 0.87 / 0.71 | 0.91 / 0.86 / 1.03 / 1.11 / 0.84 |
+| heave | 1.05 / 1.03 / 1.05 / 1.09 / 0.96 | 1.05 / 1.03 / 1.05 / 1.18 / 0.96 | 1.05 / 1.03 / 1.05 / 1.18 / 0.96 | 0.98 / 0.96 / 0.98 / 1.02 / 0.94 | 0.98 / 0.96 / 0.98 / 1.08 / 0.94 | 0.98 / 0.96 / 0.98 / 1.08 / 0.94 |
+| pitch | 0.80 / 0.75 / 0.78 / 0.86 / 1.11 | 0.80 / 0.74 / 0.78 / 0.97 / 1.10 | 0.80 / 0.75 / 0.78 / 0.97 / 1.11 | 0.71 / 0.66 / 0.70 / 0.80 / 0.94 | 0.71 / 0.66 / 0.69 / 0.88 / 0.93 | 0.71 / 0.67 / 0.69 / 0.87 / 0.94 |
 
 In IWS2 and IWS4 the calibration-run law reproduces the in-sample results within 0.03, as the
 ±1 N repeatability of the friction parameters suggests. Taking dx0 and the still-water tensions
 from the calibration test as well (`_oos`) changes power, strokes, tensions and motions by at
-most 0.03 more (in `wp4_oos` the Test 19 largest bow tension rises from 1.29 to 1.70 × through
-one end-stop event); the mooring channel moves most, by up to +0.23 (Test 17: 0.87 → 1.10), because
+most 0.03 more (in `wp4_oos` the Test 19 largest bow tension is 1.24 × against 1.20 × in `wp4`; without
+the cross-body radiation terms one end-stop event raised it to 1.70 ×); the mooring channel moves most, by up to +0.23 (Test 17: 0.87 → 1.10), because
 the still-water mooring tension sets the upper mooring-line length. In IWS1 the Test 4 law transfers less
 well to Test 17: the PTO strokes change by 10–20 % and the heave and pitch by 6–13 %
 against the in-sample law. That is the
@@ -575,32 +579,32 @@ and at 1:30 it made the phase worse. The 1:20 float has no submerged runs (WP2).
 
 | Channel (1 / 6 / 15 / 16 / 4 / 17 / 8 / 19) | `base` | `wp4` | `wp1_plate` | `wp1` |
 |---|---|---|---|---|
-| heave | 1.01 / 1.02 / 1.00 / 1.02 / 1.07 / 1.03 / 0.93 / 0.93 | 1.03 / 1.04 / 1.03 / 1.04 / 1.10 / 1.07 / 0.95 / 0.96 | 0.98 / 0.98 / 0.97 / 0.98 / 1.02 / 1.02 / 0.93 / 0.93 | 0.96 / 0.97 / 0.95 / 0.97 / 1.01 / 1.01 / 0.92 / 0.93 |
-| pitch | 0.77 / 0.77 / 0.72 / 0.75 / 0.87 / 0.82 / 1.05 / 1.08 | 0.80 / 0.80 / 0.74 / 0.78 / 0.91 / 0.86 / 1.06 / 1.09 | 0.72 / 0.72 / 0.67 / 0.70 / 0.83 / 0.81 / 0.93 / 0.95 | 0.71 / 0.71 / 0.66 / 0.69 / 0.82 / 0.80 / 0.91 / 0.93 |
-| surge | 1.31 / 1.31 / 1.32 / 1.31 / 1.47 / 1.30 / 0.62 / 0.63 | 1.31 / 1.32 / 1.33 / 1.31 / 1.48 / 1.31 / 0.63 / 0.64 | 1.23 / 1.23 / 1.23 / 1.22 / 1.40 / 1.26 / 0.60 / 0.62 | 1.22 / 1.22 / 1.22 / 1.21 / 1.39 / 1.25 / 0.60 / 0.62 |
-| bow payout | 1.31 / 1.32 / 1.29 / 1.32 / 0.96 / 0.96 / 1.36 / 1.40 | 1.17 / 1.20 / 1.17 / 1.20 / 0.90 / 0.89 / 1.25 / 1.28 | 1.02 / 1.04 / 1.02 / 1.04 / 0.83 / 0.82 / 0.99 / 1.01 | 1.00 / 1.03 / 1.00 / 1.03 / 0.83 / 0.82 / 0.98 / 1.00 |
-| port payout | 1.05 / 1.07 / 1.01 / 1.05 / 1.30 / 1.23 / 1.33 / 1.32 | 0.95 / 0.98 / 0.90 / 0.94 / 1.20 / 1.12 / 1.00 / 0.99 | 0.80 / 0.83 / 0.76 / 0.79 / 1.01 / 0.96 / 0.82 / 0.81 | 0.78 / 0.80 / 0.74 / 0.77 / 0.98 / 0.93 / 0.80 / 0.79 |
-| bow tension | 0.97 / 0.99 / 0.97 / 0.99 / 0.82 / 0.78 / 1.14 / 1.16 | 0.96 / 0.98 / 0.96 / 0.98 / 0.85 / 0.81 / 1.11 / 1.13 | 0.85 / 0.88 / 0.85 / 0.88 / 0.79 / 0.76 / 0.90 / 0.91 | 0.85 / 0.87 / 0.85 / 0.87 / 0.79 / 0.76 / 0.89 / 0.90 |
-| port tension | 0.87 / 0.91 / 0.84 / 0.87 / 1.10 / 1.00 / 0.86 / 0.85 | 0.90 / 0.93 / 0.87 / 0.90 / 1.15 / 1.05 / 0.81 / 0.80 | 0.79 / 0.81 / 0.76 / 0.78 / 1.00 / 0.93 / 0.70 / 0.69 | 0.77 / 0.80 / 0.74 / 0.77 / 0.98 / 0.91 / 0.69 / 0.68 |
-| mooring 1 | 0.82 / 0.92 / 0.85 / 0.93 / 1.03 / 0.90 / 0.91 / 0.73 | 0.83 / 0.92 / 0.85 / 0.93 / 1.03 / 0.90 / 0.92 / 0.74 | 0.81 / 0.90 / 0.83 / 0.91 / 1.01 / 0.88 / 0.93 / 0.74 | 0.80 / 0.88 / 0.81 / 0.89 / 0.99 / 0.86 / 0.87 / 0.70 |
-| mean power | 1.21 / 1.24 / 1.12 / 1.21 / 1.21 / 1.12 / 1.68 / 1.75 | 1.01 / 1.05 / 0.94 / 1.02 / 1.07 / 0.98 / 1.33 / 1.36 | 0.77 / 0.80 / 0.72 / 0.78 / 0.85 / 0.79 / 0.87 / 0.89 | 0.74 / 0.78 / 0.70 / 0.75 / 0.82 / 0.77 / 0.85 / 0.87 |
-| max bow tension | 0.92 / 0.92 / 0.91 / 0.93 / 0.92 / 0.92 / 1.68 / 1.99 | 0.92 / 0.93 / 0.92 / 0.94 / 0.93 / 0.92 / 1.18 / 1.27 | 0.90 / 0.90 / 0.89 / 0.91 / 0.90 / 0.90 / 0.99 / 0.99 | 0.89 / 0.89 / 0.88 / 0.90 / 0.91 / 0.90 / 0.99 / 0.99 |
+| heave | 1.02 / 1.03 / 1.01 / 1.03 / 1.09 / 1.05 / 0.93 / 0.94 | 1.04 / 1.05 / 1.03 / 1.05 / 1.11 / 1.09 / 0.96 / 0.96 | 0.98 / 0.99 / 0.98 / 0.99 / 1.04 / 1.03 / 0.93 / 0.94 | 0.97 / 0.98 / 0.96 / 0.98 / 1.02 / 1.02 / 0.93 / 0.94 |
+| pitch | 0.77 / 0.77 / 0.72 / 0.75 / 0.88 / 0.82 / 1.06 / 1.09 | 0.80 / 0.80 / 0.75 / 0.78 / 0.91 / 0.86 / 1.08 / 1.11 | 0.72 / 0.72 / 0.67 / 0.70 / 0.83 / 0.81 / 0.93 / 0.95 | 0.71 / 0.71 / 0.66 / 0.70 / 0.82 / 0.80 / 0.92 / 0.94 |
+| surge | 1.31 / 1.32 / 1.33 / 1.31 / 1.47 / 1.30 / 0.64 / 0.64 | 1.32 / 1.33 / 1.33 / 1.32 / 1.48 / 1.31 / 0.65 / 0.66 | 1.23 / 1.24 / 1.24 / 1.22 / 1.40 / 1.26 / 0.61 / 0.63 | 1.22 / 1.22 / 1.22 / 1.21 / 1.39 / 1.25 / 0.61 / 0.62 |
+| bow payout | 1.30 / 1.32 / 1.29 / 1.32 / 0.97 / 0.96 / 1.35 / 1.39 | 1.17 / 1.19 / 1.17 / 1.20 / 0.91 / 0.90 / 1.24 / 1.26 | 1.01 / 1.04 / 1.01 / 1.04 / 0.83 / 0.82 / 0.96 / 0.99 | 1.00 / 1.02 / 1.00 / 1.03 / 0.83 / 0.82 / 0.95 / 0.97 |
+| port payout | 1.06 / 1.08 / 1.02 / 1.05 / 1.31 / 1.24 / 1.24 / 1.24 | 0.96 / 0.99 / 0.91 / 0.95 / 1.21 / 1.12 / 0.93 / 0.92 | 0.81 / 0.83 / 0.77 / 0.80 / 1.01 / 0.96 / 0.76 / 0.75 | 0.78 / 0.80 / 0.74 / 0.77 / 0.98 / 0.94 / 0.75 / 0.74 |
+| bow tension | 0.97 / 0.99 / 0.97 / 0.99 / 0.82 / 0.78 / 1.13 / 1.15 | 0.95 / 0.98 / 0.95 / 0.98 / 0.85 / 0.81 / 1.10 / 1.12 | 0.85 / 0.88 / 0.85 / 0.87 / 0.79 / 0.76 / 0.88 / 0.89 | 0.85 / 0.87 / 0.84 / 0.87 / 0.79 / 0.76 / 0.87 / 0.88 |
+| port tension | 0.88 / 0.91 / 0.85 / 0.87 / 1.11 / 1.01 / 0.81 / 0.81 | 0.91 / 0.94 / 0.87 / 0.90 / 1.15 / 1.06 / 0.77 / 0.77 | 0.79 / 0.82 / 0.76 / 0.78 / 1.00 / 0.93 / 0.67 / 0.66 | 0.77 / 0.80 / 0.74 / 0.77 / 0.98 / 0.92 / 0.66 / 0.65 |
+| mooring 1 | 0.82 / 0.92 / 0.85 / 0.93 / 1.03 / 0.90 / 0.93 / 0.74 | 0.83 / 0.92 / 0.86 / 0.94 / 1.03 / 0.90 / 0.93 / 0.75 | 0.81 / 0.90 / 0.84 / 0.91 / 1.01 / 0.88 / 0.93 / 0.75 | 0.80 / 0.89 / 0.82 / 0.89 / 0.99 / 0.86 / 0.88 / 0.71 |
+| mean power | 1.21 / 1.25 / 1.13 / 1.22 / 1.23 / 1.13 / 1.64 / 1.70 | 1.02 / 1.06 / 0.95 / 1.02 / 1.08 / 0.99 / 1.29 / 1.34 | 0.77 / 0.80 / 0.72 / 0.78 / 0.85 / 0.79 / 0.83 / 0.85 | 0.74 / 0.78 / 0.70 / 0.75 / 0.82 / 0.78 / 0.81 / 0.82 |
+| max bow tension | 0.92 / 0.92 / 0.91 / 0.94 / 0.92 / 0.92 / 1.66 / 1.90 | 0.92 / 0.93 / 0.92 / 0.94 / 0.93 / 0.92 / 1.15 / 1.20 | 0.90 / 0.90 / 0.89 / 0.91 / 0.90 / 0.90 / 0.98 / 0.98 | 0.89 / 0.89 / 0.88 / 0.90 / 0.91 / 0.91 / 0.98 / 0.98 |
 
 **Zero-lag correlation with the measured time series**
 
 | Channel (1 / 6 / 15 / 16 / 4 / 17 / 8 / 19) | `base` | `wp4` | `wp1_plate` | `wp1` |
 |---|---|---|---|---|
-| heave | 0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.95 | 0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.96 | 0.96 / 0.97 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95 | 0.96 / 0.97 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95 |
-| pitch | 0.80 / 0.80 / 0.74 / 0.78 / 0.86 / 0.81 / 0.66 / 0.65 | 0.80 / 0.80 / 0.74 / 0.78 / 0.85 / 0.81 / 0.62 / 0.62 | 0.83 / 0.84 / 0.78 / 0.81 / 0.85 / 0.81 / 0.64 / 0.64 | 0.83 / 0.84 / 0.78 / 0.81 / 0.85 / 0.81 / 0.65 / 0.65 |
-| surge | 0.75 / 0.71 / 0.70 / 0.73 / 0.42 / 0.47 / 0.54 / 0.54 | 0.75 / 0.71 / 0.70 / 0.73 / 0.42 / 0.47 / 0.52 / 0.53 | 0.76 / 0.73 / 0.72 / 0.74 / 0.45 / 0.52 / 0.62 / 0.63 | 0.74 / 0.71 / 0.70 / 0.72 / 0.44 / 0.50 / 0.60 / 0.61 |
-| bow payout | 0.81 / 0.79 / 0.81 / 0.82 / 0.56 / 0.80 / 0.84 / 0.87 | 0.82 / 0.80 / 0.82 / 0.82 / 0.57 / 0.80 / 0.83 / 0.86 | 0.79 / 0.77 / 0.80 / 0.80 / 0.53 / 0.79 / 0.80 / 0.84 | 0.80 / 0.78 / 0.81 / 0.81 / 0.53 / 0.80 / 0.81 / 0.85 |
-| port payout | 0.95 / 0.95 / 0.95 / 0.95 / 0.92 / 0.92 / 0.48 / 0.53 | 0.95 / 0.95 / 0.95 / 0.95 / 0.91 / 0.92 / 0.52 / 0.57 | 0.95 / 0.95 / 0.95 / 0.95 / 0.89 / 0.92 / 0.56 / 0.62 | 0.95 / 0.95 / 0.94 / 0.94 / 0.89 / 0.92 / 0.57 / 0.63 |
-| bow tension | 0.74 / 0.71 / 0.76 / 0.76 / 0.47 / 0.76 / 0.78 / 0.82 | 0.79 / 0.75 / 0.79 / 0.80 / 0.50 / 0.78 / 0.79 / 0.84 | 0.77 / 0.72 / 0.78 / 0.78 / 0.46 / 0.77 / 0.76 / 0.82 | 0.77 / 0.73 / 0.79 / 0.79 / 0.47 / 0.78 / 0.76 / 0.82 |
-| port tension | 0.96 / 0.95 / 0.95 / 0.95 / 0.90 / 0.92 / 0.40 / 0.46 | 0.95 / 0.95 / 0.93 / 0.94 / 0.90 / 0.90 / 0.47 / 0.51 | 0.95 / 0.95 / 0.94 / 0.95 / 0.89 / 0.91 / 0.52 / 0.57 | 0.95 / 0.95 / 0.93 / 0.94 / 0.89 / 0.91 / 0.54 / 0.59 |
-| mooring 1 | 0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.65 / 0.71 | 0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.64 / 0.70 | 0.68 / 0.67 / 0.67 / 0.77 / 0.48 / 0.60 / 0.69 / 0.75 | 0.68 / 0.66 / 0.66 / 0.76 / 0.47 / 0.59 / 0.68 / 0.74 |
+| heave | 0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.96 | 0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.96 | 0.96 / 0.97 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95 | 0.96 / 0.96 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95 |
+| pitch | 0.80 / 0.80 / 0.74 / 0.78 / 0.86 / 0.81 / 0.62 / 0.62 | 0.80 / 0.80 / 0.74 / 0.78 / 0.85 / 0.81 / 0.59 / 0.58 | 0.83 / 0.83 / 0.78 / 0.81 / 0.85 / 0.81 / 0.62 / 0.62 | 0.83 / 0.84 / 0.78 / 0.81 / 0.86 / 0.81 / 0.63 / 0.63 |
+| surge | 0.75 / 0.71 / 0.70 / 0.72 / 0.42 / 0.47 / 0.51 / 0.51 | 0.75 / 0.71 / 0.70 / 0.72 / 0.42 / 0.47 / 0.50 / 0.49 | 0.76 / 0.73 / 0.72 / 0.74 / 0.45 / 0.52 / 0.59 / 0.60 | 0.74 / 0.71 / 0.70 / 0.72 / 0.44 / 0.50 / 0.58 / 0.58 |
+| bow payout | 0.81 / 0.79 / 0.81 / 0.82 / 0.57 / 0.80 / 0.83 / 0.86 | 0.82 / 0.80 / 0.82 / 0.83 / 0.57 / 0.81 / 0.83 / 0.85 | 0.80 / 0.77 / 0.80 / 0.81 / 0.53 / 0.79 / 0.81 / 0.85 | 0.81 / 0.78 / 0.81 / 0.82 / 0.54 / 0.80 / 0.81 / 0.85 |
+| port payout | 0.95 / 0.95 / 0.94 / 0.95 / 0.92 / 0.92 / 0.48 / 0.53 | 0.95 / 0.95 / 0.94 / 0.95 / 0.91 / 0.92 / 0.52 / 0.57 | 0.95 / 0.95 / 0.95 / 0.95 / 0.89 / 0.92 / 0.57 / 0.63 | 0.95 / 0.95 / 0.94 / 0.95 / 0.90 / 0.92 / 0.58 / 0.64 |
+| bow tension | 0.75 / 0.72 / 0.76 / 0.77 / 0.47 / 0.76 / 0.78 / 0.83 | 0.79 / 0.75 / 0.80 / 0.80 / 0.50 / 0.79 / 0.79 / 0.83 | 0.77 / 0.73 / 0.78 / 0.79 / 0.47 / 0.78 / 0.77 / 0.82 | 0.78 / 0.74 / 0.79 / 0.79 / 0.47 / 0.78 / 0.77 / 0.82 |
+| port tension | 0.95 / 0.95 / 0.94 / 0.95 / 0.90 / 0.92 / 0.41 / 0.46 | 0.94 / 0.95 / 0.93 / 0.94 / 0.90 / 0.90 / 0.47 / 0.51 | 0.95 / 0.95 / 0.94 / 0.95 / 0.89 / 0.91 / 0.53 / 0.58 | 0.95 / 0.95 / 0.93 / 0.94 / 0.89 / 0.91 / 0.54 / 0.59 |
+| mooring 1 | 0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.63 / 0.69 | 0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.61 / 0.67 | 0.68 / 0.66 / 0.66 / 0.76 / 0.48 / 0.60 / 0.67 / 0.73 | 0.68 / 0.66 / 0.66 / 0.76 / 0.47 / 0.59 / 0.67 / 0.72 |
 
 
-End-stop events of the bow tether in IWS4 (Tests 8 / 19; measured 0 / 1): `base` 4 / 6, `wp4`
+End-stop events of the bow tether in IWS4 (Tests 8 / 19; measured 0 / 1): `base` 3 / 5, `wp4`
 3 / 2, `wp1_plate` and `wp1` 0 / 0.
 
 ### WP4: PTO friction
@@ -612,7 +616,7 @@ residual falls from 6.1–7.8 N RMS to 2.5–4.4 N RMS, and the parameters repea
 between the IWS2 runs (`pto_identification.json`, `friction`). These are in-sample numbers
 (the law of each run is used for that run); the cross-validated `wp4_cv` numbers are above. With
 friction, **mean power falls
-from 1.12–1.24 to 0.94–1.07 in IWS2 and IWS1 and from 1.68–1.75 to 1.33–1.36 in IWS4**; the bow
+from 1.13–1.25 to 0.95–1.08 in IWS2 and IWS1 and from 1.64–1.70 to 1.29–1.34 in IWS4**; the bow
 payout excess falls from 29–32 % to 17–20 % in IWS2. Heave, pitch and surge change by ≤ 4 %.
 Friction alone thus closes most of the 1:20 power gap in the moderate seas.
 
@@ -627,23 +631,53 @@ law is extrapolated as at 1:30: heave Cd ≈ 6–9 (held constant below KC 0.17)
 KC 0.26).
 
 * **The plate law over-damps the 1:20 model.** `wp1_plate` lowers power to 0.72–0.85 in IWS2/IWS1
-  and 0.87–0.89 in IWS4, the tensions to 0.69–1.00 and pitch to 0.67–0.95. The bow payout becomes
-  right in IWS2 (1.02–1.04) and IWS4 (0.99–1.01), and the IWS4 end-stop hits disappear, as in the
-  tank. Heave stays within −7…+2 %, but in IWS2 the stern payouts and tensions (`base` 0.84–1.07)
+  and 0.83–0.85 in IWS4, the tensions to 0.66–1.00 and pitch to 0.67–0.95. The bow payout becomes
+  right in IWS2 (1.01–1.04) and IWS4 (0.96–0.99), and the IWS4 end-stop hits disappear, as in the
+  tank. Heave stays within −7…+4 %, but in IWS2 the stern payouts and tensions (`base` 0.85–1.08)
   fall to 0.76–0.83 and the bow tension to 0.85–0.88.
-* **Float panel drag** (`wp1`) changes the 1:20 responses by 0–4 % (power −3 to −4 %), except
-  the IWS4 mooring (Test 8: 0.93 → 0.87, −6 %; Test 19: 0.74 → 0.70, −5 %).
+* **Float panel drag** (`wp1`) changes the 1:20 responses by 0–4 % (power −3 %), except
+  the IWS4 mooring (Test 8: 0.93 → 0.88, −6 %; Test 19: 0.75 → 0.71, −6 %).
 * **Reference area.** As at 1:30, D5 does not say whether its Cd refers to the annulus or the
   full disc; the model uses the trough's annulus plan area. With the full disc (`wp1_disc`,
-  Tests 15 / 19) the power falls from 0.69 / 0.88 to 0.51 / 0.58 and all channels except surge move further
+  Tests 15 / 19) the power falls from 0.69 / 0.84 to 0.51 / 0.55 and all channels except surge move further
   below the measurement; this uncertainty is not in the ensemble.
-* At 1:30 the same ring law alone (`wp1_ring` vs `wp4`) brought the power from 1.21–1.31 to
-  0.98–1.00 (0.88–0.92 with the float panel drag added). At 1:20 the plate law alone overshoots:
-  0.94–1.07 → 0.72–0.85 in IWS2/IWS1. The D5 law, measured at KC ≥ 0.52 on a different annulus,
+* At 1:30 the same ring law alone (`wp1_ring` vs `wp4`) brought the power from 1.21–1.32 to
+  0.98–0.99 (0.87–0.93 with the float panel drag added). At 1:20 the plate law alone overshoots:
+  0.95–1.08 → 0.72–0.85 in IWS2/IWS1. The D5 law, measured at KC ≥ 0.52 on a different annulus,
   and its extrapolation to KC 0.04–0.3 are therefore not a reliable drag model for the 1:20
   trough. The 1:20 data cannot be used to re-select it without violating the no-tuning rule, so
   the headline stays `wp1_oos` and the over-damping is reported. A forced-oscillation measurement of
   the trough at KC 0.05–0.5 would settle it.
+
+### Body-to-body radiation coupling (b2b)
+
+As at 1:30 ([b2b](triton.md#body-to-body-radiation-coupling-b2b)), the float and the plate are
+one coupled Capytaine problem, but the time-domain model used to leave `simu.b2b = 0`, which
+drops the cross-body added mass, damping and radiation IRF. `model20.build_case` and the 1:50
+model (`wep50.py`) now use `b2b = 1`. The float–plate heave added mass is up to 3 % of the geometric
+mean of the diagonal terms with the 75 % tethers (L750, IWS2 and IWS1) and up to 9 % with the
+37.5 % tethers (L375, IWS4), where the plate hangs half as deep. Nothing was re-tuned: the PTO
+laws come from the load cells, and dx0 was kept at its earlier values (`--dx0-json`; its pilot
+runs were not repeated). The headline without the cross terms
+is kept as `wp1_oos_b2b0`:
+
+| Channel (6 / 15 / 16 / 17 / 19) | `wp1_oos_b2b0` (before) | `wp1_oos` |
+|---|---|---|
+| mean power | 0.77 / 0.69 / 0.75 / 0.73 / 0.88 | 0.77 / 0.69 / 0.75 / 0.74 / 0.84 |
+| heave | 0.97 / 0.95 / 0.97 / 1.07 / 0.93 | 0.98 / 0.96 / 0.98 / 1.08 / 0.94 |
+| pitch | 0.71 / 0.66 / 0.69 / 0.87 / 0.94 | 0.71 / 0.67 / 0.69 / 0.87 / 0.94 |
+| bow payout | 1.02 / 1.00 / 1.04 / 0.70 / 1.01 | 1.01 / 1.00 / 1.03 / 0.70 / 0.98 |
+| port payout | 0.80 / 0.76 / 0.79 / 0.74 / 0.80 | 0.80 / 0.77 / 0.79 / 0.74 / 0.74 |
+| bow tension | 0.88 / 0.84 / 0.88 / 0.83 / 0.90 | 0.87 / 0.84 / 0.87 / 0.83 / 0.88 |
+| port tension | 0.79 / 0.74 / 0.76 / 1.00 / 0.69 | 0.79 / 0.74 / 0.76 / 1.01 / 0.66 |
+| mooring 1 | 0.91 / 0.86 / 1.03 / 1.10 / 0.83 | 0.91 / 0.86 / 1.03 / 1.11 / 0.84 |
+
+In IWS2 and IWS1 every std ratio changes by ≤ 0.012 (heave +0.007 to +0.012) and every
+correlation by ≤ 0.006. IWS4, the only sea with the short tethers (and the oblique sea), moves most: power −5 % (Test 8: 0.85 → 0.81,
+Test 19: 0.88 → 0.84), the stern payouts −7 % and the stern tensions −5 %, and the pitch and
+surge correlations fall by 0.02–0.03. The over-damping by the plate law and the low pitch are
+therefore not caused by the missing coupling. At 1:50 heave, pitch and power change by ≤ 3 % and the stern PTO amplitudes by ≤ 5 % (M6, M7 s80); section 7 shows the `b2b = 1` numbers.
+In the original-model rows the IWS4 end-stop hits fall from 4 / 6 to 3 / 5 (`base`).
 
 ### Uncertainty ensemble (1:20)
 
@@ -651,6 +685,6 @@ Tests 15 (IWS2) and 19 (IWS4) are part of the 1:30 ensemble run (same sampled in
 inertia ×0.8–1.2 and tendon stiffness 2.5–10·10⁴ N/m for the 1:20 design targets). Results are on
 the [1:30 page](triton.md#uncertainty-ensemble) and in `docs/assets/triton/ensemble.json`.
 In short: in IWS4 (Test 19) power, bow payout, bow tension and the largest tension are inside the
-5–95 % band. In IWS2 (Test 15) only the bow payout is; the measured power lies above the band
-(0.46–0.91 × the measured value). The plate drag law over-damps the model over its whole
+5–95 % band. In IWS2 (Test 15) only the bow payout and heave are; the measured power lies above the band
+(0.45–0.92 × the measured value). The plate drag law over-damps the model over its whole
 uncertainty range.

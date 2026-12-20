@@ -245,8 +245,8 @@ treated in one of two ways:
 
 * `inertia_scheme="explicit"` (default): the payout acceleration of the previous major step.
   A warning is raised if m/(c₀ dt) > 0.2 at ṡ = 0. A shear-thinning damper has a lower slope at
-  high payout rates, so the condition can still fail there and the run then diverges. One of
-  the 140 jobs of the Triton ensemble did this.
+  high payout rates, so the condition can still fail there and the run then diverges. Two of
+  the 140 jobs of the Triton ensemble (both WT16) did this.
 * `inertia_scheme="implicit"`: m (ṡ − ṡ_prev)/dt, backward Euler in the payout rate (one update
   per major step); the combined law F_d + F_f + (m/dt) ṡ is inverted instead. This removes the
   m/c time-step limit of the explicit scheme, so it is the recommended choice for a heavy sheave.

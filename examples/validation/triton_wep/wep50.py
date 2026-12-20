@@ -228,6 +228,7 @@ def simulate50(p, h5, H, T, cset, n_per=40, dt=None):
     simu.stateSpace = 1
     simu.addedMassMethod = "implicit"
     simu.verbose = 0
+    simu.b2b = 1                       # float-plate cross-body radiation (coupled BEM)
     waves = waveClass("regular")
     waves.height, waves.period, waves.waterDepth, waves.direction = H, T, DEPTH50, 180.0
     bf = bodyClass(str(h5))

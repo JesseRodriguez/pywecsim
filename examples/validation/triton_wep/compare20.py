@@ -60,6 +60,10 @@ VARIANTS = {
     # plate heave Cd referred to the full disc instead of the annulus
     "wp1_disc": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea", static_calib=True,
                      dx0_calib=True, plate_area="disc"),
+    # the headline model without the float-plate cross-body radiation terms (simu.b2b = 0): the
+    # setting of every run before the b2b fix, kept as the documented "before" row
+    "wp1_oos_b2b0": dict(WP4, plate_drag="kc", float_drag="panel", pto_calib="sea", static_calib=True,
+                         dx0_calib=True, b2b=0),
     # sensitivity variants of the original study (relative to base)
     "cd_half": {"cd_plate": (1.5, 0.75), "cd_float": (0.5, 0.5, 0.5)},
     "cd_double": {"cd_plate": (6.0, 3.0), "cd_float": (2.0, 2.0, 2.0)},
@@ -69,7 +73,7 @@ VARIANTS = {
     "g9": {"src": 8},
     "no_bungee": {"k_upper": 2.0e4},
 }
-MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1", "wp4_cv", "wp1_cv", "wp4_oos", "wp1_oos")
+MODEL_VARIANTS = ("base", "wp4", "wp1_plate", "wp1", "wp4_cv", "wp1_cv", "wp4_oos", "wp1_oos", "wp1_oos_b2b0")
 CALIB = {"IWS2": 1, "IWS1": 4, "IWS4": 8}     # calibration test of each sea state (cross-validation)
 KEY_CHANNELS = ("heave", "pitch", "surge", "payout_bow", "payout_port", "tension_bow", "tension_port", "mooring_1")
 PILOT_WINDOW = (300.0, 900.0)

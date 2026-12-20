@@ -2,6 +2,7 @@
 
     python examples/validation/triton_doc_tables.py variants 30 base,wp4,wp1_ring,wp1,wp1_cv
     python examples/validation/triton_doc_tables.py variants 20 base,wp4,wp1_plate,wp1,wp1_cv
+    python examples/validation/triton_doc_tables.py variants 20 wp4,wp4_cv,wp4_oos,wp1,wp1_cv,wp1_oos 6,15,16,17,19
     python examples/validation/triton_doc_tables.py ensemble
     python examples/validation/triton_doc_tables.py replay
 
@@ -20,7 +21,8 @@ ASSETS = Path(__file__).resolve().parents[2] / "docs" / "assets"
 LABEL = {"heave": "heave", "pitch": "pitch", "surge": "surge", "payout_bow": "bow payout",
          "payout_port": "port payout", "payout_stern": "stern payout", "tension_bow": "bow tension",
          "tension_port": "port tension", "tension_stern": "stern tension", "mooring_bow": "bow mooring",
-         "power": "mean power", "max_tension": "max tension", "roll": "roll"}
+         "power": "mean power", "max_tension": "max tension", "roll": "roll", "mooring_1": "mooring 1",
+         "max_tension_bow": "max bow tension"}
 ENS = {"heave_std": "heave", "pitch_std": "pitch", "surge_std": "surge", "payout_bow_std": "bow payout",
        "payout_port_std": "port payout", "tension_bow_std": "bow tension", "tension_port_std": "port tension",
        "mooring_bow_std": "bow mooring", "mooring_1_std": "mooring 1", "power": "mean power",
@@ -29,9 +31,9 @@ ENS = {"heave_std": "heave", "pitch_std": "pitch", "surge_std": "surge", "payout
        "tension_port_std_wf": "port tension (wf)", "T_pp_bow": "bow tension pk-pk", "x_pp_bow": "bow payout pk-pk"}
 
 
-def variant_table(path, versions, corr=False):
+def variant_table(path, versions, corr=False, runs=None):
     vt = json.loads(Path(path).read_text())["variant_table"]
-    runs = list(vt[versions[0]])
+    runs = runs or list(vt[versions[0]])
     keys = list(vt[versions[0]][runs[0]])
     chans = [k[:-5] for k in keys if k.endswith("_corr")] if corr else [k for k in keys if not k.endswith("_corr")]
     out = ["| Channel (" + " / ".join(runs) + ") | " + " | ".join(f"`{v}`" for v in versions) + " |",
@@ -77,7 +79,8 @@ def main():
     if what == "variants":
         p = ASSETS / ("triton/comparison.json" if sys.argv[2] == "30" else "triton_wep/comparison.json")
         vs = sys.argv[3].split(",")
-        print(variant_table(p, vs), "", variant_table(p, vs, corr=True), sep="\n")
+        runs = sys.argv[4].split(",") if len(sys.argv) > 4 else None
+        print(variant_table(p, vs, runs=runs), "", variant_table(p, vs, corr=True, runs=runs), sep="\n")
     elif what == "ensemble":
         d = json.loads((ASSETS / "triton" / "ensemble.json").read_text())
         for runs in (["WT16", "WT17", "WT18"], ["T15", "T19"], ["WT23", "WT24"]):
