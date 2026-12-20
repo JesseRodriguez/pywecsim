@@ -684,6 +684,6 @@ Tests 15 (IWS2) and 19 (IWS4) are part of the 1:30 ensemble run (same sampled in
 inertia ×0.8–1.2 and tendon stiffness 2.5–10·10⁴ N/m for the 1:20 design targets). Results are on
 the [1:30 page](triton.md#uncertainty-ensemble) and in `docs/assets/triton/ensemble.json`.
 In short: in IWS4 (Test 19) power, bow payout, bow tension and the largest tension are inside the
-5–95 % band. In IWS2 (Test 15) only the bow payout is; the measured power lies above the band
-(0.46–0.91 × the measured value). The plate drag law over-damps the model over its whole
+5–95 % band. In IWS2 (Test 15) only the bow payout and heave are; the measured power lies above the band
+(0.45–0.92 × the measured value). The plate drag law over-damps the model over its whole
 uncertainty range.

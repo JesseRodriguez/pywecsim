@@ -48,7 +48,7 @@ largest operational seas tested:
     missing in the documented mass balance), which changes the strokes by only a few per cent.
     A 20-member Latin-hypercube ensemble over the undocumented inputs brackets the measured
     power and largest tension in all three floating runs, but not heave, the submerged stroke or
-    most 1:20 channels: 14 of 30, 5 of 20 and 3 of 16 outputs lie inside the 5–95 % band.
+    most 1:20 channels: 13 of 30, 6 of 20 and 3 of 16 outputs lie inside the 5–95 % band.
 
 ??? note "Original summary (baseline model, before the December 2026 work packages)"
     The model's only inputs are the drawings, the documented masses, a PTO law identified from the
@@ -836,7 +836,7 @@ What the submerged runs show:
 20-member Latin hypercube over the inputs the documents leave open: the D5 heave-law envelope
 (lower / median / upper), a drag scale factor 0.7–1.4 (Reynolds and edge effects; not the factor-3 reference-area ambiguity), ring added mass ×0.85–1.25,
 float drag ×0.5–2, float inertia ×0.85–1.15, tendon stiffness 2–8·10⁴ N/m and PTO friction
-×0.8–1.2, on `wp1` (pooled, in-sample PTO law; not rerun after the audit fixes). To keep the cost sensible every member runs only the
+×0.8–1.2, on `wp1` (pooled, in-sample PTO law; rerun with `b2b = 1`). To keep the cost sensible every member runs only the
 first 600 s of each analysis window (`--max-dur 600`); the measured statistics use the same
 window. Runs: WT16–18, the 1:20 Tests 15 (IWS2) and 19 (IWS4), and the submerged WT23–24
 (depth-matched, three BEM depths each).
@@ -847,74 +847,75 @@ window. Runs: WT16–18, the 1:20 Tests 15 (IWS2) and 19 (IWS4), and the submerg
 
 | Output | WT16 | WT17 | WT18 |
 |---|---|---|---|
-| heave | 0.46–0.75 (0.69) **out** | 0.64–0.85 (0.82) **out** | 0.71–0.89 (0.87) **out** |
-| pitch | 0.49–0.96 (0.85) **out** | 0.63–0.99 (0.87) **out** | 0.69–0.97 (0.87) **out** |
-| surge | 0.76–0.97 (0.82) **out** | 0.77–1.06 (0.85) **in** | 0.80–1.04 (0.88) **in** |
-| bow payout | 1.00–1.18 (1.08) **in** | 1.07–1.56 (1.27) **out** | 1.13–1.75 (1.31) **out** |
-| port payout | 0.55–1.08 (0.89) **in** | 0.80–1.11 (0.95) **in** | 0.88–1.25 (1.05) **in** |
-| bow tension | 1.01–1.14 (1.05) **out** | 1.04–1.30 (1.15) **out** | 1.04–1.38 (1.16) **out** |
-| port tension | 0.65–1.05 (0.93) **in** | 0.78–1.03 (0.90) **in** | 0.83–0.99 (0.92) **out** |
-| bow mooring | 0.46–0.58 (0.50) **out** | 0.56–0.79 (0.64) **out** | 0.61–0.80 (0.69) **out** |
-| mean power | 0.66–1.30 (0.98) **in** | 0.78–1.24 (1.02) **in** | 0.80–1.25 (1.10) **in** |
-| max tension | 0.89–1.09 (0.99) **in** | 0.91–1.11 (0.99) **in** | 0.97–1.21 (1.02) **in** |
-| **inside the band** | **5 / 10** | **5 / 10** | **4 / 10** |
+| heave | 0.46–0.76 (0.69) **out** | 0.64–0.85 (0.82) **out** | 0.71–0.89 (0.87) **out** |
+| pitch | 0.49–0.95 (0.83) **out** | 0.62–0.95 (0.87) **out** | 0.69–0.97 (0.87) **out** |
+| surge | 0.76–0.91 (0.83) **out** | 0.77–1.01 (0.85) **in** | 0.80–1.04 (0.88) **in** |
+| bow payout | 1.00–1.19 (1.07) **in** | 1.06–1.56 (1.25) **out** | 1.11–1.74 (1.29) **out** |
+| port payout | 0.55–1.09 (0.88) **in** | 0.79–1.07 (0.94) **in** | 0.87–1.24 (1.04) **in** |
+| bow tension | 1.01–1.14 (1.05) **out** | 1.03–1.30 (1.14) **out** | 1.03–1.38 (1.15) **out** |
+| port tension | 0.65–1.06 (0.91) **in** | 0.78–0.99 (0.90) **out** | 0.82–0.99 (0.92) **out** |
+| bow mooring | 0.46–0.56 (0.51) **out** | 0.56–0.75 (0.64) **out** | 0.61–0.80 (0.69) **out** |
+| mean power | 0.65–1.31 (0.99) **in** | 0.77–1.19 (1.02) **in** | 0.79–1.25 (1.09) **in** |
+| max tension | 0.89–1.07 (1.01) **in** | 0.92–1.10 (1.00) **in** | 0.97–1.21 (1.02) **in** |
+| **inside the band** | **5 / 10** | **4 / 10** | **4 / 10** |
 
 1:20 (Tests 15, IWS2, and 19, IWS4):
 
 | Output | T15 | T19 |
 |---|---|---|
-| heave | 0.78–1.00 (0.95) **out** | 0.85–0.95 (0.93) **out** |
+| heave | 0.79–1.00 (0.96) **in** | 0.85–0.96 (0.94) **out** |
 | pitch | 0.53–0.70 (0.67) **out** | 0.83–0.99 (0.92) **out** |
-| surge | 1.16–1.34 (1.26) **out** | 0.57–0.67 (0.62) **out** |
-| bow payout | 0.86–1.16 (1.04) **in** | 0.68–1.21 (1.05) **in** |
-| port payout | 0.58–0.88 (0.77) **out** | 0.56–0.93 (0.84) **out** |
-| bow tension | 0.73–0.95 (0.86) **out** | 0.65–1.07 (0.94) **in** |
-| port tension | 0.60–0.84 (0.77) **out** | 0.54–0.77 (0.71) **out** |
-| mooring 1 | 0.78–0.84 (0.82) **out** | 0.65–0.73 (0.69) **out** |
-| mean power | 0.46–0.91 (0.74) **out** | 0.42–1.18 (0.92) **in** |
-| max tension | 0.91–0.95 (0.92) **out** | 0.95–1.02 (1.00) **in** |
-| **inside the band** | **1 / 10** | **4 / 10** |
+| surge | 1.16–1.34 (1.26) **out** | 0.58–0.67 (0.63) **out** |
+| bow payout | 0.85–1.16 (1.03) **in** | 0.66–1.19 (1.02) **in** |
+| port payout | 0.58–0.89 (0.77) **out** | 0.54–0.86 (0.77) **out** |
+| bow tension | 0.73–0.95 (0.86) **out** | 0.63–1.05 (0.92) **in** |
+| port tension | 0.60–0.84 (0.77) **out** | 0.52–0.73 (0.67) **out** |
+| mooring 1 | 0.79–0.84 (0.82) **out** | 0.65–0.74 (0.70) **out** |
+| mean power | 0.45–0.92 (0.74) **out** | 0.40–1.14 (0.88) **in** |
+| max tension | 0.91–0.95 (0.92) **out** | 0.95–1.01 (0.99) **in** |
+| **inside the band** | **2 / 10** | **4 / 10** |
 
 1:30 submerged (wave-frequency part, depth-matched):
 
 | Output | WT23 | WT24 |
 |---|---|---|
 | pitch (wf) | 0.48–0.93 (0.82) **out** | 0.44–1.38 (1.07) **in** |
-| bow payout (wf) | 1.55–2.13 (1.70) **out** | 1.68–2.90 (1.86) **out** |
-| port payout (wf) | 2.31–3.63 (2.51) **out** | 2.73–4.86 (3.16) **out** |
-| bow tension (wf) | 1.14–1.38 (1.21) **out** | 1.07–1.56 (1.14) **out** |
-| port tension (wf) | 1.36–1.81 (1.43) **out** | 1.33–1.92 (1.44) **out** |
-| mean power | 2.90–5.47 (3.37) **out** | 2.82–6.95 (3.56) **out** |
-| bow tension pk-pk | 0.97–1.25 (1.04) **in** | 0.87–1.32 (0.95) **in** |
-| bow payout pk-pk | 1.03–1.56 (1.15) **out** | 1.12–2.10 (1.26) **out** |
+| bow payout (wf) | 1.54–2.13 (1.69) **out** | 1.68–2.91 (1.86) **out** |
+| port payout (wf) | 2.30–3.65 (2.49) **out** | 2.72–4.87 (3.16) **out** |
+| bow tension (wf) | 1.13–1.38 (1.20) **out** | 1.07–1.56 (1.14) **out** |
+| port tension (wf) | 1.35–1.81 (1.43) **out** | 1.33–1.92 (1.44) **out** |
+| mean power | 2.87–5.50 (3.33) **out** | 2.82–7.00 (3.56) **out** |
+| bow tension pk-pk | 0.96–1.26 (1.03) **in** | 0.87–1.33 (0.96) **in** |
+| bow payout pk-pk | 1.02–1.56 (1.14) **out** | 1.12–2.12 (1.26) **out** |
 | **inside the band** | **1 / 8** | **2 / 8** |
 
-Coverage (measured value inside the 5–95 % band): **14 of 30 outputs for WT16–18, 5 of 20 for
-the 1:20 tests and 3 of 16 for WT23–24.** The band is the 5th–95th percentile (linear
-interpolation) of n = 20 members (19 for WT16), which is essentially the 2nd–19th order
+Coverage (measured value inside the 5–95 % band): **13 of 30 outputs for WT16–18, 6 of 20 for
+the 1:20 tests and 3 of 16 for WT23–24** (without the cross-body radiation terms: 14, 5 and 3). The band is the 5th–95th percentile (linear
+interpolation) of n = 20 members, which is essentially the 2nd–19th order
 statistic, so each coverage count carries a sampling noise of about ±1 output; n ≥ 50 would be
 needed for firmer counts. The ensemble varies only the inputs listed above, around the pooled
 (in-sample) PTO law. It does **not** cover the drag reference area (annulus vs full disc, a factor
 3, see WP1), the KC length, the choice of heave-plate dataset, or the submerged static imbalance.
 
 * **Floating 1:30.** Mean power and the largest tension are inside the band in all three runs,
-  and the power band is wide (0.66–1.30 × in WT16): the open inputs alone allow about ±30 % in
+  and the power band is wide (0.65–1.31 × in WT16): the open inputs alone allow about ±30 % in
   power. Heave is outside the band, below it, in every run, so the input uncertainties cannot
-  explain the heave deficit. The upper edge of the pitch band (0.96–0.99) just misses. In WT17–18
+  explain the heave deficit. The upper edge of the pitch band (0.95–0.97) just misses. In WT17–18
   the bow payout and tension bands lie above the measurement. The bow mooring band lies far below
   it, because the model has no drift force.
 * **1:20.** In IWS4 (Test 19) power, bow payout and bow tension are inside. In IWS2 (Test 15) only
-  the bow payout is: the measured power lies above the band (0.46–0.91 ×), and pitch, surge, the
-  stern channels and the mooring are outside. The plate drag law over-damps the 1:20 model over
+  the bow payout and heave are: the measured power lies above the band (0.45–0.92 ×), and pitch,
+  surge, the stern channels and the mooring are outside. The plate drag law over-damps the 1:20 model over
   its whole uncertainty range.
 * **Submerged.** Only the bow tension pk-pk (and WT24 pitch) are inside. The stroke and power
   excess (power band 2.8–7 ×) is far outside the input uncertainty, so it is a structural model
   error, not a parameter error (see WP2).
 * **Cost and failures.** 20 members × 7 runs = 220 simulations of 600 s (the submerged runs at
-  three depths each), about 3.5 h on 28 cores. One WT16 member (tendon stiffness 7.3·10⁴ N/m,
-  lower drag envelope) diverged in the explicit PTO-inertia update, because the shear-thinning
-  damper's slope at high payout rate is too small for the lagged-acceleration scheme. It is
-  dropped (WT16 uses 19 members). The new `inertia_scheme="implicit"` of `TendonPTOPlugin` removes the
+  three depths each). In the earlier run without the cross-body radiation terms one WT16 member
+  (tendon stiffness 7.3·10⁴ N/m, lower drag envelope) diverged in the explicit PTO-inertia update,
+  because the shear-thinning damper's slope at high payout rate is too small for the
+  lagged-acceleration scheme, and was dropped; with `b2b = 1` all 20 members completed, but the
+  margin of that member is small. The new `inertia_scheme="implicit"` of `TendonPTOPlugin` removes the
   inertia/damping limit m/c that this member violated. It is not unconditionally stable: the
   tendon stiffness stays explicit, so dt·(k_t + k)/(c + m/dt) < 2.8 is still required (see the
   [user guide](../user-guide/constraints-ptos.md)). For WT16 (`wp1_impl` against `wp1`) the implicit and
