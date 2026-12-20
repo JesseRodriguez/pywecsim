@@ -139,9 +139,10 @@ def build_case(p, h5, stl, wave_file, t_end, dt=0.01, ramp=20.0, cd_plate=(3.0, 
                pto_friction=False, pto_inertia=False, friction_scale=1.0,
                plate_drag="constant", plate_law="triton_d5_heave", plate_surge_law="triton_d5_surge",
                plate_cd_scale=1.0, plate_ca_scale=1.0, float_drag="morison", panel_cd=PANEL_CD, float_cd_scale=1.0,
-               inertia_scale=(1.0, 1.0, 1.0), plate_area="annulus"):
+               inertia_scale=(1.0, 1.0, 1.0), plate_area="annulus", b2b=1):
     """pywecsim case of the 1:20 model.  Defaults = the original model; options as in the 1:30
-    ``model.build_case`` (PTO friction/inertia, KC plate drag, float panel drag, ensemble scales)."""
+    ``model.build_case`` (PTO friction/inertia, KC plate drag, float panel drag, ensemble scales).
+    ``b2b`` = 1 (default) keeps the float-plate cross-body radiation terms of the coupled BEM."""
     from wecsim import bodyClass, constraintClass, simulationClass, waveClass
     simu = simulationClass()
     simu.startTime, simu.endTime, simu.dt, simu.rampTime = 0.0, float(t_end), dt, ramp
@@ -150,6 +151,7 @@ def build_case(p, h5, stl, wave_file, t_end, dt=0.01, ramp=20.0, cd_plate=(3.0, 
     simu.addedMassMethod = "implicit"
     simu.rho, simu.gravity = p["rho"], p["g"]
     simu.verbose = 0
+    simu.b2b = int(b2b)
     waves = waveClass("spectrumImport")
     waves.spectrumFile = str(wave_file)
     waves.waterDepth = p["depth"]

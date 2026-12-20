@@ -214,7 +214,7 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
                ring_cd_scale=1.0, ring_ca_scale=1.0,
                float_drag="morison", panel_cd=PANEL_CD, float_cd_scale=1.0,
                nonlinear=0, nonlinear_dt=0.0, inertia_scale=(1.0, 1.0, 1.0), float_stl=None, ring_stl=None,
-               mooring=None, float_mesh=None, ring_area="annulus"):
+               mooring=None, float_mesh=None, ring_area="annulus", b2b=1):
     """pywecsim case of the 1:30 model.  The defaults are the original (pre-WP1-4) model; the
     options switch on PTO friction/inertia (WP4), nonlinear hydrostatics + Froude-Krylov on the
     float (``nonlinear`` = 1 or 2, WP3), KC-dependent ring drag (``ring_drag='kc'``) and panel drag
@@ -222,7 +222,9 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
     ``mooring`` overrides the mooring plugin (submerged configuration).  ``nonlinear_dt`` is the
     update interval of the nonlinear forces (held in between); the default updates them every
     time step: the earlier 0.05 s hold lags the hydrostatic stiffness and inflates the response
-    (``wp3_checks.py``)."""
+    (``wp3_checks.py``).  ``b2b`` = 1 (default) keeps the float-ring cross-body radiation terms
+    of the coupled BEM (added mass, damping, radiation IRF); ``b2b=0`` drops them (the setting of
+    every run before the b2b fix, kept as the ``*_b2b0`` variants)."""
     from wecsim import bodyClass, constraintClass, simulationClass, waveClass
     if k_t is not None:
         p = json.loads(json.dumps(p))
@@ -235,6 +237,7 @@ def build_case(name, p, h5, wave_file, t_end, dt=0.01, ramp=20.0, cd_ring=(3.0, 
     simu.addedMassMethod = "implicit"
     simu.rho, simu.gravity = p["rho"], p["g"]
     simu.verbose = 0
+    simu.b2b = int(b2b)
     if nonlinear:
         simu.nonlinearDt = max(dt, nonlinear_dt)
     waves = waveClass("spectrumImport")
