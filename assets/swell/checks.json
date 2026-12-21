@@ -1,0 +1,52 @@
+{
+ "timing_excitation_phase_spread_deg": {
+  "L0_D1": {
+   "published": 5.822599998904221,
+   "shifted": 2.2974054822264827
+  },
+  "L8_D5": {
+   "published": 2.109658654349119,
+   "shifted": 10.155342210887923
+  },
+  "L4_D1": {
+   "published": 1.571716313601694,
+   "shifted": 7.721014398043615
+  },
+  "L4_D2": {
+   "published": 1.3156579578891339,
+   "shifted": 8.464235451576139
+  },
+  "L7_D3": {
+   "published": 2.8059618082292905,
+   "shifted": 7.129917641780053
+  },
+  "L7_D5": {
+   "published": 3.3141176451474372,
+   "shifted": 8.615782516355875
+  }
+ },
+ "hinge_projection": {
+  "K_6dof_projected": 98.2168972460932,
+  "K_1dof": 98.86314829212137,
+  "M_projected": 1.1894972634017527,
+  "max_rel_diff_A": 0.0005401415226244932,
+  "max_rel_diff_B": 0.001259882345477914,
+  "max_rel_diff_F": 0.0004898018211412686
+ },
+ "iss2_1_test1": {
+  "T1(ISS2_1) vs T3(ISS2_2)": {
+   "peak_corr": 0.993933072746829,
+   "lag_s": 0.005
+  },
+  "T1(ISS2_1) vs T3(ISS2_1)": {
+   "peak_corr": 0.19167070180322474,
+   "lag_s": 7.475
+  }
+ },
+ "sha256": {
+  "files": 181,
+  "mismatched_or_missing": [],
+  "version": 2,
+  "licence": "CC BY 4.0"
+ }
+}

@@ -1,0 +1,248 @@
+{
+ "run": "WT16",
+ "max_dur": 200.0,
+ "cases": {
+  "chk_lin": {
+   "pto_friction": "True",
+   "pto_inertia": "True"
+  },
+  "chk_nl_coarse_h05": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "coarse",
+   "nonlinear_dt": "0.05"
+  },
+  "chk_nl_coarse_h01": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "coarse",
+   "nonlinear_dt": "0.01"
+  },
+  "chk_nl_medium_h01": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "medium",
+   "nonlinear_dt": "0.01"
+  },
+  "chk_nl_fine_h01": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "fine",
+   "nonlinear_dt": "0.01"
+  },
+  "chk_small_lin": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "wave_scale": "0.05"
+  },
+  "chk_small_nl_coarse_h05": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "coarse",
+   "nonlinear_dt": "0.05",
+   "wave_scale": "0.05"
+  },
+  "chk_small_nl_coarse_h01": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "coarse",
+   "nonlinear_dt": "0.01",
+   "wave_scale": "0.05"
+  },
+  "chk_small_nl_fine_h01": {
+   "pto_friction": "True",
+   "pto_inertia": "True",
+   "nonlinear": "2",
+   "float_mesh": "fine",
+   "nonlinear_dt": "0.01",
+   "wave_scale": "0.05"
+  }
+ },
+ "vs_measured": {
+  "chk_lin": {
+   "heave": {
+    "std_ratio": 0.7382300176535718,
+    "corr": 0.7459533398373034
+   },
+   "pitch": {
+    "std_ratio": 0.9914099139662189,
+    "corr": 0.7877004910978652
+   },
+   "surge": {
+    "std_ratio": 0.8501610921116048,
+    "corr": 0.6783229856067373
+   },
+   "payout_bow": {
+    "std_ratio": 1.0902166909635551,
+    "corr": 0.8225469878631694
+   },
+   "payout_port": {
+    "std_ratio": 1.1134075307946703,
+    "corr": 0.7459393699299294
+   },
+   "tension_bow": {
+    "std_ratio": 1.0746846739644658,
+    "corr": 0.7981512957419038
+   },
+   "power": 1.2557631241419496
+  },
+  "chk_nl_coarse_h05": {
+   "heave": {
+    "std_ratio": 0.7016235697493002,
+    "corr": 0.45851340115587974
+   },
+   "pitch": {
+    "std_ratio": 1.2173326274862377,
+    "corr": 0.40969704467985685
+   },
+   "surge": {
+    "std_ratio": 1.3178010762444885,
+    "corr": 0.5891866377011485
+   },
+   "payout_bow": {
+    "std_ratio": 1.0555785899658514,
+    "corr": 0.40033084834646426
+   },
+   "payout_port": {
+    "std_ratio": 0.7879425139542474,
+    "corr": 0.6966898869484489
+   },
+   "tension_bow": {
+    "std_ratio": 0.9999142195782765,
+    "corr": 0.41204486790699735
+   },
+   "power": 0.836985745501764
+  },
+  "chk_nl_coarse_h01": {
+   "heave": {
+    "std_ratio": 0.652896862583817,
+    "corr": 0.40428189554640825
+   },
+   "pitch": {
+    "std_ratio": 1.0477781828950967,
+    "corr": 0.3913343877267668
+   },
+   "surge": {
+    "std_ratio": 1.2995194575483249,
+    "corr": 0.6111092494917706
+   },
+   "payout_bow": {
+    "std_ratio": 0.9275912707569683,
+    "corr": 0.3965096654451453
+   },
+   "payout_port": {
+    "std_ratio": 0.6635674077343853,
+    "corr": 0.6958262766229235
+   },
+   "tension_bow": {
+    "std_ratio": 0.8977780060478993,
+    "corr": 0.41214436054680204
+   },
+   "power": 0.6402997739853001
+  },
+  "chk_nl_medium_h01": {
+   "heave": {
+    "std_ratio": 0.6520676219876655,
+    "corr": 0.4080641404831247
+   },
+   "pitch": {
+    "std_ratio": 1.0558219069661305,
+    "corr": 0.39494822034321275
+   },
+   "surge": {
+    "std_ratio": 1.2966877957996212,
+    "corr": 0.6080872450527955
+   },
+   "payout_bow": {
+    "std_ratio": 0.9272840084492252,
+    "corr": 0.3935451868829552
+   },
+   "payout_port": {
+    "std_ratio": 0.6696627954201352,
+    "corr": 0.6981076363809191
+   },
+   "tension_bow": {
+    "std_ratio": 0.8981826044780588,
+    "corr": 0.4112925880174622
+   },
+   "power": 0.6457632884658219
+  },
+  "chk_nl_fine_h01": {
+   "heave": {
+    "std_ratio": 0.6522590914257322,
+    "corr": 0.40802964280976123
+   },
+   "pitch": {
+    "std_ratio": 1.0532589754087633,
+    "corr": 0.39272078081952677
+   },
+   "surge": {
+    "std_ratio": 1.2983107794640265,
+    "corr": 0.6084498805412557
+   },
+   "payout_bow": {
+    "std_ratio": 0.9281721916349209,
+    "corr": 0.39481899008186117
+   },
+   "payout_port": {
+    "std_ratio": 0.6680137704166096,
+    "corr": 0.6970579571455425
+   },
+   "tension_bow": {
+    "std_ratio": 0.8983212980556448,
+    "corr": 0.4118470788664234
+   },
+   "power": 0.6440683084883257
+  }
+ },
+ "small_amplitude": {
+  "chk_small_nl_coarse_h05": {
+   "heave": {
+    "std_ratio": 1.3377615446609339,
+    "corr": 0.977503975983176
+   },
+   "pitch": {
+    "std_ratio": 1.5249054394424806,
+    "corr": 0.9474980416345362
+   },
+   "payout_bow": {
+    "std_ratio": 1.8398261858273839,
+    "corr": 0.9188127904268832
+   }
+  },
+  "chk_small_nl_coarse_h01": {
+   "heave": {
+    "std_ratio": 1.0515684758752328,
+    "corr": 0.9993713353451229
+   },
+   "pitch": {
+    "std_ratio": 1.0559824709306038,
+    "corr": 0.9971703007773354
+   },
+   "payout_bow": {
+    "std_ratio": 1.082157030343465,
+    "corr": 0.996043498533341
+   }
+  },
+  "chk_small_nl_fine_h01": {
+   "heave": {
+    "std_ratio": 1.0490756459727721,
+    "corr": 0.9994081266824234
+   },
+   "pitch": {
+    "std_ratio": 1.0576079624822692,
+    "corr": 0.9968452240795418
+   },
+   "payout_bow": {
+    "std_ratio": 1.0785495753047443,
+    "corr": 0.9956533253989169
+   }
+  }
+ }
+}

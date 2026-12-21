@@ -1,0 +1,6467 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Python, platform-agnostic re-implementation of WEC-Sim (wave energy converter simulator) with an open-source BEM (Capytaine) replacement for the WAMIT step.">
+      
+      
+      
+        <link rel="canonical" href="https://jesserodriguez.github.io/pywecsim/user-guide/bodies/">
+      
+      
+        <link rel="prev" href="../currents/">
+      
+      
+        <link rel="next" href="../constraints-ptos/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Bodies - pywecsim</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#bodies" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="pywecsim" class="md-header__button md-logo" aria-label="pywecsim" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33m0-6h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2V6h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0C17.22 5.53 18.61 6 20 6m0 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            pywecsim
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Bodies
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/JesseRodriguez/pywecsim" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JesseRodriguez/pywecsim
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bem/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  BEM
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../migrating/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Migrating
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../applications/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Applications
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../validation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Validation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../theory/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Theory
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../faq/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="pywecsim" class="md-nav__button md-logo" aria-label="pywecsim" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33m0-6h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2V6h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0C17.22 5.53 18.61 6 20 6m0 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33"/></svg>
+
+    </a>
+    pywecsim
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/JesseRodriguez/pywecsim" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JesseRodriguez/pywecsim
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-minute quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command-line interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/01_quickstart_rm3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01 · Quick start: the RM3 two-body point absorber
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/02_run_existing_wecsim_cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02 · Run existing WEC-Sim cases — unchanged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/03_bem_without_wamit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03 · Hydrodynamic coefficients without WAMIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/04_power_matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04 · Power matrix, capture width and annual energy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/05_control_strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05 · Control strategies: passive, reactive, latching, declutching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/06_moorings_and_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06 · Moorings and visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/07_extending_pywecsim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07 · Extending pywecsim: custom forces, controllers and states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Currents & wave–current interaction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#creating-bodies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating bodies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#property-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Property reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mass-properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mass properties
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#viscous-drag-and-linear-damping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Viscous drag and linear damping
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-hydrodynamic-and-drag-bodies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-hydrodynamic and drag bodies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#morison-elements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Morison elements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#panel-wise-morison-drag-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel-wise Morison drag (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wind-loads-on-the-hull-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wind loads on the hull (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#re-kc-and-seabed-proximity-coefficient-laws-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re, KC and seabed-proximity coefficient laws (pywecsim extension)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Re, KC and seabed-proximity coefficient laws (pywecsim extension)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#heave-plate-laws" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Heave-plate laws
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#panel-wise-morison-inertia-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel-wise Morison inertia (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seabed-contact-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seabed contact (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nonlinear-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nonlinear hydrodynamics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passive-yaw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passive yaw
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#variable-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variable hydrodynamics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#second-order-excitation-qtfs-and-mean-drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Second-order excitation (QTFs) and mean drift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#body-to-body-interactions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Body-to-body interactions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#large-horizontal-displacements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Large horizontal displacements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#initial-displacement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initial displacement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flexible-bodies-generalized-body-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flexible bodies (generalized body modes)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../constraints-ptos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Constraints & PTOs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../moorings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moorings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ptosim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST floating wind
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../outputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outputs & visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mcr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCR & parallel runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../arrays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WEC arrays & SWAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins & extending
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../bem/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEM
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BEM
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/meshing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meshing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/bemio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEMIO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/accuracy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accuracy & limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../migrating/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Migrating
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating/running-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running unmodified cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating/coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage & reproduced quirks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Applications
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Applications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/body-to-body-interactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Body-to-Body Interactions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Controls
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/declutching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Declutching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/latching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/mpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/passive-p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive (P)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/reactive-pi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reactive (PI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/reactivewithpto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ReactiveWithPTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/desalination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desalination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/end-stops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End Stops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/free-decay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Free Decay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/full-directional-waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Full Directional Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/generalized-body-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generalized Body Modes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_9" id="__nav_7_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load Mitigating Controls
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Load Mitigating Controls
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/load-mitigating-controls/calcimpedance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CalcImpedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/load-mitigating-controls/controltests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ControlTests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mean-drift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mean Drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_11" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/mooring/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mooring
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_11" id="__nav_7_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Mooring
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mooring/moordyn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MoorDyn
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mooring/mooringmatrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MooringMatrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/morison-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Morison Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_14" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/multiple-condition-runs/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Condition Runs
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_14" id="__nav_7_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Multiple Condition Runs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt3-seastate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT3 SeaState
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-wave-spectra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Wave Spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/nonhydro-body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonhydro Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/nonlinear-hydro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonlinear Hydro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_18" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_18" id="__nav_7_18_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWC
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_18">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OWC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/owc/floatingowc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FloatingOWC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/owc/orificemodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OrificeModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_19" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/paraview-visualization/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paraview Visualization
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_19" id="__nav_7_19_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Paraview Visualization
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/paraview-visualization/oswec-nonlinear-viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC NonLinear Viz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/paraview-visualization/rm3-moordyn-viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MoorDyn Viz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/passive-yaw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive Yaw
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21" id="__nav_7_21_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_21_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PTO-Sim
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21_1" id="__nav_7_21_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_21_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OSWEC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/oswec/oswec-hydraulic-crank-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC Hydraulic Crank PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/oswec/oswec-hydraulic-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC Hydraulic PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21_2" id="__nav_7_21_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_21_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    RM3
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/rm3/rm3-chydraulic-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 cHydraulic PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/rm3/rm3-dd-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 DD PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/radiation-force-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation Force Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/rm3-pto-extension/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 PTO Extension
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_24" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_24" id="__nav_7_24_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variable Hydro
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variable Hydro
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/variable-hydro/passive-yaw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive Yaw
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/variable-hydro/variable-mass/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variable Mass
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wave-markers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wave Markers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_26" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_26" id="__nav_7_26_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_26_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_26">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WECCCOMP
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp-fault-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP Fault Implementation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp-nonlinear-model-predictive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP Nonlinear Model Predictive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../validation/parity/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/triton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:30 tank tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/triton_wep/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:20 / 1:50 Wave Energy Prize tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../validation/swell/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWELL array tests (Aalborg, 1:20 Wavestar)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theory
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Theory
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/simulink-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulink library mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Top-level & objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solver core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bemio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEMIO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I/O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mooring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moorings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/ptosim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls & PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/array/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays & SWAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/utilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Help
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ & limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#creating-bodies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Creating bodies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#property-reference" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Property reference
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#mass-properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mass properties
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#viscous-drag-and-linear-damping" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Viscous drag and linear damping
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#non-hydrodynamic-and-drag-bodies" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Non-hydrodynamic and drag bodies
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#morison-elements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Morison elements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#panel-wise-morison-drag-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel-wise Morison drag (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#wind-loads-on-the-hull-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Wind loads on the hull (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#re-kc-and-seabed-proximity-coefficient-laws-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Re, KC and seabed-proximity coefficient laws (pywecsim extension)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Re, KC and seabed-proximity coefficient laws (pywecsim extension)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#heave-plate-laws" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Heave-plate laws
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#panel-wise-morison-inertia-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Panel-wise Morison inertia (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#seabed-contact-pywecsim-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Seabed contact (pywecsim extension)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nonlinear-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nonlinear hydrodynamics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#passive-yaw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passive yaw
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#variable-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Variable hydrodynamics
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#second-order-excitation-qtfs-and-mean-drift" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Second-order excitation (QTFs) and mean drift
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#body-to-body-interactions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Body-to-body interactions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#large-horizontal-displacements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Large horizontal displacements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#initial-displacement" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Initial displacement
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flexible-bodies-generalized-body-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flexible bodies (generalized body modes)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#related" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Related
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/JesseRodriguez/pywecsim/edit/main/docs/user-guide/bodies.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="bodies">Bodies<a class="headerlink" href="#bodies" title="Permanent link">&para;</a></h1>
+<p><code>bodyClass</code> describes one rigid (or flexible) body: its hydrodynamic data, mass properties and the
+optional force models (viscous drag, Morison elements, nonlinear hydrostatics, passive yaw, QTFs, …).
+Property names and defaults are those of WEC-Sim's <code>bodyClass.m</code>, so an input file translates
+almost line by line.</p>
+<h2 id="creating-bodies">Creating bodies<a class="headerlink" href="#creating-bodies" title="Permanent link">&para;</a></h2>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">MATLAB (WEC-Sim)</label><label for="__tabbed_1_2">Python (pywecsim)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-matlab highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">bodyClass</span><span class="p">(</span><span class="s">'hydroData/rm3.h5'</span><span class="p">);</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">geometryFile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">'geometry/float.stl'</span><span class="p">;</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">mass</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">'equilibrium'</span><span class="p">;</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">inertia</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="mi">20907301</span><span class="w"> </span><span class="mf">21306090.66</span><span class="w"> </span><span class="mf">37085481.11</span><span class="p">];</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">body</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">bodyClass</span><span class="p">(</span><span class="s">'hydroData/rm3.h5'</span><span class="p">);</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">body</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">geometryFile</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">'geometry/plate.stl'</span><span class="p">;</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">body</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">mass</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s">'equilibrium'</span><span class="p">;</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">body</span><span class="p">(</span><span class="mi">2</span><span class="p">).</span><span class="n">inertia</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="mf">94419614.57</span><span class="w"> </span><span class="mf">94407091.24</span><span class="w"> </span><span class="mf">28542224.82</span><span class="p">];</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wecsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">bodyClass</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">float_</span> <span class="o">=</span> <span class="n">bodyClass</span><span class="p">(</span><span class="s2">"hydroData/rm3.h5"</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">float_</span><span class="o">.</span><span class="n">geometryFile</span> <span class="o">=</span> <span class="s2">"geometry/float.stl"</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">float_</span><span class="o">.</span><span class="n">mass</span> <span class="o">=</span> <span class="s2">"equilibrium"</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">float_</span><span class="o">.</span><span class="n">inertia</span> <span class="o">=</span> <span class="p">[</span><span class="mi">20907301</span><span class="p">,</span> <span class="mf">21306090.66</span><span class="p">,</span> <span class="mf">37085481.11</span><span class="p">]</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="n">spar</span> <span class="o">=</span> <span class="n">bodyClass</span><span class="p">(</span><span class="s2">"hydroData/rm3.h5"</span><span class="p">)</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">spar</span><span class="o">.</span><span class="n">geometryFile</span> <span class="o">=</span> <span class="s2">"geometry/plate.stl"</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">spar</span><span class="o">.</span><span class="n">mass</span> <span class="o">=</span> <span class="s2">"equilibrium"</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">spar</span><span class="o">.</span><span class="n">inertia</span> <span class="o">=</span> <span class="p">[</span><span class="mf">94419614.57</span><span class="p">,</span> <span class="mf">94407091.24</span><span class="p">,</span> <span class="mf">28542224.82</span><span class="p">]</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">body</span> <span class="o">=</span> <span class="p">[</span><span class="n">float_</span><span class="p">,</span> <span class="n">spar</span><span class="p">]</span>          <span class="c1"># body[0] is MATLAB body(1)</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+<p>The constructor argument selects the body kind:</p>
+<table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"file.h5"</code> (str / path)</td>
+<td>hydrodynamic body; <code>h5File = ["file.h5"]</code></td>
+</tr>
+<tr>
+<td>list of <code>.h5</code> paths</td>
+<td>hydrodynamic body with several hydro data sets (variable hydro, see below)</td>
+</tr>
+<tr>
+<td>a <code>hydroData</code> struct (or list of them)</td>
+<td>hydrodynamic body from in-memory data (<code>useH5 = False</code>), e.g. from <code>wecsim.bemio.rebuild_hydro_struct</code></td>
+</tr>
+<tr>
+<td><code>None</code> / no argument</td>
+<td>non-hydrodynamic (drag) body, <code>nonHydro = 1</code></td>
+</tr>
+</tbody>
+</table>
+<div class="admonition note">
+<p class="admonition-title">Body numbering</p>
+<p>Python lists are 0-based, but everything that <em>refers</em> to a body by number (constraint/PTO
+<code>base</code>/<code>follower</code>, <code>mooring.follower</code>, <code>readBEMIOH5(file, number)</code>, <code>output.plotResponse(bodyNum, …)</code>)
+uses WEC-Sim's <strong>1-based</strong> body number. <code>body[0]</code> is body number 1. Hydro bodies must come before
+drag bodies in the list (as in WEC-Sim).</p>
+</div>
+<p>The body number and the h5 body index are the same thing: body <em>i</em> reads body <em>i</em> of its <code>.h5</code>
+file. <code>name</code>, <code>centerGravity</code>, <code>centerBuoyancy</code>, <code>volume</code> and <code>dof</code> are filled from the h5 file.</p>
+<h2 id="property-reference">Property reference<a class="headerlink" href="#property-reference" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Default</th>
+<th>Units / type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>h5File</code></td>
+<td>from constructor</td>
+<td>str list</td>
+<td>BEMIO <code>.h5</code> file(s)</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td><code>""</code> (h5 body name)</td>
+<td>str</td>
+<td>Body name used in outputs</td>
+</tr>
+<tr>
+<td><code>mass</code></td>
+<td><code>None</code> (required)</td>
+<td>kg or <code>'equilibrium'</code></td>
+<td><code>'equilibrium'</code> = ρ·V (displaced mass, or from the STL panels with nonlinear hydro)</td>
+</tr>
+<tr>
+<td><code>inertia</code></td>
+<td><code>None</code> (required)</td>
+<td>kg·m², 1×3</td>
+<td>Moments of inertia about the CG</td>
+</tr>
+<tr>
+<td><code>inertiaProducts</code></td>
+<td><code>[0, 0, 0]</code></td>
+<td>kg·m²</td>
+<td><code>[Ixy Ixz Iyz]</code></td>
+</tr>
+<tr>
+<td><code>centerGravity</code></td>
+<td>from h5</td>
+<td>m, 1×3</td>
+<td>CG in the global frame (BEM CG)</td>
+</tr>
+<tr>
+<td><code>centerBuoyancy</code></td>
+<td>from h5</td>
+<td>m</td>
+<td>CB (drag bodies: defaults to the CG)</td>
+</tr>
+<tr>
+<td><code>volume</code></td>
+<td>from h5</td>
+<td>m³</td>
+<td>Displaced volume (drag bodies: <code>mass/ρ</code> if unset)</td>
+</tr>
+<tr>
+<td><code>dof</code></td>
+<td>from h5 (6)</td>
+<td>int</td>
+<td>&gt; 6 means generalized body modes</td>
+</tr>
+<tr>
+<td><code>nonHydro</code></td>
+<td><code>0</code></td>
+<td>0/1/2</td>
+<td><code>&gt; 0</code>: non-hydrodynamic / drag body</td>
+</tr>
+<tr>
+<td><code>geometryFile</code></td>
+<td><code>"NONE"</code></td>
+<td>path</td>
+<td>STL, needed for nonlinear hydro, Morison visualisation and ParaView</td>
+</tr>
+<tr>
+<td><code>quadDrag</code></td>
+<td><code>{"drag": zeros(6,6), "cd": zeros(6), "area": zeros(6)}</code></td>
+<td>dict</td>
+<td>Quadratic viscous drag (see below)</td>
+</tr>
+<tr>
+<td><code>linearDamping</code></td>
+<td><code>zeros((6, 6))</code></td>
+<td>N/(m/s), N·m/(rad/s)</td>
+<td>Linear damping matrix</td>
+</tr>
+<tr>
+<td><code>hydroStiffness</code></td>
+<td><code>zeros((6, 6))</code></td>
+<td>N/m, N·m/rad</td>
+<td>If any entry ≠ 0 it <strong>replaces</strong> the BEM hydrostatic stiffness</td>
+</tr>
+<tr>
+<td><code>adjMassFactor</code></td>
+<td><code>2.0</code></td>
+<td>–</td>
+<td>Weight of the added-mass lumping (see <a href="../../theory/">theory</a>)</td>
+</tr>
+<tr>
+<td><code>initial</code></td>
+<td><code>{"displacement": [0,0,0], "axis": [0,1,0], "angle": 0}</code></td>
+<td>dict</td>
+<td>Initial pose offset (m, axis, rad)</td>
+</tr>
+<tr>
+<td><code>morisonElement</code></td>
+<td><code>{"option": 0, "cd": zeros((1,3)), "ca": zeros((1,3)), "area": zeros((1,3)), "VME": 0, "rgME": zeros((1,3)), "z": [[0,0,1]]}</code></td>
+<td>dict</td>
+<td>Morison elements</td>
+</tr>
+<tr>
+<td><code>nonlinearHydro</code></td>
+<td><code>0</code></td>
+<td>0/1/2</td>
+<td>Nonlinear buoyancy and Froude–Krylov</td>
+</tr>
+<tr>
+<td><code>panelDrag</code></td>
+<td><code>None</code></td>
+<td>dict</td>
+<td>Panel-wise Morison drag on the STL mesh (pywecsim extension, see below)</td>
+</tr>
+<tr>
+<td><code>seabedContact</code></td>
+<td><code>None</code></td>
+<td>dict</td>
+<td>Rigid-body seabed contact and friction (pywecsim extension, see below)</td>
+</tr>
+<tr>
+<td><code>yaw</code></td>
+<td><code>{"option": 0, "threshold": 1.0}</code></td>
+<td>dict, deg</td>
+<td>Passive yaw</td>
+</tr>
+<tr>
+<td><code>variableHydro</code></td>
+<td><code>{"option": 0, "hydroForceIndexInitial": 1, "radiationIrfSurface": None, "mass": None, "inertia": None, "inertiaProducts": None}</code></td>
+<td>dict</td>
+<td>Variable hydrodynamics</td>
+</tr>
+<tr>
+<td><code>QTFs</code></td>
+<td><code>0</code></td>
+<td>0/1/2</td>
+<td>Second-order excitation (1 full QTF, 2 Newman)</td>
+</tr>
+<tr>
+<td><code>meanDrift</code></td>
+<td><code>0</code></td>
+<td>0/1/2/3</td>
+<td>Mean drift from the h5 (1 control surface, 2 momentum, 3 pressure integration)</td>
+</tr>
+<tr>
+<td><code>largeXYDisplacement</code></td>
+<td><code>{"option": 0}</code></td>
+<td>dict</td>
+<td>Excitation phase follows large surge/sway motion</td>
+</tr>
+<tr>
+<td><code>excitationIRF</code></td>
+<td><code>None</code></td>
+<td>–</td>
+<td>Accepted for compatibility</td>
+</tr>
+<tr>
+<td><code>flex</code></td>
+<td><code>0</code></td>
+<td>–</td>
+<td>Accepted for compatibility (flexibility is driven by <code>dof &gt; 6</code>)</td>
+</tr>
+<tr>
+<td><code>paraview</code></td>
+<td><code>1</code></td>
+<td>0/1</td>
+<td>Include in ParaView export</td>
+</tr>
+<tr>
+<td><code>viz</code></td>
+<td><code>{"color": [1,1,0], "opacity": 1}</code></td>
+<td>dict</td>
+<td>Visualisation only</td>
+</tr>
+</tbody>
+</table>
+<p>Python-only: <code>variableHydro["hydroForceIndexFunction"]</code> (see <a href="#variable-hydrodynamics">Variable hydrodynamics</a>).</p>
+<h2 id="mass-properties">Mass properties<a class="headerlink" href="#mass-properties" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>mass = 'equilibrium'</code> sets the mass to ρ·V of the hydro data (with <code>nonlinearHydro &gt; 0</code>, the
+  displaced mass is integrated over the STL panels at the CG pose; for drag bodies ρ·<code>volume</code>).</li>
+<li>Gravity and buoyancy are applied as constant net forces <code>mg − ρgV</code> and the buoyancy moment about
+  the CG, exactly as WEC-Sim does (they are not rotated with the body).</li>
+<li>Before the simulation, part of the added mass is moved into the rigid-body inertia
+  (<code>adjMassFactor</code>). This is an internal device that removes an algebraic loop; it does not change the
+  physics but it does change the reported <code>forceAddedMass</code> (see <a href="../outputs/">Outputs</a> and
+  <a href="../../theory/">Theory</a>). Set <code>simu.addedMassMethod = 'implicit'</code> to put the full added mass
+  in the system mass matrix instead (<a href="../simulation/">Simulation settings</a>).</li>
+</ul>
+<h2 id="viscous-drag-and-linear-damping">Viscous drag and linear damping<a class="headerlink" href="#viscous-drag-and-linear-damping" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">quadDrag</span><span class="p">[</span><span class="s2">"cd"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">quadDrag</span><span class="p">[</span><span class="s2">"area"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">100.0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># or directly a 6x6 drag matrix (takes precedence when any entry is non-zero):</span>
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">quadDrag</span><span class="p">[</span><span class="s2">"drag"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">diag</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">5e4</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">linearDamping</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1e5</span>      <span class="c1"># MATLAB body(1).linearDamping(3,3) = 1e5</span>
+</span></code></pre></div>
+<p><code>F_viscous = D · (v ∘ |v|)</code> with <code>D = quadDrag.drag</code>, or <code>diag(½ ρ cd · area)</code> when <code>drag</code> is all
+zero. <code>F_linear = linearDamping · v</code>. Both use the world-frame body velocity.</p>
+<h2 id="non-hydrodynamic-and-drag-bodies">Non-hydrodynamic and drag bodies<a class="headerlink" href="#non-hydrodynamic-and-drag-bodies" title="Permanent link">&para;</a></h2>
+<p>A body with <code>nonHydro &gt; 0</code> has no BEM data: no excitation, radiation or added mass, and no
+hydrostatic stiffness. It still receives the constant gravity/buoyancy force from <code>mass</code>, <code>volume</code>
+(default <code>mass/ρ</code>, i.e. neutrally buoyant), <code>centerBuoyancy</code> (default: the CG), plus quadratic drag,
+linear damping and Morison elements. You must set <code>name</code>, <code>mass</code>, <code>inertia</code> and <code>centerGravity</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wecsim</span><span class="w"> </span><span class="kn">import</span> <span class="n">bodyClass</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">base</span> <span class="o">=</span> <span class="n">bodyClass</span><span class="p">()</span>                 <span class="c1"># nonHydro = 1</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">base</span><span class="o">.</span><span class="n">name</span> <span class="o">=</span> <span class="s2">"base"</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">base</span><span class="o">.</span><span class="n">mass</span> <span class="o">=</span> <span class="mf">999.0</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">base</span><span class="o">.</span><span class="n">inertia</span> <span class="o">=</span> <span class="p">[</span><span class="mf">999.0</span><span class="p">,</span> <span class="mf">999.0</span><span class="p">,</span> <span class="mf">999.0</span><span class="p">]</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="n">base</span><span class="o">.</span><span class="n">centerGravity</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">10.0</span><span class="p">]</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">base</span><span class="o">.</span><span class="n">volume</span> <span class="o">=</span> <span class="mf">0.999</span>
+</span></code></pre></div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>WEC-Sim distinguishes <code>nonHydro = 1</code> (non-hydro body) and <code>nonHydro = 2</code> (drag body). In
+pywecsim both take the same code path (the drag-body force model of the Simulink library).
+See the <a href="https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Nonhydro_Body">Nonhydro_Body application</a>.</p>
+</div>
+<h2 id="morison-elements">Morison elements<a class="headerlink" href="#morison-elements" title="Permanent link">&para;</a></h2>
+<p>Set <code>morisonElement["option"]</code> to 1 or 2. Each row of the arrays is one element.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Shape</th>
+<th>Option 1</th>
+<th>Option 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rgME</code></td>
+<td>(n, 3)</td>
+<td>element position relative to the CG [m]</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>cd</code></td>
+<td>(n, 3)</td>
+<td>drag coefficients in x, y, z</td>
+<td><code>[normal, tangential, (unused)]</code></td>
+</tr>
+<tr>
+<td><code>ca</code></td>
+<td>(n, 3)</td>
+<td>added-mass coefficients in x, y, z</td>
+<td><code>[normal, tangential, (unused)]</code></td>
+</tr>
+<tr>
+<td><code>area</code></td>
+<td>(n, 3)</td>
+<td>characteristic areas in x, y, z [m²]</td>
+<td><code>[normal, tangential, (unused)]</code></td>
+</tr>
+<tr>
+<td><code>VME</code></td>
+<td>(n,)</td>
+<td>element volume [m³]</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>z</code></td>
+<td>(n, 3)</td>
+<td>–</td>
+<td>element axis (unit vector)</td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">b</span> <span class="o">=</span> <span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"option"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"rgME"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">5.0</span><span class="p">]])</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"cd"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"ca"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"area"</span><span class="p">]</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">10.0</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]])</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"VME"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">15.0</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">simu</span><span class="o">.</span><span class="n">morisonDt</span> <span class="o">=</span> <span class="mf">0.1</span>      <span class="c1"># sample time of the Morison block (&gt;= simu.dt)</span>
+</span></code></pre></div>
+<ul>
+<li>Fluid kinematics are evaluated for <code>noWave</code>, <code>regular</code> and <code>irregular</code> waves (no Morison variant
+  exists for <code>spectrumImportFullDir</code>/<code>elevationImport</code>; pywecsim raises an error, as WEC-Sim has no
+  block for them). For irregular waves only the first direction's phase column is used (a WEC-Sim
+  quirk, reproduced).</li>
+<li>The regular/irregular variants are sampled every <code>simu.morisonDt</code> and held in between; the
+  no-wave variant is continuous.</li>
+<li>Currents come from <code>waves.current</code> (<code>option</code> 0 uniform, 1 1/7-power law, 2 linear, 3 none;
+  <code>speed</code>, <code>direction</code> [deg], <code>depth</code>), see <a href="../waves/">Waves</a>.</li>
+<li>The Morison force is reported (with a minus sign) inside <code>forceMorisonAndViscous</code>.</li>
+</ul>
+<h2 id="panel-wise-morison-drag-pywecsim-extension">Panel-wise Morison drag (pywecsim extension)<a class="headerlink" href="#panel-wise-morison-drag-pywecsim-extension" title="Permanent link">&para;</a></h2>
+<p><code>body.panelDrag</code> applies quadratic viscous drag panel by panel on the body's STL mesh, using the
+velocity of each panel <em>relative to the undisturbed fluid</em> (incident waves + current), as in
+ProteusDS and Zou et al. (2024, <em>Renewable Energy</em> 229:120719, Eq. 12). It is not a WEC-Sim
+feature and is off by default.</p>
+<p>For every wetted panel <em>i</em> with centroid <strong>r</strong>ᵢ (relative to the CG), area <em>A</em>ᵢ and unit normal
+<strong>n</strong>ᵢ — all in the body frame — the projected areas are <em>A</em>ᵢ,ₖ = |<em>n</em>ᵢ,ₖ| <em>A</em>ᵢ (k = x, y, z) and</p>
+<div class="arithmatex">\[
+F_{i,k} = \tfrac12 \rho\, C_{d,k}\, A_{i,k}\, (u_k - v_{p,k})\, \lVert \mathbf u - \mathbf v_p \rVert ,
+\qquad \mathbf v_p = \mathbf v_b + \boldsymbol\omega_b \times \mathbf r_i
+\]</div>
+<p>(<code>formulation='relative'</code>, default). <code>formulation='paper'</code> reproduces Eq. 12 literally, with
+separate translational and rotational terms:</p>
+<div class="arithmatex">\[
+F_{i,k} = \tfrac12 \rho\, C_{d,k} A_{i,k} \big[ (u_k - v_{b,k}) \lVert \mathbf u - \mathbf v_b \rVert
+ - (\boldsymbol\omega_b \times \mathbf r_i)_k \lVert \boldsymbol\omega_b \times \mathbf r_i \rVert \big]
+\]</div>
+<p>The two coincide for pure translation. <strong>u</strong> is the linear-theory fluid velocity at the panel
+centroid (<code>noWave</code>, <code>regular</code>, <code>irregular</code>, all directions and <code>waves.current</code>; kinematics are
+held constant above z = 0). Components are taken in the body frame and rotated to World axes; the
+body receives <strong>F</strong> = Σ <strong>F</strong>ᵢ and <strong>M</strong> = Σ <strong>r</strong>ᵢ × <strong>F</strong>ᵢ about the CG.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">geometryFile</span> <span class="o">=</span> <span class="s2">"geometry/float.stl"</span>     <span class="c1"># STL defined about the CG (WEC-Sim convention)</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">panelDrag</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="s2">"cd"</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span>          <span class="c1"># body-frame Cd_x, Cd_y, Cd_z (scalar = same for all)</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s2">"formulation"</span><span class="p">:</span> <span class="s2">"relative"</span><span class="p">,</span>      <span class="c1"># or 'paper' (Zou et al. Eq. 12)</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="s2">"mesh"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>                   <span class="c1"># STL path; None = body.geometryFile</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="s2">"wetted"</span><span class="p">:</span> <span class="s2">"instantaneous"</span><span class="p">,</span>      <span class="c1"># panel centroid below the incident free surface; 'mean': below z = 0</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="s2">"max_panels"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>             <span class="c1"># merge panels on a voxel grid to at most this many</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="s2">"side"</span><span class="p">:</span> <span class="s2">"both"</span><span class="p">,</span>                 <span class="c1"># 'upstream': only panels moving into the fluid</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="s2">"update"</span><span class="p">:</span> <span class="s2">"step"</span><span class="p">,</span>               <span class="c1"># 'continuous': re-evaluate wave kinematics at every force call</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="p">}</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Output (<code>output.bodies[i].…</code>)</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>forcePanelDrag</code></td>
+<td>(nt, 6)</td>
+<td>drag wrench applied to the body (World axes, about the CG, + = applied)</td>
+</tr>
+<tr>
+<td><code>powerPanelDrag</code></td>
+<td>(nt,)</td>
+<td><strong>F</strong> · (<strong>v</strong>_cg − <strong>u</strong>_cg) (Zou et al. Eq. 16); ≤ 0 means dissipated</td>
+</tr>
+<tr>
+<td><code>powerPanelDragBody</code></td>
+<td>(nt,)</td>
+<td><strong>F</strong> · <strong>v</strong>_b + <strong>M</strong> · <strong>ω</strong>_b (power done on the body)</td>
+</tr>
+<tr>
+<td><code>fluidVelocityPanelDragCG</code></td>
+<td>(nt, 3)</td>
+<td><strong>u</strong> at the CG (z clipped to 0)</td>
+</tr>
+<tr>
+<td><code>wettedPanelsPanelDrag</code></td>
+<td>(nt,)</td>
+<td>number of wetted panels</td>
+</tr>
+</tbody>
+</table>
+<p>The drag is also included (with WEC-Sim's minus sign) in <code>forceMorisonAndViscous</code>, so
+<code>forceMorisonAndViscous = quadDrag term − forcePanelDrag</code>.</p>
+<ul>
+<li>With <code>side='both'</code> (Eq. 12 as published) a closed body counts its projected area on both the
+  upstream and the downstream face, i.e. twice the frontal area: use roughly half a classical
+  Cd, or <code>side='upstream'</code> to recover ½ ρ Cd A_frontal v|v|.</li>
+<li><code>update='step'</code> evaluates the wave kinematics and the wetted set once per time step and
+  extrapolates <strong>u</strong> inside the step with the local fluid acceleration; the body velocity is
+  always current. This keeps the cost at one (panels × frequencies) evaluation per step.</li>
+<li>Panels are wetted when their centroid is below the free surface; there is no waterline
+  clipping, so use a mesh fine enough near the waterline (or <code>wetted='mean'</code>).</li>
+</ul>
+<h2 id="wind-loads-on-the-hull-pywecsim-extension">Wind loads on the hull (pywecsim extension)<a class="headerlink" href="#wind-loads-on-the-hull-pywecsim-extension" title="Permanent link">&para;</a></h2>
+<p>Quadratic wind drag on the <strong>dry</strong> (above-water) panels of the body mesh, as ProteusDS'
+mesh-feature <code>$WindLoading</code>. The wind field (mean profile + optional turbulence) is a
+<code>windFieldClass</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wecsim.windfield</span><span class="w"> </span><span class="kn">import</span> <span class="n">windFieldClass</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">wind</span> <span class="o">=</span> <span class="n">windFieldClass</span><span class="p">(</span><span class="n">speed</span><span class="o">=</span><span class="mf">15.0</span><span class="p">,</span>            <span class="c1"># U_ref [m/s] at refHeight (default 10 m)</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>                      <span class="n">direction</span><span class="o">=</span><span class="mf">30.0</span><span class="p">,</span>        <span class="c1"># deg, direction the wind blows TOWARDS (as waves.direction)</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>                      <span class="n">profile</span><span class="o">=</span><span class="s1">'log'</span><span class="p">,</span> <span class="n">z0</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span>          <span class="c1"># 'uniform' | 'log' | 'power' (alpha) | 'npd'</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>                      <span class="n">spectrum</span><span class="o">=</span><span class="s1">'kaimal'</span><span class="p">,</span> <span class="n">turbulenceIntensity</span><span class="o">=</span><span class="mf">0.12</span><span class="p">,</span>   <span class="c1"># None | 'kaimal' | 'api' | 'ochi-shin' | 'froya' | callable</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>                      <span class="n">nFreq</span><span class="o">=</span><span class="mi">2000</span><span class="p">,</span> <span class="n">fMin</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">,</span> <span class="n">fMax</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">rho</span><span class="o">=</span><span class="mf">1.225</span><span class="p">)</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="n">body</span><span class="o">.</span><span class="n">windLoad</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'wind'</span><span class="p">:</span> <span class="n">wind</span><span class="p">,</span> <span class="s1">'cd'</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.2</span><span class="p">,</span> <span class="mf">1.2</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]}</span>
+</span></code></pre></div>
+<p>Each dry panel (centroid above the instantaneous incident-wave surface; <code>dry='mean'</code>: above
+<span class="arithmatex">\(z = 0\)</span>) gets <span class="arithmatex">\(F_k = \tfrac12\rho_{air} C_{d,k} |n_k| A\,(u_w - v_p)_k |u_w - v_p|\)</span> (body-frame
+coefficients, panel velocity <span class="arithmatex">\(v_p = v + \omega\times r\)</span>), the same formula and machinery as
+<a href="#panel-wise-morison-drag-pywecsim-extension">panel drag</a> with air instead of water. With
+<code>side='upstream'</code> (default) only panels facing the relative wind are loaded, so a closed body gives
+<span class="arithmatex">\(\tfrac12\rho C_d A_{frontal} U^2\)</span> with a classical drag coefficient; <code>'both'</code> loads every dry panel.
+Turbulence is a single-point longitudinal gust at <code>refHeight</code> scaled by the profile shape,
+<span class="arithmatex">\(U(z,t) = [U_{ref} + u'(t)]\,U(z)/U_{ref}\)</span> (ProteusDS convention), synthesised from the spectrum with
+random phases. The wind is ramped with <code>simu.rampTime</code> (<code>ramp=False</code> to disable).</p>
+<table>
+<thead>
+<tr>
+<th><code>windLoad</code> key</th>
+<th>default</th>
+<th>meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wind</code></td>
+<td>–</td>
+<td><code>windFieldClass</code> (required)</td>
+</tr>
+<tr>
+<td><code>cd</code></td>
+<td>–</td>
+<td><code>[cdx, cdy, cdz]</code> body-frame drag coefficients (required)</td>
+</tr>
+<tr>
+<td><code>rho</code></td>
+<td><code>wind.rho</code></td>
+<td>air density</td>
+</tr>
+<tr>
+<td><code>mesh</code></td>
+<td><code>geometryFile</code></td>
+<td>STL of the hull (or <code>body.geometry</code> arrays)</td>
+</tr>
+<tr>
+<td><code>dry</code></td>
+<td><code>'instantaneous'</code></td>
+<td><code>'instantaneous'</code> or <code>'mean'</code> wet/dry split</td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td><code>'upstream'</code></td>
+<td><code>'upstream'</code> or <code>'both'</code></td>
+</tr>
+<tr>
+<td><code>relative</code></td>
+<td>True</td>
+<td>use the wind velocity relative to the panel velocity</td>
+</tr>
+<tr>
+<td><code>max_panels</code></td>
+<td>None</td>
+<td>cluster panels (<code>merge_panels</code>) for speed</td>
+</tr>
+</tbody>
+</table>
+<p>The wrench is applied as an external force (not part of the hydrodynamic force totals) and logged
+as <code>output.bodies[i].forceWind</code> (nt×6) with <code>dryPanelsWind</code>. Validation:
+<a href="../../validation/parity/wind/">wind parity note</a>.</p>
+<h2 id="re-kc-and-seabed-proximity-coefficient-laws-pywecsim-extension">Re, KC and seabed-proximity coefficient laws (pywecsim extension)<a class="headerlink" href="#re-kc-and-seabed-proximity-coefficient-laws-pywecsim-extension" title="Permanent link">&para;</a></h2>
+<p>By default Morison elements and panel drag use constant coefficients (bit-identical to the
+behaviour without this feature). Adding a <code>coefficients</code> dict to <code>body.morisonElement</code> or
+<code>body.panelDrag</code> makes Cd (and, for Morison elements, Ca) a function of the Reynolds number, the
+Keulegan–Carpenter number and the gap to the seabed, like ProteusDS's <code>FluidCoefficientReynolds</code>,
+<code>FluidCoefficientKC</code> and <code>FluidCoefficientSeabedProximity</code> features.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">b</span><span class="o">.</span><span class="n">morisonElement</span><span class="p">[</span><span class="s2">"coefficients"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="s2">"D"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>                          <span class="c1"># characteristic diameter/width [m], scalar or one per element</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="s2">"nu"</span><span class="p">:</span> <span class="mf">1.0e-6</span><span class="p">,</span>                      <span class="c1"># kinematic viscosity [m^2/s]</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="s2">"cd"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kc"</span><span class="p">:</span> <span class="s2">"kc1958_cylinder"</span><span class="p">,</span>    <span class="c1"># built-in law (absolute Cd(KC))</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>           <span class="s2">"re"</span><span class="p">:</span> <span class="p">[[</span><span class="mf">1e4</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">3e5</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="p">[</span><span class="mf">5e5</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">]]},</span>   <span class="c1"># table = scaling factors (ProteusDS style)</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>    <span class="s2">"ca"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kc"</span><span class="p">:</span> <span class="s2">"kc1958_cylinder"</span><span class="p">,</span>    <span class="c1"># absolute Cm(KC) -&gt; Ca = Cm - 1</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>           <span class="s2">"seabed"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"table"</span><span class="p">:</span> <span class="p">[[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">2.3</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">1.3</span><span class="p">],</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">]],</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"factor"</span><span class="p">}},</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>    <span class="s2">"kc"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"method"</span><span class="p">:</span> <span class="s2">"running"</span><span class="p">,</span> <span class="s2">"window"</span><span class="p">:</span> <span class="kc">None</span><span class="p">},</span>   <span class="c1"># or "sea_state", or {"method": "fixed", "value": 12}</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>    <span class="s2">"seabed_z"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>                  <span class="c1"># default: -waves.waterDepth</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>    <span class="s2">"axes"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>                      <span class="c1"># option 1 / panel drag: body axes the laws act on, e.g. [1, 1, 0]</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="p">}</span>
+</span><span id="__span-7-12"><a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">panelDrag</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"cd"</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span>
+</span><span id="__span-7-13"><a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>                     <span class="s2">"coefficients"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"D"</span><span class="p">:</span> <span class="mf">10.0</span><span class="p">,</span> <span class="s2">"cd"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"re"</span><span class="p">:</span> <span class="s2">"proteusds_cylinder_re"</span><span class="p">}}}</span>
+</span></code></pre></div>
+<p><strong>Laws.</strong> Each entry is a built-in name, an <code>(n, 2)</code> table <code>[[x, y], ...]</code> (scaling factors on the
+base coefficient, linear interpolation, clamped at the ends — the ProteusDS convention) or a dict
+<code>{"table": ..., "mode": "factor" | "absolute", "interp": "linear" | "log", "quantity": "cm"}</code>. An
+<code>absolute</code> law replaces the base coefficient (at most one per coefficient); the other laws
+multiply it. <code>quantity="cm"</code> marks an inertia-coefficient table (Ca = Cm − 1).</p>
+<table>
+<thead>
+<tr>
+<th>Built-in</th>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kc1958_cylinder</code></td>
+<td>KC</td>
+<td>Keulegan &amp; Carpenter (1958) cylinders: absolute Cd(KC) for <code>cd</code>, Cm(KC) for <code>ca</code>. Gaussian-kernel smoothing in ln KC (bandwidth 0.15) of their Table 3 (57 runs), KC = 2.7–120</td>
+</tr>
+<tr>
+<td><code>kc1958_plate</code></td>
+<td>KC</td>
+<td>the same for flat plates (Table 4, 36 runs, KC = 1.7–118)</td>
+</tr>
+<tr>
+<td><code>proteusds_cylinder_re</code></td>
+<td>Re</td>
+<td>ProteusDS 2015 default <code>$CDcRe</code> cylinder curve (scaling factor, log-Re interpolation), Re = 0.1–10⁷</td>
+</tr>
+<tr>
+<td><code>heave_plate:&lt;dataset&gt;</code></td>
+<td>KC</td>
+<td>published heave-plate Cd(KC) / Ca(KC), see <a href="#heave-plate-laws">heave-plate laws</a> below</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dimensionless numbers.</strong></p>
+<ul>
+<li><strong>Re</strong> = |u_rel,⊥| D/ν, instantaneous, from the relative velocity in the plane of the law (option 2:
+  normal to the element axis; option 1 and panel drag: the <code>axes</code> components, body frame).</li>
+<li><strong>KC</strong> = U_m T/D. With <code>method="running"</code> (default) pywecsim keeps, per element/panel,
+  exponentially weighted running means (time constant <code>window</code>, default 3 wave periods, 20 s
+  without waves) of |u_rel,⊥|² and |du_rel,⊥/dt|² (finite differences between time steps), and uses
+  U_m = √2 σ_u, T = 2π σ_u/σ_a. For a sinusoidal relative flow this is exactly the amplitude and
+  period; for irregular seas it is the significant velocity amplitude and the mean zero-crossing
+  period of the relative velocity. The running means start from the <code>sea_state</code> estimate — the same
+  formula with the spectral moments of the undisturbed incident-wave velocity at the element (body
+  fixed) plus the current — which <code>method="sea_state"</code> keeps for the whole run. A steady flow gives
+  KC = ∞ (last table value). The relative velocity includes the body motion, so a body oscillating
+  in still water gets the right KC.</li>
+<li><strong>KC, <code>method="instantaneous"</code></strong>: the running moments give only the frequency ω = σ_a/σ_u; the KC
+  of the current cycle is 2π U/(ω D) with the velocity envelope U = √(|u|² + |du/dt|²/ω²). For a
+  narrow-band relative flow this is 2π a/D with the instantaneous amplitude a, so a heave plate
+  sees a large Cd in the small-amplitude groups and a small one in the large groups. Recommended
+  for heave plates in irregular seas.</li>
+<li><strong>gap/D</strong>: Morison elements (z_element − D/2 − seabed_z)/D, i.e. the clearance under the cylinder;
+  panels (z_panel − seabed_z)/D.</li>
+</ul>
+<p>Option 2 elements apply the laws to the normal coefficients only; option 1 elements to the <code>axes</code>
+columns (default all). With laws active, option-1 Ca keeps its sign (Cm &lt; 1 occurs near KC ≈ 15)
+— WEC-Sim's <code>|Ca·RotMax|</code> is replaced by the diagonal of R diag(Ca) Rᵀ. Extra outputs:
+<code>kcMorison</code>, <code>reynoldsMorison</code>, <code>gapRatioMorison</code> (nt, n_el), <code>cdMorison</code>, <code>caMorison</code>
+(nt, n_el, 3); for panel drag <code>cdPanelDragMean</code> and <code>reynoldsPanelDragMean</code> / <code>kcPanelDragMean</code>
+(wetted-area weighted means). Validation:
+<a href="../../validation/parity/coefficients/">coefficient laws and panel inertia</a>.</p>
+<h3 id="heave-plate-laws">Heave-plate laws<a class="headerlink" href="#heave-plate-laws" title="Permanent link">&para;</a></h3>
+<p><code>wecsim.core.heave_plate</code> holds digitised heave-plate coefficients, each with its geometry,
+thickness ratio, KC definition (always KC = 2π a/D), frequency parameter β = D² f/ν and the
+figure it was read from (<code>HEAVE_PLATE_DATA[name]["source"]</code>). The built-in law
+<code>"heave_plate:&lt;name&gt;"</code> is the absolute Cd(KC) (or Ca(KC) for <code>ca</code>), log-KC interpolation, a
+power-law extrapolation through the first two points over at most a factor 3 below the smallest
+measured KC (and not below KC = 0.05), constant beyond the data.</p>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>Geometry</th>
+<th>KC range</th>
+<th>Source (how read)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>triton_d5_heave</code> (<code>_lower</code>, <code>_upper</code>)</td>
+<td>Triton reaction ring: open-cell annulus, ID/OD 0.82, h/OD 0.18; Re 10³–2·10⁴</td>
+<td>0.52–6.3</td>
+<td>Oscilla/NREL D5 report Fig. 6 (median, lowest and highest point per KC column; raster read by eye); the lowest points coincide with the full-scale CFD</td>
+</tr>
+<tr>
+<td><code>triton_d5_surge</code></td>
+<td>the same ring moving in its own plane</td>
+<td>0.79–6.3</td>
+<td>D5 Fig. 8 (median per column)</td>
+</tr>
+<tr>
+<td><code>brown2018_flat_open</code>, <code>brown2018_flat_closed</code></td>
+<td>30.5 cm disc with / without a 10.2 cm hole; β 2.3·10⁴–3.7·10⁵</td>
+<td>0.12–7.7</td>
+<td>Brown, Thomson &amp; Rusch (2018), IEEE JOE 43:983, Fig. 9 (raster)</td>
+</tr>
+<tr>
+<td><code>brown2018_miniwec</code></td>
+<td>1.5 m flat plates on the miniWEC (field)</td>
+<td>≈ 0.4–0.5</td>
+<td>Brown et al. (2018) Table IV</td>
+</tr>
+<tr>
+<td><code>li2013_plate1</code></td>
+<td>0.4 m square plate, t/L = 1/80, rectangular edge; β 2.9·10⁴–1.6·10⁵</td>
+<td>0.2–1.2</td>
+<td>Li et al. (2013), Ocean Eng. 66:82, Fig. 7 (marker centres extracted from the vector PDF, mean of 6 frequencies)</td>
+</tr>
+<tr>
+<td><code>tao2003_t0104</code>, <code>tao2003_t0417</code>, <code>tao2003_t1</code></td>
+<td>disc on a cylinder, t/D = 0.0104, 0.0417, 0.1 (numerical); β = 158 463</td>
+<td>0.08–0.75</td>
+<td>Tao &amp; Thiagarajan (2003b), Appl. Ocean Res. 25:53, Fig. 3 (raster)</td>
+</tr>
+<tr>
+<td><code>graham1980</code>, <code>tao2003_thin</code></td>
+<td>closed forms Cd = 11.8 KC^−&#8531; and 4.0 KC^−&frac14;</td>
+<td>–</td>
+<td>Graham (1980); Tao &amp; Thiagarajan (2003b) Eq. 12–14</td>
+</tr>
+</tbody>
+</table>
+<p>Cd is referenced to the plate area projected on the motion in every source; the Ca reference
+masses differ between datasets (<code>ca_reference</code>). Choose the dataset by geometry, not by fitting.
+<code>heave_plate_coefficients(D, cd=..., ca=None, axes=(0, 0, 1), kc_method="instantaneous",
+cd_scale=1, elements=None)</code> returns a ready <code>coefficients</code> dict.</p>
+<p><strong>Coefficient groups.</strong> <code>morisonElement["coefficients"]</code> may also be a <em>list</em> of such dicts, each
+with an <code>elements</code> list of element indices, so that different element subsets use different laws
+or axes (e.g. a heave law on the plan-area elements and a surge law on the side-area elements of
+the same ring). <strong><code>morisonElement["froudeKrylov"] = 0</code></strong> drops the ρV du/dt term of option-1
+elements; with <code>VME &gt; 0</code> and <code>ca</code> this adds only a Ca correction to a body whose excitation comes
+from the BEM. Example (the Triton 1:30 ring, <code>examples/validation/triton/model.py</code>):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wecsim.core.heave_plate</span><span class="w"> </span><span class="kn">import</span> <span class="n">heave_plate_coefficients</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">ring</span><span class="o">.</span><span class="n">morisonElement</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="s2">"option"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"cd"</span><span class="p">:</span> <span class="n">cd</span><span class="p">,</span> <span class="s2">"ca"</span><span class="p">:</span> <span class="n">ca</span><span class="p">,</span> <span class="s2">"area"</span><span class="p">:</span> <span class="n">area</span><span class="p">,</span> <span class="s2">"VME"</span><span class="p">:</span> <span class="n">vme</span><span class="p">,</span> <span class="s2">"rgME"</span><span class="p">:</span> <span class="n">rg</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">:</span> <span class="n">z</span><span class="p">,</span> <span class="s2">"froudeKrylov"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="s2">"coefficients"</span><span class="p">:</span> <span class="p">[</span><span class="n">heave_plate_coefficients</span><span class="p">(</span><span class="mf">1.21</span><span class="p">,</span> <span class="s2">"triton_d5_heave"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">elements</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">)),</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>                     <span class="n">heave_plate_coefficients</span><span class="p">(</span><span class="mf">1.21</span><span class="p">,</span> <span class="s2">"triton_d5_surge"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="n">elements</span><span class="o">=</span><span class="nb">range</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span> <span class="mi">24</span><span class="p">))]}</span>
+</span></code></pre></div>
+<h2 id="panel-wise-morison-inertia-pywecsim-extension">Panel-wise Morison inertia (pywecsim extension)<a class="headerlink" href="#panel-wise-morison-inertia-pywecsim-extension" title="Permanent link">&para;</a></h2>
+<p><code>body.panelInertia</code> gives a body <strong>without BEM data</strong> (<code>bodyClass()</code> with no h5, <code>nonHydro</code>) the
+wave inertia loads of the ProteusDS mesh model (manual §6.3.3 and §6.3.5):</p>
+<ul>
+<li><strong>Froude–Krylov</strong>: the linear incident-wave dynamic pressure integrated over the wetted panels,
+  F = −Σ p(c_j) A_j n_j (<code>froude_krylov="pressure"</code>, default), or ρ V_j du/dt at the tetrahedron
+  centroids (<code>"volume"</code>). Hydrostatics stay with the body's constant buoyancy (<code>volume</code>).</li>
+<li><strong>added mass</strong>: each panel and an apex form a tetrahedron (volume V_j, centroid C_j). The fluid
+  acceleration part Σ ρ V_j diag(Ca) du/dt(C_j) is applied as excitation; the body-acceleration
+  part is a constant body-frame 6×6 matrix — ρ V diag(Ca) in translation, first moments
+  Σ ρ V_j C_j in the coupling blocks and the integral of −ρ [r]× diag(Ca) [r]× over the
+  tetrahedra (exact tetrahedron second moments) in rotation — rotated with the body and added to
+  the body mass by the solver (implicit, no transport delay).</li>
+</ul>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">sphere</span> <span class="o">=</span> <span class="n">bodyClass</span><span class="p">()</span>                         <span class="c1"># no BEM data</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="n">sphere</span><span class="o">.</span><span class="n">mass</span> <span class="o">=</span> <span class="mf">4.3e3</span><span class="p">;</span> <span class="n">sphere</span><span class="o">.</span><span class="n">volume</span> <span class="o">=</span> <span class="mf">4.29</span><span class="p">;</span> <span class="n">sphere</span><span class="o">.</span><span class="n">inertia</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.7e3</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="n">sphere</span><span class="o">.</span><span class="n">centerGravity</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">10</span><span class="p">]</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="n">sphere</span><span class="o">.</span><span class="n">geometryFile</span> <span class="o">=</span> <span class="s2">"geometry/sphere.stl"</span>  <span class="c1"># closed mesh, outward normals, about the CG</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="n">sphere</span><span class="o">.</span><span class="n">panelInertia</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="s2">"ca"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>                    <span class="c1"># body-frame Ca (scalar or [Cax, Cay, Caz])</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="s2">"froude_krylov"</span><span class="p">:</span> <span class="s2">"pressure"</span><span class="p">,</span>  <span class="c1"># 'volume' | 'none'</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="s2">"rotation"</span><span class="p">:</span> <span class="s2">"full"</span><span class="p">,</span>           <span class="c1"># rigid lever arm; 'normal': CI = |C x n|/|C| scaling (ProteusDS Eq. 6.38); 'none'</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="s2">"wetted"</span><span class="p">:</span> <span class="s2">"instantaneous"</span><span class="p">,</span>    <span class="c1"># FK panels below the incident free surface; 'mean': below z = 0</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>    <span class="s2">"apex"</span><span class="p">:</span> <span class="s2">"auto"</span><span class="p">,</span>               <span class="c1"># CG if fully submerged, else the mean-waterplane point above/below the CG</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>    <span class="s2">"mesh"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>                 <span class="c1"># STL path; None = body.geometryFile / body.geometry</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>Outputs: <code>forcePanelInertia</code> (FK + added-mass excitation, World axes, + = applied; also in
+<code>forceExcitation</code>) and <code>forcePanelAddedMass</code> (−M a; also in <code>forceAddedMass</code>).</p>
+<ul>
+<li><code>rotation="full"</code> (default) treats the added mass as rigidly attached fluid: with an
+  anisotropic Ca (e.g. <code>[0, 1, 1]</code> for a cylinder along x) the pitch added inertia equals strip
+  theory, but a body of revolution spinning about its own axis gets a spurious added inertia
+  (Ca ρ ∫(x² + y²) dV). <code>rotation="normal"</code> scales each tetrahedron's lever arm by
+  CI = |C × n|/|C| (ProteusDS Eq. 6.38): the sphere spin inertia vanishes (DSA validation test
+  AT063), but the end caps of elongated bodies lose most of their contribution (pitch of a
+  L/D = 5 cylinder drops to ~46 % of strip theory, see the validation page). Use <code>"normal"</code> for
+  near-spherical bodies, <code>"full"</code> otherwise. ProteusDS lumps each tetrahedron at its centroid
+  (Eq. 6.35, 9/16 instead of &#8535; of the second moment); pywecsim uses the exact moments.
+  ProteusDS's normal-projected force variant (Eq. 6.36) is <em>not</em> implemented: for a closed convex
+  body it gives only one third of ρ V Ca in translation.</li>
+<li>The tetrahedra are built once from the panels wetted at the initial position, so the added mass
+  does not follow large draft changes. Surface-piercing bodies get no free-surface (radiation)
+  damping or frequency dependence — this is a Morison (small-body, long-wave) model; use BEM data
+  when diffraction matters (see the excitation comparison in the validation page).</li>
+</ul>
+<h2 id="seabed-contact-pywecsim-extension">Seabed contact (pywecsim extension)<a class="headerlink" href="#seabed-contact-pywecsim-extension" title="Permanent link">&para;</a></h2>
+<p><code>body.seabedContact</code> keeps a rigid body from passing through the seabed. It uses penalty normal
+contact with Coulomb friction, following the ProteusDS seabed model (ProteusDS 2015 manual
+§3.6). It is not a WEC-Sim feature and is off by default. Use it for gravity-based foundations,
+bottom-standing WECs, a buoy grounding in a storm, or anchors and clump weights modelled as
+bodies.</p>
+<p>Every contact point <em>i</em> is tested against the seabed surface <em>z</em> = <em>z</em>_b(<em>x</em>, <em>y</em>). A contact
+point is a mesh panel centroid with its panel area, or a point you supply. Let <em>d</em>ᵢ be the
+penetration measured along the local upward normal <strong>n</strong>, and <em>v</em>ₙ = <strong>v</strong>ᵢ·<strong>n</strong> the normal
+velocity of the point. The forces on point <em>i</em> are then</p>
+<div class="arithmatex">\[
+\sigma_i = K d_i - (C_1 + C_2 d_i)\, v_n ,\qquad
+\mathbf F_{n,i} = A_i \max(\sigma_i, 0)\, \mathbf n ,\qquad
+\mathbf F_{t,i} = -\mu \lVert\mathbf F_{n,i}\rVert\, g(\lVert\mathbf v_t\rVert)\, \hat{\mathbf v}_t
+\]</div>
+<p>with <em>g</em> = min(|<em>v</em>ₜ|/<em>v</em>_dz, 1). This is the Karnopp-style dead-zone law of ProteusDS Eq. 3.26;
+<code>friction='tanh'</code> gives <em>g</em> = tanh(|<em>v</em>ₜ|/<em>v</em>_dz) instead. The point velocity is
+<strong>v</strong>ᵢ = <strong>v</strong>_cg + <strong>ω</strong> × <strong>r</strong>ᵢ. The body receives Σ <strong>F</strong>ᵢ and Σ <strong>r</strong>ᵢ × <strong>F</strong>ᵢ about the CG
+as an applied (<code>'ext'</code>) force, which is not included in <code>forceTotal</code>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">wecsim.core.seabed</span><span class="w"> </span><span class="kn">import</span> <span class="n">FlatSeabed</span><span class="p">,</span> <span class="n">PlaneSeabed</span><span class="p">,</span> <span class="n">GridSeabed</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">seabedContact</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="s2">"stiffness"</span><span class="p">:</span> <span class="mf">2e6</span><span class="p">,</span>          <span class="c1"># K [Pa/m] (per unit contact area); required</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="s2">"damping"</span><span class="p">:</span> <span class="mf">5e4</span><span class="p">,</span>            <span class="c1"># C1 [Pa s/m]</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>    <span class="s2">"damping_depth"</span><span class="p">:</span> <span class="mf">0.0</span><span class="p">,</span>      <span class="c1"># C2 [Pa s/m^2] (Hunt-Crossley-like)</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>    <span class="s2">"mu"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">,</span>                 <span class="c1"># Coulomb friction coefficient</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>    <span class="s2">"vdz"</span><span class="p">:</span> <span class="mf">0.01</span><span class="p">,</span>               <span class="c1"># dead-zone / regularisation velocity [m/s]</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>    <span class="s2">"friction"</span><span class="p">:</span> <span class="s2">"deadzone"</span><span class="p">,</span>    <span class="c1"># or 'tanh'</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>    <span class="s2">"points"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>            <span class="c1"># None: STL panels (body.geometry / geometryFile / 'mesh');</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>                               <span class="c1"># (N,3) body-frame points relative to the CG</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>    <span class="s2">"areas"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>             <span class="c1"># areas of the user points (default 1 m^2: K, C1 become N/m, N s/m)</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>    <span class="s2">"max_panels"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>        <span class="c1"># merge panels on a voxel grid (total area kept)</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>    <span class="s2">"seabed"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>            <span class="c1"># None: flat at -waves.waterDepth; a number z; FlatSeabed(z);</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>                               <span class="c1"># PlaneSeabed.from_angle(z0, slope_deg, direction_deg);</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a>                               <span class="c1"># GridSeabed(x, y, z) or a MoorDyn seafloor file path</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="p">}</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Output (<code>output.bodies[i].…</code>)</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>forceSeabedContact</code></td>
+<td>(nt, 6)</td>
+<td>contact wrench on the body (World axes, about the CG)</td>
+</tr>
+<tr>
+<td><code>contactPointsSeabed</code></td>
+<td>(nt,)</td>
+<td>number of points in contact</td>
+</tr>
+<tr>
+<td><code>penetrationSeabed</code></td>
+<td>(nt,)</td>
+<td>largest penetration depth [m]</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Bathymetry.</strong> <code>GridSeabed</code> interpolates bilinearly on a rectangular grid, and its normal comes
+  from the local bilinear patch. Outside the grid it uses the value at the nearest edge. Its file
+  format is the MoorDyn-C <code>SeafloorFile</code> (<code>GridSeabed.from_moordyn</code> / <code>.to_moordyn</code>), so a body
+  and its MoorDyn lines can share one bathymetry file.</li>
+<li><strong>Choosing K and the step.</strong> The static penetration is <em>m g</em> / (<em>K A</em>_contact). The normal
+  frequency √(<em>K A</em>/<em>m</em>) must be resolved by <code>simu.dt</code>, i.e. ω dt ≲ 0.5. While sticking, the
+  dead-zone friction behaves like a damper with time constant ≈ <em>v</em>_dz/(μ g). Fixed-step RK4 is
+  unstable for dt &gt; 2.8 <em>v</em>_dz/(μ g), and the plugin warns past 2.5. Keep <em>v</em>_dz ≥ μ g dt / 2.</li>
+<li><strong>No true stiction.</strong> Below the slip threshold a body creeps at <em>v</em> = <em>v</em>_dz <em>F</em>/(μ<em>N</em>), exactly
+  as in ProteusDS ("sticking and viscous friction is neglected"). Make <em>v</em>_dz small compared with
+  the velocities you care about.</li>
+<li>For the restitution coefficient of a single contact, use
+  <code>wecsim.core.seabed.spring_dashpot_impact(v0, k, c, m, g)</code>, which is exact and includes the
+  no-adhesion clip. <code>damping_for_restitution(e, k, m)</code> gives the classical <em>c</em> for a target <em>e</em>.</li>
+</ul>
+<p>Validation is in
+<a href="../../validation/parity/seabed_cables/">docs/validation/parity/seabed_cables.md</a>: a sliding and
+sticking block on a slope, the stick–slip threshold under a horizontal force, and drop/bounce
+restitution.</p>
+<h2 id="nonlinear-hydrodynamics">Nonlinear hydrodynamics<a class="headerlink" href="#nonlinear-hydrodynamics" title="Permanent link">&para;</a></h2>
+<p><code>nonlinearHydro = 1</code> (mean free surface) or <code>2</code> (instantaneous free surface) replaces the linear
+hydrostatic restoring force with pressure integration over the STL panels of <code>geometryFile</code> and adds
+a nonlinear Froude–Krylov correction to the excitation. Both are sampled every <code>simu.nonlinearDt</code>
+(default <code>dt</code>). With <code>simu.pressure = 1</code> the panel pressures are logged in the body output.</p>
+<div class="admonition warning">
+<p class="admonition-title">WEC-Sim quirk reproduced</p>
+<p>With <code>nonlinearHydro = 1</code> and <em>regular</em> waves the Froude–Krylov correction is identically zero
+(the pressure is proportional to a free-surface input that is the constant 0). Use
+<code>nonlinearHydro = 2</code> for nonlinear FK in regular waves. Nonlinear hydro is only defined for
+<code>noWave</code>, <code>regular</code> and <code>irregular</code> waves.</p>
+</div>
+<h2 id="passive-yaw">Passive yaw<a class="headerlink" href="#passive-yaw" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">yaw</span><span class="p">[</span><span class="s2">"option"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">yaw</span><span class="p">[</span><span class="s2">"threshold"</span><span class="p">]</span> <span class="o">=</span> <span class="mf">1.0</span>    <span class="c1"># deg</span>
+</span></code></pre></div>
+<p>The excitation coefficients are re-interpolated (linearly, on the BEM direction grid) at the
+relative heading <code>waves.direction − ψ</code> whenever the yaw moves by more than <code>threshold</code> from the
+last interpolation and is not within <code>threshold</code> of a BEM direction; otherwise the held coefficients
+are reused. Hydrodynamic forces are computed in the yaw-rotated frame and rotated back. The BEM data
+must cover the range of relative headings. Validated against <code>IrrYaw_org.mat</code> to 1e-10 relative
+(<a href="../../validation/">Validation</a>).</p>
+<h2 id="variable-hydrodynamics">Variable hydrodynamics<a class="headerlink" href="#variable-hydrodynamics" title="Permanent link">&para;</a></h2>
+<p>Pass several <code>.h5</code> files and enable <code>variableHydro</code>:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">MATLAB (WEC-Sim)</label><label for="__tabbed_2_2">Python (pywecsim)</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="language-matlab highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">bodyClass</span><span class="p">({</span><span class="s">'hydroData/d1.h5'</span><span class="p">,</span><span class="w"> </span><span class="s">'hydroData/d2.h5'</span><span class="p">,</span><span class="w"> </span><span class="s">'hydroData/d3.h5'</span><span class="p">});</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">variableHydro</span><span class="p">.</span><span class="n">option</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">body</span><span class="p">(</span><span class="mi">1</span><span class="p">).</span><span class="n">variableHydro</span><span class="p">.</span><span class="n">hydroForceIndexInitial</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="c">% ...plus a user Simulink block writing Goto 'body1_hydroForceIndex'</span>
+</span></code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="language-python highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">b</span> <span class="o">=</span> <span class="n">bodyClass</span><span class="p">([</span><span class="s2">"hydroData/d1.h5"</span><span class="p">,</span> <span class="s2">"hydroData/d2.h5"</span><span class="p">,</span> <span class="s2">"hydroData/d3.h5"</span><span class="p">])</span>
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">b</span><span class="o">.</span><span class="n">variableHydro</span><span class="p">[</span><span class="s2">"option"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">1</span>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">b</span><span class="o">.</span><span class="n">variableHydro</span><span class="p">[</span><span class="s2">"hydroForceIndexInitial"</span><span class="p">]</span> <span class="o">=</span> <span class="mi">2</span>
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="c1"># replaces the Simulink logic feeding Goto body1_hydroForceIndex:</span>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">b</span><span class="o">.</span><span class="n">variableHydro</span><span class="p">[</span><span class="s2">"hydroForceIndexFunction"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="k">lambda</span> <span class="n">t</span><span class="p">,</span> <span class="n">disp</span><span class="p">,</span> <span class="n">vel</span><span class="p">,</span> <span class="n">prev</span><span class="p">:</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">t</span> <span class="o">&lt;</span> <span class="mi">100</span> <span class="k">else</span> <span class="mi">3</span><span class="p">)</span>   <span class="c1"># 1-based index</span>
+</span></code></pre></div>
+</div>
+</div>
+</div>
+<ul>
+<li><code>hydroForceIndexFunction(t, disp, vel, prevIndex) -&gt; int</code> gets the body's 6-vector displacement
+  and velocity and the index of the last major step; it is evaluated at every solver stage and the
+  result is clipped to the number of data sets. Without it the initial index is kept.</li>
+<li><code>variableHydro["mass"]</code>, <code>["inertia"]</code> (and <code>["inertiaProducts"]</code>) give per-data-set mass
+  properties (as in the <em>Variable_Mass</em> application). The integrated (Simscape) mass stays that of
+  the initial set, as in WEC-Sim.</li>
+<li>With a single h5 file the option is switched off with a warning. Variable hydro works with
+  constant-coefficient and convolution radiation only (not state space or FIR).</li>
+</ul>
+<p>See <a href="https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Variable_Hydro/Passive_Yaw">Variable_Hydro/Passive_Yaw</a>
+and <a href="https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Variable_Hydro/Variable_Mass">Variable_Hydro/Variable_Mass</a>.</p>
+<h2 id="second-order-excitation-qtfs-and-mean-drift">Second-order excitation (QTFs) and mean drift<a class="headerlink" href="#second-order-excitation-qtfs-and-mean-drift" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>meanDrift = 1|2|3</code> adds the mean-drift force stored in the h5 file (control surface, momentum
+  conservation, pressure integration).</li>
+<li><code>QTFs = 1</code> uses the full difference-frequency QTF, <code>QTFs = 2</code> Newman's approximation; sum-frequency
+  QTFs are added in both cases. The QTF must be in the h5 file (WAMIT/NEMOH via BEMIO; Capytaine does
+  not produce QTFs, see <a href="../../bem/">BEM</a>). When QTFs are on, <code>meanDrift</code> is switched off
+  automatically (the slow-drift force already contains it).</li>
+<li>As in WEC-Sim, the QTF forces are pre-computed on a <strong>hard-coded 0.1 s time grid</strong> regardless of
+  <code>simu.dt</code> and looked up by nearest sample at run time, then rotated with the body and ramped.</li>
+</ul>
+<p>See the <a href="https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Mean_Drift">Mean_Drift application</a>.</p>
+<h2 id="body-to-body-interactions">Body-to-body interactions<a class="headerlink" href="#body-to-body-interactions" title="Permanent link">&para;</a></h2>
+<p><code>simu.b2b = 1</code> uses the full 6N×6N added-mass, damping and IRF matrices of a multi-body h5 file,
+so the radiation force on each body depends on the motion of all hydro bodies (the added-mass
+lumping still only touches the body's own diagonal block). See
+<a href="https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Body-to-Body_Interactions">Body-to-Body_Interactions</a>.</p>
+<h2 id="large-horizontal-displacements">Large horizontal displacements<a class="headerlink" href="#large-horizontal-displacements" title="Permanent link">&para;</a></h2>
+<p><code>largeXYDisplacement["option"] = 1</code> adds the phase <code>−k (x cos β + y sin β)</code> to the excitation, where
+<code>(x, y)</code> is the CG displacement from the BEM CG, so the incident wave seen by a drifting body is
+shifted correctly.</p>
+<h2 id="initial-displacement">Initial displacement<a class="headerlink" href="#initial-displacement" title="Permanent link">&para;</a></h2>
+<p><code>body.initial</code> offsets the starting pose: the CG starts at <code>centerGravity + initial["displacement"]</code>
+with orientation <code>axisAngle(initial["axis"], initial["angle"])</code> (angle in radians).</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">initial</span><span class="p">[</span><span class="s2">"displacement"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">]</span>   <span class="c1"># start 0.5 m low (free decay)</span>
+</span></code></pre></div>
+<p>The hydrostatic restoring force is measured from the BEM CG, so an initial displacement produces a
+restoring force from t = 0 (that is how the <em>Free_Decay</em> application works). Constraints and PTOs
+attached to a displaced body usually need the same <code>initial["displacement"]</code> (WEC-Sim's
+<code>setInitDisp</code>).</p>
+<p>For a rotation about a point other than the CG, use <code>setInitDisp(relCoord, axisAngleList,
+addLinDisp)</code> as in WEC-Sim's <code>bodyClass.m</code>. <code>relCoord</code> is the CG relative to the rotation point,
+and the rows of <code>axisAngleList</code> are <code>[ax, ay, az, angle]</code> (angle in radians), applied in order.
+It sets <code>initial["displacement"] = R·relCoord − relCoord + addLinDisp</code> and the net
+<code>initial["axis"]</code>/<code>initial["angle"]</code> of <code>R</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="c1"># pitch the body 10 deg about a hinge 2 m below the CG</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">body</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">setInitDisp</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">2.0</span><span class="p">],</span> <span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">deg2rad</span><span class="p">(</span><span class="mi">10</span><span class="p">)]],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</span></code></pre></div>
+<p><code>constraintClass</code>, <code>ptoClass</code> and <code>mooringClass</code> have the same method.</p>
+<h2 id="flexible-bodies-generalized-body-modes">Flexible bodies (generalized body modes)<a class="headerlink" href="#flexible-bodies-generalized-body-modes" title="Permanent link">&para;</a></h2>
+<p>If the h5 file has <code>dof &gt; 6</code> for a body (WEC-Sim "Flex Body"), the extra modes become continuous
+states <code>q</code> with <code>M_ff q̈ = F_gbm − K q − C q̇</code>, where <code>M_ff = A_gbm,gbm + gbm.mass</code> and <code>K</code>, <code>C</code> come
+from the h5 <code>gbm</code> group. The rigid 6 DOF couple to the modes through radiation, added mass,
+restoring and drag. <code>linearDamping</code> and <code>quadDrag</code> are padded to <code>dof × dof</code>. Restrictions: no
+<code>simu.b2b</code> and no state-space radiation. See
+<a href="https://github.com/JesseRodriguez/pywecsim/tree/main/examples/applications/Generalized_Body_Modes">Generalized_Body_Modes</a>.</p>
+<h2 id="related">Related<a class="headerlink" href="#related" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="../constraints-ptos/">Constraints &amp; PTOs</a> — how bodies are connected</li>
+<li><a href="../outputs/">Outputs</a> — <code>output.bodies[i]</code> signals and the sign convention of logged forces</li>
+<li><a href="../../theory/">Theory</a> — equations of motion</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../currents/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Currents &amp; wave–current interaction">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Currents & wave–current interaction
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../constraints-ptos/" class="md-footer__link md-footer__link--next" aria-label="Next: Constraints &amp; PTOs">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Constraints & PTOs
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      pywecsim is an independent, unofficial re-implementation. WEC-Sim is developed by NREL and Sandia National Laboratories; see NOTICE for attribution.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.tooltips"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,6979 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Pure-Python, platform-agnostic re-implementation of WEC-Sim (wave energy converter simulator) with an open-source BEM (Capytaine) replacement for the WAMIT step.">
+      
+      
+      
+        <link rel="canonical" href="https://jesserodriguez.github.io/pywecsim/validation/triton_wep/">
+      
+      
+        <link rel="prev" href="../triton/">
+      
+      
+        <link rel="next" href="../swell/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Triton 1:20 / 1:50 Wave Energy Prize tests - pywecsim</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../assets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#triton-wave-energy-prize-tank-tests-120-and-150" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="pywecsim" class="md-header__button md-logo" aria-label="pywecsim" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33m0-6h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2V6h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0C17.22 5.53 18.61 6 20 6m0 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            pywecsim
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Triton 1:20 / 1:50 Wave Energy Prize tests
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="deep-orange"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/JesseRodriguez/pywecsim" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JesseRodriguez/pywecsim
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting-started/installation/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bem/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  BEM
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../migrating/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Migrating
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../applications/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Applications
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Validation
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../theory/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Theory
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../faq/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Help
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="pywecsim" class="md-nav__button md-logo" aria-label="pywecsim" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33m0-6h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2V6h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0C17.22 5.53 18.61 6 20 6m0 12h2v2h-2c-1.38 0-2.74-.35-4-1-2.5 1.3-5.5 1.3-8 0-1.26.65-2.63 1-4 1H2v-2h2c1.39 0 2.78-.47 4-1.33 2.44 1.71 5.56 1.71 8 0 1.22.86 2.61 1.33 4 1.33"/></svg>
+
+    </a>
+    pywecsim
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/JesseRodriguez/pywecsim" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    JesseRodriguez/pywecsim
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/quickstart/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5-minute quick start
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../getting-started/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Command-line interface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../tutorials/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Tutorials
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/01_quickstart_rm3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    01 · Quick start: the RM3 two-body point absorber
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/02_run_existing_wecsim_cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    02 · Run existing WEC-Sim cases — unchanged
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/03_bem_without_wamit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    03 · Hydrodynamic coefficients without WAMIT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/04_power_matrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    04 · Power matrix, capture width and annual energy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/05_control_strategies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    05 · Control strategies: passive, reactive, latching, declutching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/06_moorings_and_visualization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    06 · Moorings and visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../tutorials/07_extending_pywecsim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    07 · Extending pywecsim: custom forces, controllers and states
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../user-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/simulation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation settings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/currents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Currents & wave–current interaction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/bodies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bodies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/constraints-ptos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Constraints & PTOs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/moorings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moorings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/cables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/ptosim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/controls/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST floating wind
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/outputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Outputs & visualisation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/mcr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MCR & parallel runs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/arrays/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WEC arrays & SWAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/plugins/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plugins & extending
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../bem/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEM
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BEM
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/meshing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meshing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/bemio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEMIO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bem/accuracy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accuracy & limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../migrating/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Migrating
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Migrating
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating/running-cases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Running unmodified cases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../migrating/coverage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage & reproduced quirks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Applications
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Applications
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/body-to-body-interactions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Body-to-Body Interactions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_3" id="__nav_7_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Controls
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/declutching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Declutching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/latching/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Latching
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/mpc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MPC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/passive-p/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive (P)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/reactive-pi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reactive (PI)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/controls/reactivewithpto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ReactiveWithPTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/desalination/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desalination
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/end-stops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    End Stops
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/free-decay/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Free Decay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/full-directional-waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Full Directional Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/generalized-body-modes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Generalized Body Modes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_9" id="__nav_7_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Load Mitigating Controls
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Load Mitigating Controls
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/load-mitigating-controls/calcimpedance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CalcImpedance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/load-mitigating-controls/controltests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ControlTests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mean-drift/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mean Drift
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_11" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/mooring/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mooring
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_11" id="__nav_7_11_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Mooring
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mooring/moordyn/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MoorDyn
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/mooring/mooringmatrix/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MooringMatrix
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/morison-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Morison Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_14" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/multiple-condition-runs/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Condition Runs
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_14" id="__nav_7_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_14">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Multiple Condition Runs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt1/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT1
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt2/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-condition-runs/rm3-mcropt3-seastate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MCROPT3 SeaState
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/multiple-wave-spectra/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multiple Wave Spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/nonhydro-body/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonhydro Body
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/nonlinear-hydro/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nonlinear Hydro
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_18" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_18" id="__nav_7_18_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWC
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_18_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_18">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OWC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/owc/floatingowc/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FloatingOWC
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/owc/orificemodel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OrificeModel
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_19" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../applications/paraview-visualization/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paraview Visualization
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7_19" id="__nav_7_19_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_19_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_19">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Paraview Visualization
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/paraview-visualization/oswec-nonlinear-viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC NonLinear Viz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/paraview-visualization/rm3-moordyn-viz/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 MoorDyn Viz
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/passive-yaw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive Yaw
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21" id="__nav_7_21_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_21_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PTO-Sim
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21_1" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21_1" id="__nav_7_21_1_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_21_1_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21_1">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OSWEC
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/oswec/oswec-hydraulic-crank-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC Hydraulic Crank PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/oswec/oswec-hydraulic-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OSWEC Hydraulic PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_21_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_21_2" id="__nav_7_21_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_7_21_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_21_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    RM3
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/rm3/rm3-chydraulic-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 cHydraulic PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/pto-sim/rm3/rm3-dd-pto/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 DD PTO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/radiation-force-options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation Force Options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/rm3-pto-extension/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RM3 PTO Extension
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_24" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_24" id="__nav_7_24_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variable Hydro
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_24_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_24">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Variable Hydro
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/variable-hydro/passive-yaw/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Passive Yaw
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/variable-hydro/variable-mass/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variable Mass
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wave-markers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Wave Markers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_26" >
+        
+          
+          <label class="md-nav__link" for="__nav_7_26" id="__nav_7_26_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_26_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7_26">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    WECCCOMP
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp-fault-implementation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP Fault Implementation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../applications/wecccomp/wecccomp-nonlinear-model-predictive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WECCCOMP Nonlinear Model Predictive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../parity/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8" id="__nav_8_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Validation
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Validation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../triton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:30 tank tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:20 / 1:50 Wave Energy Prize tests
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Triton 1:20 / 1:50 Wave Energy Prize tests
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-120-data-and-run-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 1:20 data and run selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-pto-identification-data-only-no-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. PTO identification (data only, no hydrodynamics)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-waves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Waves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Waves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gauge-layout-recovered-from-the-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gauge layout, recovered from the data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incident-wave-at-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incident wave at the device
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#float-no-cad-reconstructed-from-test-plan-fig-24-dimensions-in-inches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Float (no CAD; reconstructed from test plan Fig. 24, "dimensions in inches")
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#heave-plate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Heave plate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pto-tethers-and-mooring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PTO, tethers and mooring
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-results-120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Results, 1:20
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Results, 1:20">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-repeatability-the-yardstick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured repeatability: the yardstick
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#all-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        All runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sensitivity-test-15-iws2-test-19-iws4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensitivity (Test 15, IWS2 / Test 19, IWS4)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-what-limits-the-agreement-120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. What limits the agreement (1:20)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-150-regular-waves-secondary-assumption-laden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 1:50 regular waves (secondary, assumption-laden)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-closing-the-gaps-december-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Closing the gaps (December 2026)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Closing the gaps (December 2026)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wp4-pto-friction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WP4: PTO friction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wp1-plate-and-float-drag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WP1: plate and float drag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#body-to-body-radiation-coupling-b2b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Body-to-body radiation coupling (b2b)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uncertainty-ensemble-120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uncertainty ensemble (1:20)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../swell/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SWELL array tests (Aalborg, 1:20 Wavestar)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../theory/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Theory
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Theory
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/simulink-mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulink library mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../reference/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_10" id="__nav_10_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Top-level & objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/waves/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Waves
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Solver core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bemio/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEMIO
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/bem/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BEM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/io/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    I/O
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/mooring/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Moorings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/ptosim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Controls & PTO-Sim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/most/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MOST
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/array/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays & SWAN
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/utilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Utilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Help
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Help
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ & limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-120-data-and-run-selection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 1:20 data and run selection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-pto-identification-data-only-no-hydrodynamics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. PTO identification (data only, no hydrodynamics)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-waves" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Waves
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="3. Waves">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gauge-layout-recovered-from-the-data" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Gauge layout, recovered from the data
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#incident-wave-at-the-device" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Incident wave at the device
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Model
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Model">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#float-no-cad-reconstructed-from-test-plan-fig-24-dimensions-in-inches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Float (no CAD; reconstructed from test plan Fig. 24, "dimensions in inches")
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#heave-plate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Heave plate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#pto-tethers-and-mooring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PTO, tethers and mooring
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-results-120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Results, 1:20
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Results, 1:20">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#measured-repeatability-the-yardstick" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measured repeatability: the yardstick
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#all-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        All runs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#sensitivity-test-15-iws2-test-19-iws4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sensitivity (Test 15, IWS2 / Test 19, IWS4)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-what-limits-the-agreement-120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. What limits the agreement (1:20)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-150-regular-waves-secondary-assumption-laden" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. 1:50 regular waves (secondary, assumption-laden)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-closing-the-gaps-december-2026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Closing the gaps (December 2026)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Closing the gaps (December 2026)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#wp4-pto-friction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WP4: PTO friction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#wp1-plate-and-float-drag" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        WP1: plate and float drag
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#body-to-body-radiation-coupling-b2b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Body-to-body radiation coupling (b2b)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uncertainty-ensemble-120" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Uncertainty ensemble (1:20)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/JesseRodriguez/pywecsim/edit/main/docs/validation/triton_wep.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="triton-wave-energy-prize-tank-tests-120-and-150">Triton Wave Energy Prize tank tests (1:20 and 1:50)<a class="headerlink" href="#triton-wave-energy-prize-tank-tests-120-and-150" title="Permanent link">&para;</a></h1>
+<p>This page extends the <a href="../triton/">Triton 1:30 validation</a> to the two Wave Energy Prize (WEP)
+datasets of the same developer, Oscilla Power:</p>
+<ul>
+<li><strong>1:20, primary.</strong> NSWC Carderock MASK basin, September 2016, 6.1 m (20 ft) deep, fresh water.
+  MHKDR submission 200. Irregular JONSWAP seas, 50 Hz LabVIEW records of the PTOs, tether and
+  mooring loads and 15 wave gauges, plus NaturalPoint 6-DOF float motion.</li>
+<li><strong>1:50, secondary and assumption-laden.</strong> UMaine W2 basin (30 × 9 × 5 m), January 2016.
+  MHKDR submission 187. Regular waves M1–M7 and irregular P1–P5. There is no description of
+  the 1:50 device at all.</li>
+</ul>
+<p>The 1:20 Triton is a different design from the 1:30 model of MHKDR 302. The float is 1.5 m long
+with a deep blunt end, and the reaction body is a half-elliptic annular trough ("heave plate")
+hung 1.3 or 2.6 m below the float on three tethers. Each tether drives a sheave with a rotary
+oil damper and an air spring. The shared parts of the 1:30 chain now live in
+<code>examples/validation/triton_common.py</code>: linear wave propagation, the tension-only tendon-PTO
+plugin, quasi-static mooring legs, the static-balance correction, panel utilities and the
+comparison metrics. The 1:30 scripts import them, and a 25 s 1:30 run is bit-identical before
+and after the move.</p>
+<div class="admonition summary">
+<p class="admonition-title">Result in one paragraph (December 2026 update, revised after two audits)</p>
+<p>The <a href="#8-closing-the-gaps-december-2026">section 8</a> work packages add PTO friction identified
+from the PTO force balance (WP4) and a KC-dependent plate drag law chosen by geometry (WP1).
+As in the original study, a single along-wave offset dx0 per sea state places the up-wave
+gauge relative to the float and is fitted to the <em>phase</em> of the response. In the headline
+version <code>wp1_oos</code> the PTO law, the still-water tensions and dx0 all come from one calibration
+test per sea (Tests 1, 4 and 8), so the validation runs (Tests 6, 15, 16, 17 and 19) are fully
+out-of-sample: only their up-wave gauge record is used. <strong>Friction alone brings the mean
+power of the validation runs from 1.13–1.25 to 0.94–1.05 × the measured value in IWS2 and
+IWS1, and from 1.70 to 1.35 × in IWS4</strong> (<code>wp4_oos</code>); heave, pitch and surge change by ≤ 4 %,
+except in Test 17, where the Test 4 PTO law transfers less well (section 8). The plate drag
+law (the D5 Triton-ring curve, extrapolated to the basin KC of 0.04–0.34) then <strong>over-damps</strong>
+the 1:20 model: in <code>wp1_oos</code> the validation-run power is 0.69–0.77 × (IWS2, IWS1) and 0.84 ×
+(IWS4). The bow payout becomes right in IWS2 and IWS4 (0.98–1.03), and the IWS4 end-stop hits
+disappear as in the tank, but the stern payouts and tensions fall 20–34 % low in IWS2 and
+IWS4 and pitch is 6–33 % low. Heave stays at 0.94–1.08. Identifying everything on each run
+itself (in-sample, <code>wp1</code>) gives nearly the same numbers (power 0.70–0.78 and 0.82).
+All runs include the float–plate cross-body radiation terms of the coupled BEM
+(<code>simu.b2b = 1</code>); they change the IWS2 and IWS1 numbers by ≤ 0.012 and lower the IWS4 power
+by 0.04 (<a href="#body-to-body-radiation-coupling-b2b">b2b</a>). The 1:20
+trough evidently needs its own drag data; the 1:20 results cannot be used to re-select the
+law without tuning to them.</p>
+</div>
+<details class="note">
+<summary>Original summary (baseline model run with <code>simu.b2b = 0</code>, before the December 2026 work packages and the b2b fix; numbers kept as published)</summary>
+<p>Eight 1:20 runs were compared, in three low-steepness seas: IWS2 × 4 repeats, IWS1 × 2 and
+IWS4 × 2, all without end-stop hits. The model's inputs are the drawings, the documented
+target masses, PTO laws identified per run from the PTO load cells, and the wave measured at
+gauge G6. A single along-wave offset per sea state is fitted to the <em>phase</em> of the response.
+The wavemaker replays identical wave trains, so the repeats give a sample-by-sample
+repeatability yardstick: between IWS2 repeats, the standard deviations agree to within
+±4 %, the PTO channels correlate at 0.86–1.00 and mean power agrees to within ±4 %.
+Against that, pywecsim reproduces float heave inside the repeatability band in every sea
+(std ratio 0.93–1.07, correlation 0.92–0.97). In IWS2 the stern PTO payouts and damper forces
+are within +1…+10 % (correlation 0.94–0.96) and the bow tether tension within −1…−3 %. Bow
+payout is 29–32 % high, pitch 23–28 % low and surge 31 % high, so <strong>mean absorbed power is
+12–24 % high (IWS2, IWS1) and 68–75 % high in IWS4</strong>. In IWS4 the model's bow tether goes
+slack and hits the end stops, which the tank device does not. Plate and float viscous drag is
+the dominant, undocumented uncertainty: doubling it gives −7 % power in IWS2. The 1:50
+model is the same concept but <strong>not</strong> a Froude-scaled copy of the 1:20 model, and its PTO
+springs are 2× stiffer. Scaled with the identified 1:50 PTO, the 1:20 model reproduces the
+1:50 heave RAO within ±6 % but over-predicts the bow PTO and the power at long periods, where
+the team's own model is within −13…+38 %. All numbers are in
+<code>docs/assets/triton_wep/comparison.json</code> and <code>wep50.json</code>.</p>
+</details>
+<h2 id="reproduce">Reproduce<a class="headerlink" href="#reproduce" title="Permanent link">&para;</a></h2>
+<p>The data are not distributed with pywecsim. Download the MHKDR 200 files ("2-&frac12;-2 Test_Data
+LabVIEW", "2-3/2-4 Test_Data NaturalPoint", "5 - Results", <code>Oscilla_Test_Plan.docx</code>) and the
+MHKDR 187 "1 - Data" zip, extract them, then run:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">PYTHONPATH</span><span class="o">=</span><span class="nv">$PWD</span>/src
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>python<span class="w"> </span>examples/validation/triton_wep/run_all.py<span class="w"> </span>--data20<span class="w"> </span>/path/to/1to20/extracted<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span>--data50<span class="w"> </span><span class="s2">"/path/to/1to50/extracted/1 - Data"</span><span class="w"> </span><span class="o">[</span>--quick<span class="o">]</span>
+</span></code></pre></div>
+<p>This takes about 45 min on 11 cores. The raw files are parsed with plain-text and XML readers
+only: the <code>.xlsm</code> workbook of MHKDR 187 contains VBA macros, which are never executed. Parsed
+data, meshes, BEM files and simulations are cached in <code>examples/validation/triton_wep/_cache/</code>,
+which is git-ignored.</p>
+<table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Purpose</th>
+<th>Outputs (<code>docs/assets/triton_wep/</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wep20_data.py</code></td>
+<td>1:20 LabVIEW + NaturalPoint reader, unit conversion, test → file map</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>pto20.py</code></td>
+<td>per-run identification of spring, damper, static loads</td>
+<td><code>pto_identification.{json,png}</code></td>
+</tr>
+<tr>
+<td><code>wave20.py</code></td>
+<td>gauge layout from the data, gauge checks, NaturalPoint clock</td>
+<td><code>wave_reconstruction.{json,png}</code></td>
+</tr>
+<tr>
+<td><code>mesh20.py</code></td>
+<td>float hull and heave plate meshes from the drawings</td>
+<td><code>float_mesh.{json,png}</code></td>
+</tr>
+<tr>
+<td><code>wep20_params.py</code></td>
+<td>every model parameter with its source</td>
+<td><code>model_params.json</code></td>
+</tr>
+<tr>
+<td><code>bem20.py</code></td>
+<td>Capytaine BEM (float + plate, h = 6.1 m), one per tether setting</td>
+<td><code>_cache/triton20_L*.h5</code></td>
+</tr>
+<tr>
+<td><code>model20.py</code></td>
+<td>pywecsim model (shared plugins + Morison drag)</td>
+<td>–</td>
+</tr>
+<tr>
+<td><code>compare20.py</code></td>
+<td>per-sea dx0 identification, runs of every model version (<code>base</code>, <code>wp4</code>, <code>wp1_plate</code>, <code>wp1</code>, cross-validated <code>wp4_cv</code>, <code>wp1_cv</code>, fully out-of-sample <code>wp4_oos</code>, <code>wp1_oos</code>), metrics, repeatability, the <code>--variants</code> sensitivity runs (now <code>wp1_disc</code>; the original study's sensitivity variants are kept in <code>comparison_baseline.json</code>), figures</td>
+<td><code>comparison.json</code>, <code>before_after.png</code>, <code>spectra.png</code>, <code>timeseries.png</code>, <code>summary_ratios.png</code></td>
+</tr>
+<tr>
+<td><code>wep50_data.py</code>, <code>wep50.py</code>, <code>xlsx_lite.py</code></td>
+<td>1:50 reader, PTO identification, scaled model, team model</td>
+<td><code>wep50.json</code>, <code>wep50_rao.png</code></td>
+</tr>
+<tr>
+<td><code>run_all.py</code></td>
+<td>the whole chain in order</td>
+<td>all of the above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-120-data-and-run-selection">1. 1:20 data and run selection<a class="headerlink" href="#1-120-data-and-run-selection" title="Permanent link">&para;</a></h2>
+<p>The run log maps the "Results Test #" of the official analysis to the LabVIEW <code>SPOT #n</code> files
+(Test n is <code>SPOT #(n+8)</code> for n ≥ 2; Test 1 is <code>SPOT #8</code>). The candidate runs are the low-steepness
+seas without end-stop hits. Their official mean power is reproduced to within 1.5 % from
+torque × encoder rate (<code>pto20.py</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Sea (Hs, Tp, γ, heading)</th>
+<th>Mooring</th>
+<th>Tethers</th>
+<th>Encoders</th>
+<th>Official / our mean power</th>
+<th>Used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>IWS2 (0.132 m, 2.20 s, 1, 0°)</td>
+<td>original (stiff)</td>
+<td>75 %</td>
+<td>ok</td>
+<td>5.84 / 5.80 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>6</td>
+<td>IWS2</td>
+<td>original</td>
+<td>75 %</td>
+<td>ok</td>
+<td>5.63 / 5.58 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>15</td>
+<td>IWS2</td>
+<td>anchors re-set after Tests 13–14</td>
+<td>75 %</td>
+<td>new encoder 1</td>
+<td>5.87 / 5.82 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>16</td>
+<td>IWS2</td>
+<td>+ bungees on all lines</td>
+<td>75 %</td>
+<td>ok</td>
+<td>5.65 / 5.60 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>24</td>
+<td>IWS2</td>
+<td>bungees</td>
+<td>75 %</td>
+<td><strong>encoder 2 dead</strong></td>
+<td>4.10 / –</td>
+<td>no</td>
+</tr>
+<tr>
+<td>4</td>
+<td>IWS1 (0.117 m, 1.63 s, 1, +10°)</td>
+<td>original</td>
+<td>75 %</td>
+<td>encoder 3 replaced before the run</td>
+<td>5.52 / 5.45 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>17</td>
+<td>IWS1</td>
+<td>bungees</td>
+<td>75 %</td>
+<td>ok</td>
+<td>5.58 / 5.50 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>8</td>
+<td>IWS4 (0.103 m, 2.84 s, 1, −10°)</td>
+<td>original</td>
+<td>37.5 %</td>
+<td>ok</td>
+<td>2.88 / 2.87 W</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>19</td>
+<td>IWS4</td>
+<td>bungees</td>
+<td>37.5 %</td>
+<td>ok (1 end-stop event)</td>
+<td>2.91 / 2.91 W</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>Tether lengths come from the notes ("changed tendon length to 37.5 %" at Tests 8 and 19, "75 %"
+at Tests 1, 12 and 24). The 1:20 lengths of test plan Table 3 are 2.59 m (75 %) and 1.30 m
+(37.5 %). <strong>The four IWS2 runs share their PTO settings to within 2.5 %, and so do the two IWS4
+runs. The two IWS1 runs do not:</strong> Test 4 had 35–60 % more damping than Test 17. All four IWS2
+runs are kept even though Tests 1 and 6 used the original moorings, which the analysts call
+"far stiffer than they should have been". The mooring change is one of the things the repeats
+measure.</p>
+<p>Conventions found in the data (none is documented):</p>
+<ul>
+<li><strong>Orientation.</strong> The squared end of the hull carries the single PTO (tether 1) and the single
+  mooring line (line 1, anchor A, up-wave in test plan Fig. 20). It faces the waves. During the
+  waves the float drifts towards −x of the NaturalPoint frame, tether 1 sits at +x, and the
+  tension of line 1 rises. This contradicts the caption of test plan Fig. 6, which shows the
+  blunt end towards the waves, but it agrees with the mooring layout, the run notes ("forward
+  (number 1) encoder"), the documented centre of gravity "behind centre", and the photos.</li>
+<li><strong>Port and starboard.</strong> Tether 2 is on the port side: payout₂ − payout₃ is in phase with the
+  measured roll, with coherence 0.96–0.97 in IWS1.</li>
+<li><strong>Encoder 1</strong> counts the other way round: its spring force falls with angle. The torque sign
+  and the encoder sign are corrected together.</li>
+<li><strong>The wave gauges are logged positive downwards.</strong> Every gauge has negative skewness (−0.1 to
+  −0.3 in IWS1/IWS2, while real crests are sharper than troughs). The model response is also in
+  anti-phase with the logged elevation in every channel, including the tether tensions, which
+  have no sign ambiguity. <code>wep20_data.py</code> flips the sign.</li>
+<li><strong>NaturalPoint clock.</strong> The CSV export starts with its own clock. The NP-X analog channel
+  logged by LabVIEW matches the CSV x position with correlation 0.997 at a lag of 0.14 s, which
+  is used for every run. The analog channel's own latency is unknown.</li>
+<li><strong>NaturalPoint glitches.</strong> Isolated frames with marker swaps, for example a 100° pitch spike
+  in Test 19, are dropped (more than 5 cm or 5° from a 0.5 s running median; at most 2·10⁻⁴ of
+  the frames) and interpolated over. The motion is that of the hard-mounted origin marker. Its
+  position on the float is estimated at (−0.058, 0, 0.30) m from test plan Table 5; the height
+  is a guess.</li>
+<li><strong>NaturalPoint axes.</strong> Y is up, x is along the wave axis towards the bow, and z points to
+  starboard. Pitch is −(rotation about z), which bow-up payouts confirm.</li>
+</ul>
+<h2 id="2-pto-identification-data-only-no-hydrodynamics">2. PTO identification (data only, no hydrodynamics)<a class="headerlink" href="#2-pto-identification-data-only-no-hydrodynamics" title="Permanent link">&para;</a></h2>
+<p>Each tether wraps once around a sheave of 118.95 mm diameter. A Kinetrol T-CRD damper sits on
+the sheave axle, with a 176.3 mm torque arm whose load cell is logged as torque. An air spring
+acts through a sprocket of 72.90 mm pitch diameter, a chain and a lever arm (586.46 / 338.07 mm).
+The spring load cell therefore reads 2.83 × the tether-equivalent spring force. The still-water
+tether tensions confirm the 2.83 ratio to within 0.5–3 %. The damper dial, air volume and tether
+length of each run were not logged, so every run is identified separately, at the tether (s =
+payout = r θ):</p>
+<p><img alt="PTO identification" src="../../assets/triton_wep/pto_identification.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Element (at the tether; bow / port / stbd)</th>
+<th>IWS2 (Tests 1, 6, 15, 16)</th>
+<th>IWS1 Test 4 vs Test 17</th>
+<th>IWS4 (Tests 8, 19)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>damper, power law F = C sign(v)|v|^n</td>
+<td>C = 360–368 / 536–554 / 626–633, n = 0.89 / 0.87 / 0.89</td>
+<td>C = 462 / 777 / 902 (n 0.86) vs 368 / 569 / 640</td>
+<td>C = 205 / 230–233 / 298–302, n = 0.92 / 0.83 / 0.91</td>
+</tr>
+<tr>
+<td>damper, best linear (N m s/rad)</td>
+<td>1.61–1.65 / 2.69–2.78 / 2.99–3.01</td>
+<td>2.23 / 4.27 / 4.89 vs 1.65 / 2.88 / 3.01</td>
+<td>0.85–0.86 / 1.36 / 1.34–1.37</td>
+</tr>
+<tr>
+<td>air spring k (N/m)</td>
+<td>1266–1283 / 1333–1371 / 1376–1400</td>
+<td>1294 / 1400 / 1454 vs 1289 / 1405 / 1419</td>
+<td>1012–1018 / 1221–1228 / 1217–1237</td>
+</tr>
+<tr>
+<td>still-water tether tension (N)</td>
+<td>437–442 / 485–492 / 487–489</td>
+<td>442 / 488 / 485 vs 443 / 485 / 487</td>
+<td>431–432 / 489–494 / 496–499</td>
+</tr>
+</tbody>
+</table>
+<p>Findings:</p>
+<ul>
+<li><strong>The damper is mildly shear-thinning.</strong> The power law with n ≈ 0.83–0.92 halves the residual
+  of the best linear fit, which is 2.4–3.3 N RMS against 1.2–2.3 N in IWS2. The model uses the
+  power law. The dampers are 1.5–2.6 × stiffer than the catalogue curves of the test plan
+  (T = 0.574–1.862 · ω N m for dial 0–100 %). Only the bow damper in IWS4 lies inside the
+  catalogue range, so the dial setting cannot be read off. A 3× viscosity (30 000 cSt oil against
+  a 10 000 cSt calibration) would explain the factor, but this is a guess.</li>
+<li><strong>Repeatability of the settings.</strong> The IWS2 runs differ by ≤ 2.5 % in damping, ≤ 3 % in spring
+  stiffness and ≤ 1.2 % in static tension.</li>
+<li><strong>Force balance.</strong> Tether tension at the plate ≈ spring + damper, with a mean offset of −3 to
+  −13 N (load-cell zeros and fairlead friction) and a residual of 6–8 N RMS. That residual is
+  12–15 % of the tension standard deviation in IWS2 and 25 % in IWS4. It is not modelled.</li>
+<li><strong>End stops.</strong> The air cylinder bottoms at ±121° of sheave rotation (spot checks), i.e. ±125 mm
+  of payout. The bow sheave reaches −116° in Test 19, which is the run's one official end-stop
+  event. The other runs stay below 88°.</li>
+<li><strong>Static loads.</strong> The three still-water tensions sum to 1410–1425 N (143.7–145.3 kg). The test
+  plan's target underwater mass of the plate is 148.75 kg. The still-water mooring tensions are
+  3–8 N per line.</li>
+</ul>
+<h2 id="3-waves">3. Waves<a class="headerlink" href="#3-waves" title="Permanent link">&para;</a></h2>
+<h3 id="gauge-layout-recovered-from-the-data">Gauge layout, recovered from the data<a class="headerlink" href="#gauge-layout-recovered-from-the-data" title="Permanent link">&para;</a></h3>
+<p>The documents list 8 wave gauges without positions, while the files contain 15 (OSSI-01..15).
+<code>wave20.py</code> recovers the layout from the data:</p>
+<ul>
+<li><strong>Three 5-gauge clusters.</strong> G1–5, G6–10 and G11–15 are internally coherent (γ² ≥ 0.96 at
+  0.3–0.75 Hz). Only G6–10 is coherent with the float motion (γ² 0.93–0.98). The cross-spectral
+  phase with dispersion puts G11–15 about 22 m up-wave of G6 and roughly 18 m to the side, using
+  the ±10° seas. Its coherence with G6 is 0.4–0.8, and linear propagation G11 → G6 reaches only
+  correlation 0.80–0.95 (NRMSE 0.31–0.62). G1–5 is further still.</li>
+<li><strong>Shapes, from the phase offsets.</strong> In the 0° sea the offsets give dx. In the ±10° seas they
+  give dx cos β + dy sin β and hence dy, but the sign convention of the headings is undocumented.
+  G11–15 and G1–5 have the same shape (0, 0.80, 1.05, 0.95, 2.43 m along the waves). G6–10 is at
+  (dx, dy) = (0, 0), (0.35, −0.28), (0.91, −0.81), (0.09, −1.40) and (1.39, −0.63) m.</li>
+<li><strong>G10 and G8 see less wave.</strong> Propagating G6 to them over-predicts their standard deviation
+  by 5–17 % in every run, while the prediction for G7 and G9 is within ±3 %. This could be the
+  float's lee or a basin-scale pattern; the oblique-sea offsets below suggest the latter. G6 → G7
+  reaches correlation 0.96–0.98 (NRMSE 0.20–0.29).</li>
+</ul>
+<p><img alt="wave gauges" src="../../assets/triton_wep/wave_reconstruction.png" /></p>
+<h3 id="incident-wave-at-the-device">Incident wave at the device<a class="headerlink" href="#incident-wave-at-the-device" title="Permanent link">&para;</a></h3>
+<p>The model is driven by G6, the most up-wave gauge of the device cluster, propagated linearly by
+dx = dx0 − x̄_NP, as in the 1:30 work:</p>
+<ul>
+<li>x̄_NP is the run's mean NaturalPoint position along the wave axis. The float moved 0.15–0.39 m
+  up-wave when the moorings were reset after Tests 13–14.</li>
+<li><strong>dx0 is the only quantity fitted to the device response, and only to its phase.</strong> It is
+  identified per sea state from 600 s pilot runs of the repeats: the measured response is the
+  model response propagated by dx0, so the cross-spectral phase is −k dx0, and the
+  coherence-weighted fit is summed over heave, pitch, surge, bow payout and the three tensions.</li>
+<li><strong>IWS2 (0°).</strong> The fit gives dx0 = −1.49 m. The channels individually give −0.9 to −2.0 m,
+  which measures the model's phase error (about 20–25° at the peak). The value is the same for
+  the runs before and after the mooring reset (spread 0.1 m), which confirms the x̄_NP
+  correction.</li>
+<li><strong>Oblique seas.</strong> IWS1 (+10°) gives −4.69 m and IWS4 (−10°) gives +2.15 m, each consistent
+  across channels to ±0.4 m. The two are symmetric about the IWS2 value (−3.2 / +3.6 m), which is
+  what a lateral offset does: dy sin 10° ≈ 3.4 m, i.e. <strong>G6 is ≈ 19 m to the side of the float</strong>,
+  provided the nominal headings hold. The device cluster is thus probably not right beside the
+  float, and G6 records the incident field rather than the scattered field. Its Hm0 is within
+  −2.5…+1.5 % of the far gauges G3 and G11 in seven of the eight runs (+7 % in Test 4).</li>
+<li><strong>Headings.</strong> The model uses 180° (head seas) for every run. The per-sea dx0 absorbs the
+  oblique phase, but the ±10° obliquity of the excitation (roll, sway, yaw, port/starboard
+  asymmetry) is not modelled.</li>
+</ul>
+<h2 id="4-model">4. Model<a class="headerlink" href="#4-model" title="Permanent link">&para;</a></h2>
+<h3 id="float-no-cad-reconstructed-from-test-plan-fig-24-dimensions-in-inches">Float (no CAD; reconstructed from test plan Fig. 24, "dimensions in inches")<a class="headerlink" href="#float-no-cad-reconstructed-from-test-plan-fig-24-dimensions-in-inches" title="Permanent link">&para;</a></h3>
+<p><img alt="float and plate meshes" src="../../assets/triton_wep/float_mesh.png" /></p>
+<ul>
+<li><strong>Plan.</strong> The plan outline is traced at 9.16 px/in: 58.9 × 45.1 in (1.496 × 1.146 m), a rounded
+  stern of radius ≈ 0.31 m and bow corners of ≈ 0.19 m.</li>
+<li><strong>Keel line.</strong> From the side view: a near-vertical stern face with a ≈ 0.1 m bilge radius, a
+  flat keel at the 288 mm operating draft up to 25.5 in from the stern, then a fair curve rising
+  to 22 mm below the SWL at the bow transom.</li>
+<li><strong>Sections.</strong> From the end view: 35° flared sides that start at the waterline outline (the
+  chine is on the SWL), cut by the keel, i.e. depth(x, y) = min(z_k(x), tan 35° (b(x) − |y|)).</li>
+<li><strong>Volume.</strong> The drawing gives 0.2404 m³ at the 288 mm draft. The measured floating weight,
+  95 kg plus the still-water tether pull (mean 1417 N), needs 0.2394 m³ in fresh water. A depth
+  scale of 0.996 matches it; this is the only geometric adjustment. The test plan states
+  0.244 m³.</li>
+<li><strong>Centre of buoyancy.</strong> At x = −0.079 m, z = −0.100 m, against "105 mm behind centre, 153.8 mm
+  above the bottom" in the test plan, which are design targets. The waterplane area is 1.62 m².</li>
+<li><strong>Mass properties.</strong> Mass 95 kg, VCG 0.280 m above the bottom, inertias roll 16.1 / pitch 12.5
+  / yaw 16.86 kg m² (test plan Table 2, "target" values; no as-built values were published). The
+  LCG is set to −0.026…−0.036 m so that the float floats level with the measured tether
+  tensions. The documented −0.105 m equals the documented LCB and would leave a 70 N m
+  still-water pitch moment.</li>
+<li><strong>Viscous drag.</strong> Four drag-only Morison elements at mid-draft (C_d = 1, relative velocity).</li>
+</ul>
+<h3 id="heave-plate">Heave plate<a class="headerlink" href="#heave-plate" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Geometry.</strong> An annular trough of half-elliptic section, open at the top (test plan Fig. 25
+  and the photo): 0.300 m deep × 0.150 m wide on a 1.500 m mid-diameter (OD 1.649 m, ID 1.350 m,
+  matching the measured 1.651 / 1.346 m). The water in the trough moves with it, so the
+  hydrodynamic body is the closed half-ellipse annulus (0.165 m³) and the trapped water is rigid
+  mass, as for the 1:30 ring.</li>
+<li><strong>Mass.</strong> ρV + still-water net weight gives 308–310 kg. The documented dry mass (148.75 + 70.3
+  = 219 kg) leaves 89–91 kg of trapped water, close to the geometric 95 kg. The inertia is the
+  documented dry inertia (66.4, 66.4, 108.4 kg m²) plus that of the trapped-water ring.</li>
+<li><strong>Attachment.</strong> Gussets at 120° on the rim, the bow one under the bow fairlead. The plate sits
+  0.085 m aft so that the three still-water tensions balance horizontally.</li>
+<li><strong>Hydrodynamics.</strong> BEM, coupled with the float. The heave added mass is only 104 kg (C_a 0.63
+  on the envelope volume) and the surge added mass is 188 kg, so the plate is mostly a
+  structural-inertia reaction body. Drag-only Morison elements around the rim use C_d = 3.0 in
+  heave (on the 0.707 m² plan area) and 1.5 horizontally. These coefficients are assumed: the
+  test plan only says that the plate is rough concrete and drag-insensitive.</li>
+</ul>
+<h3 id="pto-tethers-and-mooring">PTO, tethers and mooring<a class="headerlink" href="#pto-tethers-and-mooring" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Tether PTOs.</strong> The shared <code>TendonPTOPlugin</code> with the identified per-run laws. The fairleads
+  are the sheave axles digitised from the plan view, on the hull bottom: bow (0.534, 0, −0.104)
+  m, port/starboard (−0.401, ±0.392, −0.124) m. The tether lengths are those of Table 3, and the
+  tether stiffness is 5·10⁴ N/m (3 mm Amsteel plus load cell; an estimate). The end stops are at
+  ±125 mm payout with 10⁵ N/m (cylinder bottoming; assumed).</li>
+<li><strong>Mooring.</strong> Three quasi-static legs (<code>MooringLeg</code>). The fairleads are the bow transom and the
+  two corners of the rounded stern, on the SWL. The anchors are those of test plan Table 4. Each
+  leg has a line float (the 100 × 196.6 mm foam cylinder of Fig. 21, 0.3 kg assumed) and a lower
+  line of the documented 11.37 m. The upper length is solved so that the full quasi-static
+  equilibrium reproduces the measured still-water tension of the run. It comes out at
+  4.74–4.95 m, against "~5 m" in the test plan. The line stiffness is 2·10⁴ N/m, with a
+  300 N/m bungee in series from Test 16 on; the bungee stiffness is not documented.</li>
+<li><strong>Static balance.</strong> As in the 1:30 model, constant wrenches make the drawing pose an
+  equilibrium: up to 1.5 N on the float and 35 N m in pitch on the plate. The gusset geometry
+  does not balance the measured tensions' moments, which is equivalent to a 2.5 cm CoG offset of
+  the plate.</li>
+<li><strong>Simulation.</strong> dt = 0.01 s, a 100 s pre-run with a 20 s ramp, radiation in state-space form
+  with the float–plate cross-body terms (<code>simu.b2b = 1</code>), implicit added mass. The sea is a <code>spectrumImport</code> of the propagated G6 record (0.1–2 Hz)
+  that reproduces it over the 250–1750 s window.</li>
+</ul>
+<h2 id="5-results-120">5. Results, 1:20<a class="headerlink" href="#5-results-120" title="Permanent link">&para;</a></h2>
+<p>The tables of sections 5 and 6 are the <strong>original (baseline) model</strong>, run with <code>simu.b2b = 0</code>
+(without the float–plate cross-body radiation terms); their numbers are kept in
+<code>comparison_baseline.json</code>. The December 2026 versions are compared in
+<a href="#8-closing-the-gaps-december-2026">section 8</a>; the figures of this section now show the headline
+version <code>wp1</code>.</p>
+<p>All metrics are over the 1500 s window 250–1750 s, about 680 peak periods in IWS2. The figures
+of each run are in <code>comparison.json</code>. "Correlation" is the zero-lag correlation of the model
+and measured time series, means removed. Surge, sway, yaw and the mooring tensions are also
+split at 0.2 Hz in the JSON.</p>
+<h3 id="measured-repeatability-the-yardstick">Measured repeatability: the yardstick<a class="headerlink" href="#measured-repeatability-the-yardstick" title="Permanent link">&para;</a></h3>
+<p>The wavemaker replays the same wave train in every repeat of a sea state: G6 correlates at
+0.92–0.98 between repeats once they are aligned on the wavemaker trigger. The repeats can
+therefore be compared sample by sample (<code>repeatability</code> in <code>comparison.json</code>). For the four IWS2
+runs (six pairs; the PTO settings agree within 2.5 %, and two different mooring
+configurations are involved):</p>
+<table>
+<thead>
+<tr>
+<th>Channel</th>
+<th>std ratio between repeats</th>
+<th>correlation between repeats</th>
+<th>pywecsim / measured std (4 runs)</th>
+<th>pywecsim correlation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>float heave</td>
+<td>0.98–1.02</td>
+<td>0.94–1.00</td>
+<td><strong>1.00–1.02</strong></td>
+<td><strong>0.96–0.97</strong></td>
+</tr>
+<tr>
+<td>float pitch</td>
+<td>0.98–1.02</td>
+<td>0.84–1.00</td>
+<td>0.72–0.77</td>
+<td>0.74–0.80</td>
+</tr>
+<tr>
+<td>float surge (marker, all frequencies)</td>
+<td>0.96–1.01</td>
+<td>0.95–0.99</td>
+<td>1.31–1.32</td>
+<td>0.70–0.75</td>
+</tr>
+<tr>
+<td>bow payout</td>
+<td>0.96–1.01</td>
+<td>0.86–1.00</td>
+<td>1.29–1.32</td>
+<td>0.79–0.82</td>
+</tr>
+<tr>
+<td>port / stbd payout</td>
+<td>0.97–1.01</td>
+<td>0.90–1.00</td>
+<td>1.00–1.07</td>
+<td><strong>0.95–0.96</strong></td>
+</tr>
+<tr>
+<td>bow tether tension</td>
+<td>0.96–1.03</td>
+<td>0.80–0.99</td>
+<td><strong>0.97–0.99</strong></td>
+<td>0.71–0.76</td>
+</tr>
+<tr>
+<td>port / stbd tether tension</td>
+<td>0.97–1.04</td>
+<td>0.88–1.00</td>
+<td>0.84–0.91</td>
+<td><strong>0.95–0.96</strong></td>
+</tr>
+<tr>
+<td>bow damper force</td>
+<td>0.97–1.04</td>
+<td>0.77–0.99</td>
+<td>1.10–1.14</td>
+<td>0.73–0.78</td>
+</tr>
+<tr>
+<td>port / stbd damper force</td>
+<td>0.99–1.03</td>
+<td>0.88–1.00</td>
+<td>1.02–1.10</td>
+<td>0.94–0.95</td>
+</tr>
+<tr>
+<td>mooring line 1 (bow, up-wave)</td>
+<td>0.75–1.05</td>
+<td>0.90–0.97</td>
+<td>0.82–0.93</td>
+<td>0.64–0.74</td>
+</tr>
+<tr>
+<td>mooring lines &#8532; (stern)</td>
+<td>0.46–1.57</td>
+<td>0.87–0.95</td>
+<td>1.8–5.3</td>
+<td>0.48–0.61</td>
+</tr>
+<tr>
+<td><strong>mean absorbed power</strong></td>
+<td><strong>0.96–1.04</strong></td>
+<td>–</td>
+<td><strong>1.12–1.24</strong></td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p>The low end of the repeat correlations comes from the pairs that straddle the mooring reset:
+the float moved 0.15–0.4 m, which shifts the phase. At the best lag (±0.16 s) every repeat pair
+correlates at 0.97–0.99 in the PTO channels. The pywecsim model is inside the repeatability band
+for heave (std and correlation), the stern PTO payouts and damper forces (std), and the bow
+tether tension (std). Its correlation for the stern payouts and tensions (0.95–0.96) is at the
+level of repeats taken across the mooring change. Outside the band are: bow payout +30 %,
+bow damper force +12 %, stern tensions −13 %, pitch −25 %, surge +31 %, the stern mooring lines,
+and mean power <strong>+12…+24 %</strong>, against a run-to-run spread of ±4 %. With the bow payout too
+large, the bow PTO absorbs 21–31 % too much and the stern PTOs 3–23 % too much.</p>
+<p><img alt="summary" src="../../assets/triton_wep/summary_ratios.png" /></p>
+<h3 id="all-runs">All runs<a class="headerlink" href="#all-runs" title="Permanent link">&para;</a></h3>
+<p>Model/measured standard deviation (correlation in brackets):</p>
+<table>
+<thead>
+<tr>
+<th>Test (sea)</th>
+<th>heave</th>
+<th>pitch</th>
+<th>surge</th>
+<th>bow payout</th>
+<th>port payout</th>
+<th>bow tension</th>
+<th>port tension</th>
+<th>mooring 1</th>
+<th>mean power</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 (IWS2)</td>
+<td>1.01 (0.97)</td>
+<td>0.77 (0.80)</td>
+<td>1.31 (0.75)</td>
+<td>1.31 (0.81)</td>
+<td>1.05 (0.95)</td>
+<td>0.97 (0.74)</td>
+<td>0.87 (0.96)</td>
+<td>0.82 (0.67)</td>
+<td>1.21</td>
+</tr>
+<tr>
+<td>6 (IWS2)</td>
+<td>1.02 (0.97)</td>
+<td>0.77 (0.80)</td>
+<td>1.31 (0.71)</td>
+<td>1.32 (0.79)</td>
+<td>1.07 (0.95)</td>
+<td>0.99 (0.71)</td>
+<td>0.91 (0.95)</td>
+<td>0.92 (0.65)</td>
+<td>1.24</td>
+</tr>
+<tr>
+<td>15 (IWS2)</td>
+<td>1.00 (0.96)</td>
+<td>0.72 (0.74)</td>
+<td>1.32 (0.70)</td>
+<td>1.29 (0.81)</td>
+<td>1.01 (0.95)</td>
+<td>0.97 (0.76)</td>
+<td>0.84 (0.95)</td>
+<td>0.85 (0.64)</td>
+<td>1.12</td>
+</tr>
+<tr>
+<td>16 (IWS2)</td>
+<td>1.02 (0.96)</td>
+<td>0.75 (0.78)</td>
+<td>1.31 (0.73)</td>
+<td>1.32 (0.82)</td>
+<td>1.05 (0.95)</td>
+<td>0.99 (0.76)</td>
+<td>0.87 (0.95)</td>
+<td>0.93 (0.74)</td>
+<td>1.21</td>
+</tr>
+<tr>
+<td>4 (IWS1)</td>
+<td>1.07 (0.92)</td>
+<td>0.87 (0.86)</td>
+<td>1.47 (0.42)</td>
+<td>0.96 (0.56)</td>
+<td>1.30 (0.92)</td>
+<td>0.82 (0.47)</td>
+<td>1.10 (0.90)</td>
+<td>1.03 (0.45)</td>
+<td>1.21</td>
+</tr>
+<tr>
+<td>17 (IWS1)</td>
+<td>1.03 (0.92)</td>
+<td>0.82 (0.81)</td>
+<td>1.30 (0.47)</td>
+<td>0.96 (0.80)</td>
+<td>1.23 (0.92)</td>
+<td>0.78 (0.76)</td>
+<td>1.00 (0.92)</td>
+<td>0.90 (0.55)</td>
+<td>1.12</td>
+</tr>
+<tr>
+<td>8 (IWS4)</td>
+<td>0.93 (0.95)</td>
+<td>1.05 (0.66)</td>
+<td>0.62 (0.54)</td>
+<td>1.36 (0.84)</td>
+<td>1.33 (0.48)</td>
+<td>1.14 (0.78)</td>
+<td>0.86 (0.40)</td>
+<td>0.91 (0.65)</td>
+<td>1.68</td>
+</tr>
+<tr>
+<td>19 (IWS4)</td>
+<td>0.93 (0.95)</td>
+<td>1.08 (0.65)</td>
+<td>0.63 (0.54)</td>
+<td>1.40 (0.87)</td>
+<td>1.32 (0.53)</td>
+<td>1.16 (0.82)</td>
+<td>0.85 (0.46)</td>
+<td>0.73 (0.71)</td>
+<td>1.75</td>
+</tr>
+</tbody>
+</table>
+<p>For the single repeat pairs of the other seas: IWS1 Tests 4/17 (with <em>different</em> damper
+settings) differ by 0.89–1.26 in std and correlate at 0.94–0.98 in the PTO channels, with power
+within 1 %. IWS4 Tests 8/19 differ by 0.99–1.02 and correlate at 0.90–0.98, with power within
+1.5 %.</p>
+<p><img alt="spectra" src="../../assets/triton_wep/spectra.png" /></p>
+<p><img alt="time series" src="../../assets/triton_wep/timeseries.png" /></p>
+<p>Findings:</p>
+<ul>
+<li><strong>Heave is right in every sea</strong>: std within −7…+7 %, correlation 0.92–0.97.</li>
+<li><strong>IWS1 (Tp 1.63 s).</strong> Heave, pitch and the stern PTOs correlate at 0.81–0.94. The
+  Test-4-vs-17 damper change is followed: with Test 4's higher damping the measured bow payout
+  std is 16.3 mm against 18.5 mm in Test 17, and the model gives 15.7 against 17.7 mm. The bow-channel correlation of Test 4
+  (0.47–0.56) recovers to 0.80 at a 0.2 s lag.</li>
+<li><strong>IWS4 (Tp 2.84 s, 37.5 % tethers, short 1.30 m tethers).</strong> This sea is the model's worst.
+  The bow payout is 36–40 % high. The model's bow sheave reaches the ±125 mm end stops 4–6 times
+  and its bow tether goes slack, which produces snap loads of 950–1150 N against a measured
+  maximum of 568–575 N. The measured payout reaches 113–120 mm without slack (1 official
+  end-stop event in Test 19). Mean power is therefore 68–75 % high, and surge is 37 % low. The
+  stern PTOs correlate at only 0.40–0.61: this is a sea in which the stern tethers respond to the
+  long-period plate pendulum and the mooring, both of which the quasi-static model represents
+  poorly.</li>
+<li><strong>Extremes.</strong> In IWS2 the maximum tether tension is 7–9 % low on the bow and 2–5 % low on the
+  stern, the minimum is within ±6 %, and the maximum payout is within −3…+11 %. Neither the model
+  nor the tank has end-stop events in IWS1/IWS2.</li>
+<li><strong>Mooring.</strong> The mean bow-line tension (the drift force) is 25–45 % low (6.7–7.7 N vs 8.9–11.1
+  N in IWS2), as expected without second-order drift. The measured line-1 peaks of 104–123 N
+  with the original stiff moorings (Tests 1, 6, 15; 52 N with bungees, Test 16) are snap loads
+  that a quasi-static, weightless-line model cannot produce (≈ 30 N). The stern lines are
+  2–5 × too lively in the model.</li>
+<li><strong>The measured roll, sway and yaw in head seas are not reproduced.</strong> Roll is 0.3–1° and yaw
+  1° in the tank, but the model is symmetric, so they come out near zero (correlation ≈ 0).</li>
+</ul>
+<h3 id="sensitivity-test-15-iws2-test-19-iws4">Sensitivity (Test 15, IWS2 / Test 19, IWS4)<a class="headerlink" href="#sensitivity-test-15-iws2-test-19-iws4" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>heave</th>
+<th>pitch</th>
+<th>bow payout</th>
+<th>port payout</th>
+<th>bow tension</th>
+<th>mean power</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base</td>
+<td>1.00 / 0.93</td>
+<td>0.72 / 1.08</td>
+<td>1.29 / 1.40</td>
+<td>1.01 / 1.32</td>
+<td>0.97 / 1.16</td>
+<td>1.12 / 1.75</td>
+</tr>
+<tr>
+<td>drag C_d × 0.5 (plate and float)</td>
+<td>1.03 / 0.95</td>
+<td>0.78 / 1.16</td>
+<td>1.38 / 1.56</td>
+<td>1.11 / 1.44</td>
+<td>1.03 / 1.35</td>
+<td>1.28 / 2.49</td>
+</tr>
+<tr>
+<td>drag C_d × 2</td>
+<td>0.97 / 0.91</td>
+<td>0.65 / 0.98</td>
+<td>1.18 / 1.19</td>
+<td>0.89 / 1.17</td>
+<td>0.89 / 0.99</td>
+<td><strong>0.93 / 1.29</strong></td>
+</tr>
+<tr>
+<td>linear damper (best linear fit)</td>
+<td>1.00 / 0.93</td>
+<td>0.72 / 1.08</td>
+<td>1.29 / 1.39</td>
+<td>1.01 / 1.33</td>
+<td>0.97 / 1.15</td>
+<td>1.12 / 1.72</td>
+</tr>
+<tr>
+<td>tether stiffness 2·10⁴ N/m</td>
+<td>0.99 / 0.92</td>
+<td>0.71 / 1.07</td>
+<td>1.31 / 1.40</td>
+<td>1.02 / 1.35</td>
+<td>0.98 / 1.15</td>
+<td>1.14 / 1.71</td>
+</tr>
+<tr>
+<td>roll/pitch inertia swapped</td>
+<td>1.00 / 0.93</td>
+<td>0.73 / 1.09</td>
+<td>1.29 / 1.40</td>
+<td>1.01 / 1.32</td>
+<td>0.97 / 1.16</td>
+<td>1.13 / 1.74</td>
+</tr>
+<tr>
+<td>incident wave from G9</td>
+<td>1.05 / 0.93</td>
+<td>0.72 / 1.08</td>
+<td>1.35 / 1.38</td>
+<td>1.04 / 1.31</td>
+<td>1.01 / 1.14</td>
+<td>1.18 / 1.68</td>
+</tr>
+<tr>
+<td>no bungee (affects Test 19 only)</td>
+<td>1.00 / 0.93</td>
+<td>0.72 / 1.09</td>
+<td>1.29 / 1.39</td>
+<td>1.01 / 1.34</td>
+<td>0.97 / 1.16</td>
+<td>1.12 / 1.75</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Viscous drag is the one parameter that matters.</strong> Doubling the plate and float drag brings
+  IWS2 power from +12 % to −7 % and IWS4 from +75 % to +29 %, but it lowers pitch and the
+  stern tensions further. No single drag scaling fixes all channels, and the plate drag
+  coefficients are not documented. They were not tuned.</li>
+<li><strong>Everything else is second order:</strong> the damper law (power law vs linear), the tether
+  stiffness, the swap of the documented "pitch" and "roll" inertias, the gauge used for the
+  incident wave, and the mooring bungee.</li>
+</ul>
+<h2 id="6-what-limits-the-agreement-120">6. What limits the agreement (1:20)<a class="headerlink" href="#6-what-limits-the-agreement-120" title="Permanent link">&para;</a></h2>
+<p>This is the diagnosis of the baseline model; points 1 and 4 were addressed in
+<a href="#8-closing-the-gaps-december-2026">section 8</a>.</p>
+<p>Most to least important, as far as the data and the sensitivity runs show:</p>
+<ol>
+<li><strong>Viscous damping of the plate and the float.</strong> The bow payout and power excess, and the
+   IWS4 slack and end-stop events, all respond strongly to drag (± 20–60 % in power for drag
+   × 0.5…× 2). The test plan gives no drag data for the 1:20 concrete plate, and the float's
+   flared hull with its blunt stern certainly sheds more vorticity than four Morison quadrants
+   represent. Pitch, at 23–28 % low, points the same way only partly: more drag lowers it
+   further. The pitch error is more likely in the undocumented float mass distribution (the
+   "target" inertias of Table 2, or an LCG different from the one fitted).</li>
+<li><strong>Undocumented geometry and mass.</strong> The float mass, CoG and inertia are design targets. The
+   fairlead and gusset positions are digitised from small drawings (±2–5 cm). The plate CoG and
+   gusset geometry leave a 35 N m static pitch moment that is cancelled by a constant correction.
+   The marker height for surge is a guess, which matters because surge is +31 %.</li>
+<li><strong>The incident wave.</strong> G6 is the only coherent gauge, and its position relative to the
+   device is identified, not measured. The headings of IWS1/IWS4 are not modelled.
+   Gauge-to-gauge prediction inside the cluster reaches correlation 0.94–0.98, so this is a
+   ≈ 5 % level effect.</li>
+<li><strong>PTO details not modelled.</strong> Fairlead/sheave friction and PTO inertia (6–8 N RMS of the
+   force balance, 12–25 % of the tension std), the slightly non-linear air spring, and the
+   end-stop law, which is assumed.</li>
+<li><strong>Mooring.</strong> The quasi-static weightless lines with a surface float miss the drift force
+   (25–45 % low mean) and the snap loads of the stiff original lines. The stern lines are 2–5 ×
+   too lively. The bungee stiffness is not documented. The mooring hardly affects the PTO
+   channels (no-bungee variant: &lt; 1 %).</li>
+<li><strong>Things that are not limits.</strong> The tether stiffness, the damper law (linear vs power law),
+   the documented roll/pitch inertia labels, and the choice of G6 vs G9 each change the PTO
+   channels by &lt; 5 %.</li>
+</ol>
+<h2 id="7-150-regular-waves-secondary-assumption-laden">7. 1:50 regular waves (secondary, assumption-laden)<a class="headerlink" href="#7-150-regular-waves-secondary-assumption-laden" title="Permanent link">&para;</a></h2>
+<p>MHKDR 187 has records and the team's SSTF workbook, but no description of the device: no
+drawings, masses, tether lengths, PTO kinematics, mooring layout or probe positions.</p>
+<p><strong>Is it the same design?</strong> Partly. The photos show the same hull family: a deep blunt end
+tapering to a shallow wedge, a flat deck, and an annular trough heave plate on three tethers.
+Its proportions agree with the 1:20 drawing to within what photos allow (~10 %). The PTO is
+different: three arms with linear dampers, springs and LVDTs, and the mooring is a two-line
+bow/stern system. The data confirm that the PTO differs:</p>
+<ul>
+<li><strong>Stiffness.</strong> The tether-level spring stiffness from the tension load cells (T/X = k − ω²m + iωc
+  over 12 regular cases) is k = 472 / 409 / 432 N/m. That is 2.0–2.3 × the Froude-scaled 1:20
+  air springs (205–222 N/m).</li>
+<li><strong>Damping.</strong> The linear damper from "Dynamic PTO" / "Kinematic PTO" is c = 107 / 65 / 69 N s/m
+  in the steepness-40 session and 74 / 48 / 50 N s/m in the steepness-80 session, against 47 /
+  80 / 86 N s/m scaled from 1:20 IWS2. The LVDT moves 0.690 × the tether.</li>
+<li><strong>Net plate weight.</strong> The static tension cells change their zero between sessions (24 N or
+  59–64 N per tether, while the spring cells read 51–53 N in every case), so the net plate
+  weight is unknown.</li>
+</ul>
+<p>The comparison therefore uses the <strong>1:20 model scaled by 20/50 = 0.4</strong>: geometry, masses
+(× 0.064), inertias, tether pretension, tether and end-stop stiffness. Three things come from
+1:50 sources instead: the identified per-session damper and spring per tether, the W2 depth of
+5.0 m, and a soft linear horizontal mooring (5 N/m, 0.5 N m/rad yaw) in place of the
+undocumented lines, which carry &lt; 1 N of wave-frequency tension. The tether length is the scaled
+75 % setting (1.04 m); it is not documented. Only RAO <strong>magnitudes</strong> are compared, because the
+probe positions are unknown. The measured amplitudes are least-squares harmonic fits over
+100–220 s of each 240 s record. Our measured power agrees with the measured power in the SSTF
+workbook to within 0–4 % for all 12 cases.</p>
+<p><strong>Motion defect, confirmed.</strong> In the 0° / steepness-80 set, the motion columns of M5 and M6 are
+sample-identical (max difference 0.0) although their waves differ. M2–M5 hold the next case's
+motion, so their "heave RAO" is 0.02–0.05. Float motion RAOs are therefore taken from the
+steepness-40 runs only. The PTO channels of the steepness-80 set are fine.</p>
+<p><img alt="1:50 RAOs" src="../../assets/triton_wep/wep50_rao.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Case (1:50)</th>
+<th>T [s]</th>
+<th>H [mm]</th>
+<th>heave</th>
+<th>pitch</th>
+<th>bow / port PTO velocity</th>
+<th>bow / port damper force</th>
+<th>power, pywecsim</th>
+<th>power, team model (SSTF)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1 s40</td>
+<td>0.85</td>
+<td>28</td>
+<td>1.60</td>
+<td>1.24</td>
+<td>0.96 / 1.18</td>
+<td>1.28 / 1.97</td>
+<td>1.53</td>
+<td>1.07</td>
+</tr>
+<tr>
+<td>M2 s40</td>
+<td>1.06</td>
+<td>45</td>
+<td>1.08</td>
+<td>0.60</td>
+<td>0.65 / 1.38</td>
+<td>0.53 / 1.57</td>
+<td>1.07</td>
+<td>0.92</td>
+</tr>
+<tr>
+<td>M3 s40</td>
+<td>1.27</td>
+<td>63</td>
+<td>1.05</td>
+<td>0.43</td>
+<td>1.14 / 1.25</td>
+<td>1.09 / 1.22</td>
+<td>1.40</td>
+<td>1.38</td>
+</tr>
+<tr>
+<td>M4 s40</td>
+<td>1.48</td>
+<td>86</td>
+<td>0.95</td>
+<td>0.21</td>
+<td>1.38 / 1.13</td>
+<td>1.44 / 0.93</td>
+<td>1.18</td>
+<td>0.91</td>
+</tr>
+<tr>
+<td>M5 s40</td>
+<td>1.70</td>
+<td>114</td>
+<td>0.96</td>
+<td>0.62</td>
+<td>2.01 / 1.11</td>
+<td>1.88 / 0.87</td>
+<td>2.04</td>
+<td>1.26</td>
+</tr>
+<tr>
+<td>M1–M7 s80</td>
+<td>0.85–2.12</td>
+<td>14–89</td>
+<td>–</td>
+<td>–</td>
+<td>0.62–2.62 / 0.87–1.46</td>
+<td>0.52–2.57 / 0.71–1.58</td>
+<td>1.06–3.13</td>
+<td>0.87–1.17</td>
+</tr>
+</tbody>
+</table>
+<p>All entries are model/measured ratios of the first-harmonic amplitude (power: mean).</p>
+<ul>
+<li><strong>Heave works.</strong> The Froude-scaled model reproduces the measured heave RAO within −5…+8 % for
+  T ≥ 1.06 s. The 0.85 s case, where heave is only 0.18 a, is 60 % high.</li>
+<li><strong>Pitch and the bow PTO do not.</strong> Pitch is 40–79 % low at 1.06–1.48 s, and too high at long
+  periods. Above T ≈ 1.5 s the bow PTO velocity is over-predicted by a factor 1.5–2.6, so the
+  absorbed power is over-predicted (×1.06–3.1). The port/starboard PTO velocities are within −16…+50 %.</li>
+<li><strong>The team's own model is better for power.</strong> It is within −13…+38 % of the measured power
+  in every regular case (the SSTF summary sheet).</li>
+<li><strong>P1–P5.</strong> The SSTF workbook has no model predictions for the irregular cases: the
+  "Model Hs=…" sheets are empty templates and the summary reports "#DIV/0!". No team-vs-measured
+  comparison is possible, and our own P1–P5 runs were not made, given how far the scaled model is
+  from the 1:50 device in pitch.</li>
+<li><strong>Outcome.</strong> The 1:50 model is the same concept, but not a Froude-scaled copy of the 1:20
+  model: its PTO springs are about 2× stiffer, its plate weight and tether length are unknown,
+  and its pitch dynamics evidently differ. The scaled 1:20 model reproduces the 1:50 heave and the
+  stern-PTO response, but not the bow PTO or pitch. A proper 1:50 validation needs at least the
+  float mass properties, the tether length and the plate weight.</li>
+</ul>
+<h2 id="8-closing-the-gaps-december-2026">8. Closing the gaps (December 2026)<a class="headerlink" href="#8-closing-the-gaps-december-2026" title="Permanent link">&para;</a></h2>
+<p>The work packages of the <a href="../triton/#6-closing-the-gaps-december-2026">1:30 page</a> were applied to
+the 1:20 model. Two things are identified from response channels of the runs being reported.
+(1) The PTO laws (spring, damper, friction) are identified per run from the PTO load cells and
+payout of the run itself in <code>base</code> to <code>wp1</code> (in-sample system identification). (2) The along-wave
+offset dx0 between gauge G6 and the float, one per sea state, is <strong>fitted to the phase</strong> between
+model and measurement of heave, pitch, surge, bow payout and the three tensions, on all runs of
+the sea, validation runs included (section 4); each run also uses its own still-water tether and
+mooring tensions (first 25 s, before the waves). The <code>_cv</code> versions replace only (1) by the law
+of one calibration run per sea state. The <code>_oos</code> versions are fully out-of-sample: the PTO law,
+the still-water tensions and dx0 all come from the calibration test (dx0 from its phase alone:
+−1.50 / −4.80 / +2.05 m against −1.49 / −4.69 / +2.15 m from all runs), so nothing of a
+validation run is used except its up-wave gauge record. The model versions are
+cumulative and all kept in <code>comparison.json</code> (<code>variants</code>, <code>variant_table</code>); <code>comparison_baseline.json</code>
+holds the original numbers of section 5.</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>base</code></td>
+<td>the original model (sections 4–5)</td>
+</tr>
+<tr>
+<td><code>wp4</code></td>
+<td>+ Coulomb/viscous PTO friction identified per run from the force balance</td>
+</tr>
+<tr>
+<td><code>wp1_plate</code></td>
+<td><code>wp4</code> + KC-dependent plate drag (D5 heave and surge laws, instantaneous KC per element)</td>
+</tr>
+<tr>
+<td><code>wp1</code></td>
+<td><code>wp1_plate</code> + panel drag on the float hull (C_d 1.9 normal to the bottom, 1.0 horizontal); PTO law of each run (in-sample)</td>
+</tr>
+<tr>
+<td><code>wp4_cv</code>, <code>wp1_cv</code></td>
+<td><code>wp4</code>, <code>wp1</code> with the PTO law of the calibration test of the sea state (IWS2: Test 1, IWS1: Test 4, IWS4: Test 8); still-water tensions and dx0 as in <code>wp1</code></td>
+</tr>
+<tr>
+<td><code>wp4_oos</code>, <code>wp1_oos</code></td>
+<td><code>_cv</code> with the still-water tensions and dx0 also from the calibration test — <strong><code>wp1_oos</code> is the headline</strong></td>
+</tr>
+<tr>
+<td><code>wp1_disc</code></td>
+<td><code>wp1_oos</code> with the plate heave drag referenced to the full disc of the outer diameter (Tests 15 and 19; <code>sensitivity</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cross-validated versions</strong> (std ratio pywecsim / measured; power: ratio of the means). Tests 1,
+4 and 8 are the calibration runs; the validation runs are:</p>
+<table>
+<thead>
+<tr>
+<th>Channel (6 / 15 / 16 / 17 / 19)</th>
+<th><code>wp4</code></th>
+<th><code>wp4_cv</code></th>
+<th><code>wp4_oos</code></th>
+<th><code>wp1</code></th>
+<th><code>wp1_cv</code></th>
+<th><code>wp1_oos</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mean power</td>
+<td>1.06 / 0.95 / 1.02 / 0.99 / 1.34</td>
+<td>1.04 / 0.94 / 1.02 / 0.97 / 1.35</td>
+<td>1.05 / 0.94 / 1.02 / 0.97 / 1.35</td>
+<td>0.78 / 0.70 / 0.75 / 0.78 / 0.82</td>
+<td>0.77 / 0.69 / 0.75 / 0.74 / 0.84</td>
+<td>0.77 / 0.69 / 0.75 / 0.74 / 0.84</td>
+</tr>
+<tr>
+<td>bow payout</td>
+<td>1.19 / 1.17 / 1.20 / 0.90 / 1.26</td>
+<td>1.18 / 1.16 / 1.19 / 0.77 / 1.28</td>
+<td>1.18 / 1.17 / 1.21 / 0.77 / 1.28</td>
+<td>1.02 / 1.00 / 1.03 / 0.82 / 0.97</td>
+<td>1.01 / 0.99 / 1.02 / 0.70 / 0.98</td>
+<td>1.01 / 1.00 / 1.03 / 0.70 / 0.98</td>
+</tr>
+<tr>
+<td>port payout</td>
+<td>0.99 / 0.91 / 0.95 / 1.12 / 0.92</td>
+<td>0.99 / 0.94 / 0.97 / 0.91 / 0.92</td>
+<td>0.99 / 0.94 / 0.97 / 0.91 / 0.93</td>
+<td>0.80 / 0.74 / 0.77 / 0.94 / 0.74</td>
+<td>0.81 / 0.77 / 0.80 / 0.74 / 0.74</td>
+<td>0.80 / 0.77 / 0.79 / 0.74 / 0.74</td>
+</tr>
+<tr>
+<td>bow tension</td>
+<td>0.98 / 0.95 / 0.98 / 0.81 / 1.12</td>
+<td>0.98 / 0.95 / 0.98 / 0.90 / 1.12</td>
+<td>0.98 / 0.95 / 0.99 / 0.90 / 1.12</td>
+<td>0.87 / 0.84 / 0.87 / 0.76 / 0.88</td>
+<td>0.87 / 0.84 / 0.87 / 0.83 / 0.88</td>
+<td>0.87 / 0.84 / 0.87 / 0.83 / 0.88</td>
+</tr>
+<tr>
+<td>port tension</td>
+<td>0.94 / 0.87 / 0.90 / 1.06 / 0.77</td>
+<td>0.94 / 0.87 / 0.89 / 1.18 / 0.77</td>
+<td>0.93 / 0.87 / 0.89 / 1.18 / 0.77</td>
+<td>0.80 / 0.74 / 0.77 / 0.92 / 0.65</td>
+<td>0.80 / 0.74 / 0.76 / 1.01 / 0.65</td>
+<td>0.79 / 0.74 / 0.76 / 1.01 / 0.66</td>
+</tr>
+<tr>
+<td>mooring 1</td>
+<td>0.92 / 0.86 / 0.94 / 0.90 / 0.75</td>
+<td>0.92 / 0.85 / 0.93 / 0.92 / 0.76</td>
+<td>0.94 / 0.89 / 1.07 / 1.16 / 0.89</td>
+<td>0.89 / 0.82 / 0.89 / 0.86 / 0.71</td>
+<td>0.89 / 0.81 / 0.89 / 0.87 / 0.71</td>
+<td>0.91 / 0.86 / 1.03 / 1.11 / 0.84</td>
+</tr>
+<tr>
+<td>heave</td>
+<td>1.05 / 1.03 / 1.05 / 1.09 / 0.96</td>
+<td>1.05 / 1.03 / 1.05 / 1.18 / 0.96</td>
+<td>1.05 / 1.03 / 1.05 / 1.18 / 0.96</td>
+<td>0.98 / 0.96 / 0.98 / 1.02 / 0.94</td>
+<td>0.98 / 0.96 / 0.98 / 1.08 / 0.94</td>
+<td>0.98 / 0.96 / 0.98 / 1.08 / 0.94</td>
+</tr>
+<tr>
+<td>pitch</td>
+<td>0.80 / 0.75 / 0.78 / 0.86 / 1.11</td>
+<td>0.80 / 0.74 / 0.78 / 0.97 / 1.10</td>
+<td>0.80 / 0.75 / 0.78 / 0.97 / 1.11</td>
+<td>0.71 / 0.66 / 0.70 / 0.80 / 0.94</td>
+<td>0.71 / 0.66 / 0.69 / 0.88 / 0.93</td>
+<td>0.71 / 0.67 / 0.69 / 0.87 / 0.94</td>
+</tr>
+</tbody>
+</table>
+<p>In IWS2 and IWS4 the calibration-run law reproduces the in-sample results within 0.03, as the
+±1 N repeatability of the friction parameters suggests. Taking dx0 and the still-water tensions
+from the calibration test as well (<code>_oos</code>) changes power, strokes, tensions and motions by at
+most 0.03 more (in <code>wp4_oos</code> the Test 19 largest bow tension is 1.24 × against 1.20 × in <code>wp4</code>; without
+the cross-body radiation terms one end-stop event raised it to 1.70 ×); the mooring channel moves most, by up to +0.23 (Test 17: 0.87 → 1.10), because
+the still-water mooring tension sets the upper mooring-line length. In IWS1 the Test 4 law transfers less
+well to Test 17: the PTO strokes change by 10–20 % and the heave and pitch by 6–13 %
+against the in-sample law. That is the
+cross-validation error of the per-run PTO identification.</p>
+<p>WP3 (nonlinear hydrostatics) was not run at 1:20: heave is already inside the repeatability band,
+and at 1:30 it made the phase worse. The 1:20 float has no submerged runs (WP2).</p>
+<p><img alt="before / after, 1:20" src="../../assets/triton_wep/before_after.png" /></p>
+<p><strong>Standard-deviation ratio pywecsim / measured (power: ratio of the means)</strong></p>
+<table>
+<thead>
+<tr>
+<th>Channel (1 / 6 / 15 / 16 / 4 / 17 / 8 / 19)</th>
+<th><code>base</code></th>
+<th><code>wp4</code></th>
+<th><code>wp1_plate</code></th>
+<th><code>wp1</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>heave</td>
+<td>1.02 / 1.03 / 1.01 / 1.03 / 1.09 / 1.05 / 0.93 / 0.94</td>
+<td>1.04 / 1.05 / 1.03 / 1.05 / 1.11 / 1.09 / 0.96 / 0.96</td>
+<td>0.98 / 0.99 / 0.98 / 0.99 / 1.04 / 1.03 / 0.93 / 0.94</td>
+<td>0.97 / 0.98 / 0.96 / 0.98 / 1.02 / 1.02 / 0.93 / 0.94</td>
+</tr>
+<tr>
+<td>pitch</td>
+<td>0.77 / 0.77 / 0.72 / 0.75 / 0.88 / 0.82 / 1.06 / 1.09</td>
+<td>0.80 / 0.80 / 0.75 / 0.78 / 0.91 / 0.86 / 1.08 / 1.11</td>
+<td>0.72 / 0.72 / 0.67 / 0.70 / 0.83 / 0.81 / 0.93 / 0.95</td>
+<td>0.71 / 0.71 / 0.66 / 0.70 / 0.82 / 0.80 / 0.92 / 0.94</td>
+</tr>
+<tr>
+<td>surge</td>
+<td>1.31 / 1.32 / 1.33 / 1.31 / 1.47 / 1.30 / 0.64 / 0.64</td>
+<td>1.32 / 1.33 / 1.33 / 1.32 / 1.48 / 1.31 / 0.65 / 0.66</td>
+<td>1.23 / 1.24 / 1.24 / 1.22 / 1.40 / 1.26 / 0.61 / 0.63</td>
+<td>1.22 / 1.22 / 1.22 / 1.21 / 1.39 / 1.25 / 0.61 / 0.62</td>
+</tr>
+<tr>
+<td>bow payout</td>
+<td>1.30 / 1.32 / 1.29 / 1.32 / 0.97 / 0.96 / 1.35 / 1.39</td>
+<td>1.17 / 1.19 / 1.17 / 1.20 / 0.91 / 0.90 / 1.24 / 1.26</td>
+<td>1.01 / 1.04 / 1.01 / 1.04 / 0.83 / 0.82 / 0.96 / 0.99</td>
+<td>1.00 / 1.02 / 1.00 / 1.03 / 0.83 / 0.82 / 0.95 / 0.97</td>
+</tr>
+<tr>
+<td>port payout</td>
+<td>1.06 / 1.08 / 1.02 / 1.05 / 1.31 / 1.24 / 1.24 / 1.24</td>
+<td>0.96 / 0.99 / 0.91 / 0.95 / 1.21 / 1.12 / 0.93 / 0.92</td>
+<td>0.81 / 0.83 / 0.77 / 0.80 / 1.01 / 0.96 / 0.76 / 0.75</td>
+<td>0.78 / 0.80 / 0.74 / 0.77 / 0.98 / 0.94 / 0.75 / 0.74</td>
+</tr>
+<tr>
+<td>bow tension</td>
+<td>0.97 / 0.99 / 0.97 / 0.99 / 0.82 / 0.78 / 1.13 / 1.15</td>
+<td>0.95 / 0.98 / 0.95 / 0.98 / 0.85 / 0.81 / 1.10 / 1.12</td>
+<td>0.85 / 0.88 / 0.85 / 0.87 / 0.79 / 0.76 / 0.88 / 0.89</td>
+<td>0.85 / 0.87 / 0.84 / 0.87 / 0.79 / 0.76 / 0.87 / 0.88</td>
+</tr>
+<tr>
+<td>port tension</td>
+<td>0.88 / 0.91 / 0.85 / 0.87 / 1.11 / 1.01 / 0.81 / 0.81</td>
+<td>0.91 / 0.94 / 0.87 / 0.90 / 1.15 / 1.06 / 0.77 / 0.77</td>
+<td>0.79 / 0.82 / 0.76 / 0.78 / 1.00 / 0.93 / 0.67 / 0.66</td>
+<td>0.77 / 0.80 / 0.74 / 0.77 / 0.98 / 0.92 / 0.66 / 0.65</td>
+</tr>
+<tr>
+<td>mooring 1</td>
+<td>0.82 / 0.92 / 0.85 / 0.93 / 1.03 / 0.90 / 0.93 / 0.74</td>
+<td>0.83 / 0.92 / 0.86 / 0.94 / 1.03 / 0.90 / 0.93 / 0.75</td>
+<td>0.81 / 0.90 / 0.84 / 0.91 / 1.01 / 0.88 / 0.93 / 0.75</td>
+<td>0.80 / 0.89 / 0.82 / 0.89 / 0.99 / 0.86 / 0.88 / 0.71</td>
+</tr>
+<tr>
+<td>mean power</td>
+<td>1.21 / 1.25 / 1.13 / 1.22 / 1.23 / 1.13 / 1.64 / 1.70</td>
+<td>1.02 / 1.06 / 0.95 / 1.02 / 1.08 / 0.99 / 1.29 / 1.34</td>
+<td>0.77 / 0.80 / 0.72 / 0.78 / 0.85 / 0.79 / 0.83 / 0.85</td>
+<td>0.74 / 0.78 / 0.70 / 0.75 / 0.82 / 0.78 / 0.81 / 0.82</td>
+</tr>
+<tr>
+<td>max bow tension</td>
+<td>0.92 / 0.92 / 0.91 / 0.94 / 0.92 / 0.92 / 1.66 / 1.90</td>
+<td>0.92 / 0.93 / 0.92 / 0.94 / 0.93 / 0.92 / 1.15 / 1.20</td>
+<td>0.90 / 0.90 / 0.89 / 0.91 / 0.90 / 0.90 / 0.98 / 0.98</td>
+<td>0.89 / 0.89 / 0.88 / 0.90 / 0.91 / 0.91 / 0.98 / 0.98</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Zero-lag correlation with the measured time series</strong></p>
+<table>
+<thead>
+<tr>
+<th>Channel (1 / 6 / 15 / 16 / 4 / 17 / 8 / 19)</th>
+<th><code>base</code></th>
+<th><code>wp4</code></th>
+<th><code>wp1_plate</code></th>
+<th><code>wp1</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>heave</td>
+<td>0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.96</td>
+<td>0.97 / 0.97 / 0.96 / 0.96 / 0.92 / 0.92 / 0.95 / 0.96</td>
+<td>0.96 / 0.97 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95</td>
+<td>0.96 / 0.96 / 0.96 / 0.96 / 0.92 / 0.90 / 0.95 / 0.95</td>
+</tr>
+<tr>
+<td>pitch</td>
+<td>0.80 / 0.80 / 0.74 / 0.78 / 0.86 / 0.81 / 0.62 / 0.62</td>
+<td>0.80 / 0.80 / 0.74 / 0.78 / 0.85 / 0.81 / 0.59 / 0.58</td>
+<td>0.83 / 0.83 / 0.78 / 0.81 / 0.85 / 0.81 / 0.62 / 0.62</td>
+<td>0.83 / 0.84 / 0.78 / 0.81 / 0.86 / 0.81 / 0.63 / 0.63</td>
+</tr>
+<tr>
+<td>surge</td>
+<td>0.75 / 0.71 / 0.70 / 0.72 / 0.42 / 0.47 / 0.51 / 0.51</td>
+<td>0.75 / 0.71 / 0.70 / 0.72 / 0.42 / 0.47 / 0.50 / 0.49</td>
+<td>0.76 / 0.73 / 0.72 / 0.74 / 0.45 / 0.52 / 0.59 / 0.60</td>
+<td>0.74 / 0.71 / 0.70 / 0.72 / 0.44 / 0.50 / 0.58 / 0.58</td>
+</tr>
+<tr>
+<td>bow payout</td>
+<td>0.81 / 0.79 / 0.81 / 0.82 / 0.57 / 0.80 / 0.83 / 0.86</td>
+<td>0.82 / 0.80 / 0.82 / 0.83 / 0.57 / 0.81 / 0.83 / 0.85</td>
+<td>0.80 / 0.77 / 0.80 / 0.81 / 0.53 / 0.79 / 0.81 / 0.85</td>
+<td>0.81 / 0.78 / 0.81 / 0.82 / 0.54 / 0.80 / 0.81 / 0.85</td>
+</tr>
+<tr>
+<td>port payout</td>
+<td>0.95 / 0.95 / 0.94 / 0.95 / 0.92 / 0.92 / 0.48 / 0.53</td>
+<td>0.95 / 0.95 / 0.94 / 0.95 / 0.91 / 0.92 / 0.52 / 0.57</td>
+<td>0.95 / 0.95 / 0.95 / 0.95 / 0.89 / 0.92 / 0.57 / 0.63</td>
+<td>0.95 / 0.95 / 0.94 / 0.95 / 0.90 / 0.92 / 0.58 / 0.64</td>
+</tr>
+<tr>
+<td>bow tension</td>
+<td>0.75 / 0.72 / 0.76 / 0.77 / 0.47 / 0.76 / 0.78 / 0.83</td>
+<td>0.79 / 0.75 / 0.80 / 0.80 / 0.50 / 0.79 / 0.79 / 0.83</td>
+<td>0.77 / 0.73 / 0.78 / 0.79 / 0.47 / 0.78 / 0.77 / 0.82</td>
+<td>0.78 / 0.74 / 0.79 / 0.79 / 0.47 / 0.78 / 0.77 / 0.82</td>
+</tr>
+<tr>
+<td>port tension</td>
+<td>0.95 / 0.95 / 0.94 / 0.95 / 0.90 / 0.92 / 0.41 / 0.46</td>
+<td>0.94 / 0.95 / 0.93 / 0.94 / 0.90 / 0.90 / 0.47 / 0.51</td>
+<td>0.95 / 0.95 / 0.94 / 0.95 / 0.89 / 0.91 / 0.53 / 0.58</td>
+<td>0.95 / 0.95 / 0.93 / 0.94 / 0.89 / 0.91 / 0.54 / 0.59</td>
+</tr>
+<tr>
+<td>mooring 1</td>
+<td>0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.63 / 0.69</td>
+<td>0.67 / 0.65 / 0.64 / 0.74 / 0.45 / 0.55 / 0.61 / 0.67</td>
+<td>0.68 / 0.66 / 0.66 / 0.76 / 0.48 / 0.60 / 0.67 / 0.73</td>
+<td>0.68 / 0.66 / 0.66 / 0.76 / 0.47 / 0.59 / 0.67 / 0.72</td>
+</tr>
+</tbody>
+</table>
+<p>End-stop events of the bow tether in IWS4 (Tests 8 / 19; measured 0 / 1): <code>base</code> 3 / 5, <code>wp4</code>
+3 / 2, <code>wp1_plate</code> and <code>wp1</code> 0 / 0.</p>
+<h3 id="wp4-pto-friction">WP4: PTO friction<a class="headerlink" href="#wp4-pto-friction" title="Permanent link">&para;</a></h3>
+<p>The force-balance residual (tether tension − spring − damper force) is fitted per run with a
+regularised Coulomb term plus viscous friction and an inertia term (<code>identify_friction_inertia</code>):
+F_c = 4.4–7.4 N, c_v = 0–9 N s/m (bow) and 23–50 N s/m (stern), no measurable inertia. The
+residual falls from 6.1–7.8 N RMS to 2.5–4.4 N RMS, and the parameters repeat to within ±1 N
+between the IWS2 runs (<code>pto_identification.json</code>, <code>friction</code>). These are in-sample numbers
+(the law of each run is used for that run); the cross-validated <code>wp4_cv</code> numbers are above. With
+friction, <strong>mean power falls
+from 1.13–1.25 to 0.95–1.08 in IWS2 and IWS1 and from 1.64–1.70 to 1.29–1.34 in IWS4</strong>; the bow
+payout excess falls from 29–32 % to 17–20 % in IWS2. Heave, pitch and surge change by ≤ 4 %.
+Friction alone thus closes most of the 1:20 power gap in the moderate seas.</p>
+<h3 id="wp1-plate-and-float-drag">WP1: plate and float drag<a class="headerlink" href="#wp1-plate-and-float-drag" title="Permanent link">&para;</a></h3>
+<p>The 1:20 reaction body is a half-elliptic annular trough. Of the published datasets
+(<a href="../../user-guide/bodies/#heave-plate-laws">heave-plate laws</a>) the geometrically closest is again
+the D5 Triton reaction ring: an annulus with a deep section, not a thin flat plate (Brown et al.
+2018, Li et al. 2013, Tao &amp; Thiagarajan 2003 are all thin plates or disks). In the basin the plate
+works at heave KC 0.04–0.34 (5–95 %, median 0.15–0.19) and horizontal KC 0.03–0.19, so the D5
+law is extrapolated as at 1:30: heave Cd ≈ 6–9 (held constant below KC 0.17), horizontal Cd ≈ 24 (held constant below
+KC 0.26).</p>
+<ul>
+<li><strong>The plate law over-damps the 1:20 model.</strong> <code>wp1_plate</code> lowers power to 0.72–0.85 in IWS2/IWS1
+  and 0.83–0.85 in IWS4, the tensions to 0.66–1.00 and pitch to 0.67–0.95. The bow payout becomes
+  right in IWS2 (1.01–1.04) and IWS4 (0.96–0.99), and the IWS4 end-stop hits disappear, as in the
+  tank. Heave stays within −7…+4 %, but in IWS2 the stern payouts and tensions (<code>base</code> 0.85–1.08)
+  fall to 0.76–0.83 and the bow tension to 0.85–0.88.</li>
+<li><strong>Float panel drag</strong> (<code>wp1</code>) changes the 1:20 responses by 0–4 % (power −3 %), except
+  the IWS4 mooring (Test 8: 0.93 → 0.88, −6 %; Test 19: 0.75 → 0.71, −6 %).</li>
+<li><strong>Reference area.</strong> As at 1:30, D5 does not say whether its Cd refers to the annulus or the
+  full disc; the model uses the trough's annulus plan area. With the full disc (<code>wp1_disc</code>,
+  Tests 15 / 19) the power falls from 0.69 / 0.84 to 0.51 / 0.55 and all channels except surge move further
+  below the measurement; this uncertainty is not in the ensemble.</li>
+<li>At 1:30 the same ring law alone (<code>wp1_ring</code> vs <code>wp4</code>) brought the power from 1.21–1.32 to
+  0.98–0.99 (0.87–0.93 with the float panel drag added). At 1:20 the plate law alone overshoots:
+  0.95–1.08 → 0.72–0.85 in IWS2/IWS1. The D5 law, measured at KC ≥ 0.52 on a different annulus,
+  and its extrapolation to KC 0.04–0.3 are therefore not a reliable drag model for the 1:20
+  trough. The 1:20 data cannot be used to re-select it without violating the no-tuning rule, so
+  the headline stays <code>wp1_oos</code> and the over-damping is reported. A forced-oscillation measurement of
+  the trough at KC 0.05–0.5 would settle it.</li>
+</ul>
+<h3 id="body-to-body-radiation-coupling-b2b">Body-to-body radiation coupling (b2b)<a class="headerlink" href="#body-to-body-radiation-coupling-b2b" title="Permanent link">&para;</a></h3>
+<p>As at 1:30 (<a href="../triton/#body-to-body-radiation-coupling-b2b">b2b</a>), the float and the plate are
+one coupled Capytaine problem, but the time-domain model used to leave <code>simu.b2b = 0</code>, which
+drops the cross-body added mass, damping and radiation IRF. <code>model20.build_case</code> and the 1:50
+model (<code>wep50.py</code>) now use <code>b2b = 1</code>. The float–plate heave added mass is up to 3 % of the geometric
+mean of the diagonal terms with the 75 % tethers (L750, IWS2 and IWS1) and up to 9 % with the
+37.5 % tethers (L375, IWS4), where the plate hangs half as deep. Nothing was re-tuned: the PTO
+laws come from the load cells, and dx0 was kept at its earlier values (<code>--dx0-json</code>; its pilot
+runs were not repeated). The headline without the cross terms
+is kept as <code>wp1_oos_b2b0</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Channel (6 / 15 / 16 / 17 / 19)</th>
+<th><code>wp1_oos_b2b0</code> (before)</th>
+<th><code>wp1_oos</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mean power</td>
+<td>0.77 / 0.69 / 0.75 / 0.73 / 0.88</td>
+<td>0.77 / 0.69 / 0.75 / 0.74 / 0.84</td>
+</tr>
+<tr>
+<td>heave</td>
+<td>0.97 / 0.95 / 0.97 / 1.07 / 0.93</td>
+<td>0.98 / 0.96 / 0.98 / 1.08 / 0.94</td>
+</tr>
+<tr>
+<td>pitch</td>
+<td>0.71 / 0.66 / 0.69 / 0.87 / 0.94</td>
+<td>0.71 / 0.67 / 0.69 / 0.87 / 0.94</td>
+</tr>
+<tr>
+<td>bow payout</td>
+<td>1.02 / 1.00 / 1.04 / 0.70 / 1.01</td>
+<td>1.01 / 1.00 / 1.03 / 0.70 / 0.98</td>
+</tr>
+<tr>
+<td>port payout</td>
+<td>0.80 / 0.76 / 0.79 / 0.74 / 0.80</td>
+<td>0.80 / 0.77 / 0.79 / 0.74 / 0.74</td>
+</tr>
+<tr>
+<td>bow tension</td>
+<td>0.88 / 0.84 / 0.88 / 0.83 / 0.90</td>
+<td>0.87 / 0.84 / 0.87 / 0.83 / 0.88</td>
+</tr>
+<tr>
+<td>port tension</td>
+<td>0.79 / 0.74 / 0.76 / 1.00 / 0.69</td>
+<td>0.79 / 0.74 / 0.76 / 1.01 / 0.66</td>
+</tr>
+<tr>
+<td>mooring 1</td>
+<td>0.91 / 0.86 / 1.03 / 1.10 / 0.83</td>
+<td>0.91 / 0.86 / 1.03 / 1.11 / 0.84</td>
+</tr>
+</tbody>
+</table>
+<p>In IWS2 and IWS1 every std ratio changes by ≤ 0.012 (heave +0.007 to +0.012) and every
+correlation by ≤ 0.006. IWS4, the only sea with the short tethers (and the oblique sea), moves most: power −5 % (Test 8: 0.85 → 0.81,
+Test 19: 0.88 → 0.84), the stern payouts −7 % and the stern tensions −5 %, and the pitch and
+surge correlations fall by 0.02–0.03. The over-damping by the plate law and the low pitch are
+therefore not caused by the missing coupling. At 1:50 heave, pitch and power change by ≤ 3 % and the stern PTO amplitudes by ≤ 5 % (M6, M7 s80); section 7 shows the <code>b2b = 1</code> numbers.
+In the original-model rows the IWS4 end-stop hits fall from 4 / 6 to 3 / 5 (<code>base</code>).</p>
+<h3 id="uncertainty-ensemble-120">Uncertainty ensemble (1:20)<a class="headerlink" href="#uncertainty-ensemble-120" title="Permanent link">&para;</a></h3>
+<p>Tests 15 (IWS2) and 19 (IWS4) are part of the 1:30 ensemble run (same sampled inputs; float
+inertia ×0.8–1.2 and tendon stiffness 2.5–10·10⁴ N/m for the 1:20 design targets). Results are on
+the <a href="../triton/#uncertainty-ensemble">1:30 page</a> and in <code>docs/assets/triton/ensemble.json</code>.
+In short: in IWS4 (Test 19) power, bow payout, bow tension and the largest tension are inside the
+5–95 % band. In IWS2 (Test 15) only the bow payout and heave are; the measured power lies above the band
+(0.45–0.92 × the measured value). The plate drag law over-damps the model over its whole
+uncertainty range.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../triton/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Triton 1:30 tank tests">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Triton 1:30 tank tests
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../swell/" class="md-footer__link md-footer__link--next" aria-label="Next: SWELL array tests (Aalborg, 1:20 Wavestar)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                SWELL array tests (Aalborg, 1:20 Wavestar)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      pywecsim is an independent, unofficial re-implementation. WEC-Sim is developed by NREL and Sandia National Laboratories; see NOTICE for attribution.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.top", "navigation.indexes", "navigation.footer", "navigation.instant", "navigation.tracking", "toc.follow", "search.suggest", "search.highlight", "search.share", "content.code.copy", "content.code.annotate", "content.tabs.link", "content.action.edit", "content.tooltips"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../assets/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js"></script>
+      
+    
+  <script data-mkdocs-jupyter-mathjax="{&quot;url&quot;: &quot;https://cdn.jsdelivr.net/npm/mathjax@4.1.3/tex-mml-chtml.js&quot;, &quot;version&quot;: 4}">
+/* Shared by full pages and Material's instant navigation. */
+(() => {
+  const config = JSON.parse(document.currentScript.dataset.mkdocsJupyterMathjax);
+  if (window.mkdocsJupyterMathJax) return;
+
+  let loading;
+  let queue = Promise.resolve();
+  let previous = [];
+
+  const ready = async () => {
+    if (!loading) {
+      loading = (async () => {
+        let math = window.MathJax;
+        if (!math?.typesetPromise) {
+          const url = new URL(config.url, document.baseURI).href;
+          const existing = Array.from(document.scripts).find(script =>
+            script.src && (script.src === url || script.id === 'MathJax-script' ||
+              (/mathjax/i.test(script.src) &&
+               /\/(?:MathJax|latest|(?:tex|mml)(?:-mml)?-(?:chtml|svg))\.js(?:[?#]|$)/i.test(script.src))));
+          if (existing) {
+            if (!math?.startup?.promise) {
+              await new Promise((resolve, reject) => {
+                existing.addEventListener('load', resolve, { once: true });
+                existing.addEventListener('error', reject, { once: true });
+              });
+            }
+          } else {
+            // Keep site macros, delimiters and startup hooks when supplied.
+            const options = math || {};
+            window.MathJax = {
+              ...options,
+              loader: {
+                ...options.loader,
+                load: Array.from(new Set(['ui/safe', ...(options.loader?.load || [])]))
+              },
+              startup: { typeset: false, ...options.startup },
+              tex: {
+                tags: 'ams',
+                useLabelIds: true,
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true,
+                processEnvironments: true,
+                ...options.tex
+              }
+            };
+            await new Promise((resolve, reject) => {
+              const script = document.createElement('script');
+              script.src = config.url;
+              script.id = 'MathJax-script';
+              script.async = true;
+              script.onload = resolve;
+              script.onerror = reject;
+              document.head.appendChild(script);
+            });
+          }
+        }
+        math = window.MathJax;
+        await math.startup.promise;
+        return math;
+      })();
+    }
+    const math = await loading;
+    // A site owner can extend the v3 queue again on each navigation.
+    await math.startup.promise;
+    return math;
+  };
+
+  const unrendered = node => {
+    if (node.matches('mjx-container')) return [];
+    if (!node.querySelector('mjx-container')) return [node];
+    // In v3, scanning generated assistive MathML again produces nested output.
+    return Array.from(node.children).flatMap(unrendered);
+  };
+
+  const refresh = () => {
+    // A separate chain also serializes v3, without changing v4's startup promise.
+    queue = queue.then(async () => {
+      const notebooks = Array.from(document.querySelectorAll('.jupyter-wrapper'));
+      if (!notebooks.length && !previous.length) return;
+      if (notebooks.length === previous.length &&
+          notebooks.every((node, index) => node === previous[index])) return;
+      const math = await ready();
+      if (previous.length) {
+        math.typesetClear(previous);
+        math.texReset();
+      }
+      previous = notebooks.filter(node => node.isConnected);
+      const pending = previous.flatMap(unrendered);
+      if (pending.length) await math.typesetPromise(pending);
+    }).catch(error => console.error('mkdocs-jupyter: MathJax rendering failed', error));
+    return queue;
+  };
+
+  window.mkdocsJupyterMathJax = { refresh };
+  const start = () => {
+    if (typeof document$ !== 'undefined') document$.subscribe(refresh);
+    else refresh();
+  };
+  // Theme bundles and user-provided MathJax scripts can follow notebook content.
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+  } else start();
+})();
+
+</script>
+</body>
+</html>
